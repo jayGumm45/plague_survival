@@ -1,73 +1,102 @@
 extends Control
+## Shows one dialogue/object tree from DialogueDatabase at a time, and runs
+## the three-round accusation "confrontation" where the player presents
+## evidence from their journal.
 
 @onready var name_label: Label = $Center/Panel/Margin/VBox/NameLabel
 @onready var text_label: Label = $Center/Panel/Margin/VBox/TextLabel
-@onready var choices_box: VBoxContainer = $Center/Panel/Margin/VBox/ChoicesBox
+@onready var scroll: ScrollContainer = $Center/Panel/Margin/VBox/Scroll
+@onready var choices_box: VBoxContainer = $Center/Panel/Margin/VBox/Scroll/ChoicesBox
 
 var _tree: Dictionary = {}
 var _npc_ref: Node = null
 var _npc_display_name: String = ""
+var _start_node: String = "start"
+var _confront_picks: Array[String] = []
 
 
 func open(npc_name: String, tree: Dictionary, npc_ref: Node) -> void:
 	_tree = tree
 	_npc_ref = npc_ref
 	_npc_display_name = npc_name
-	_show_node("start")
+	_start_node = "night" if GameManager.is_night() and tree.has("night") else "start"
+	_show_node(_start_node)
 
 
 func close() -> void:
 	_tree = {}
 	_npc_ref = null
-	for child in choices_box.get_children():
-		child.queue_free()
+	_confront_picks.clear()
+	_clear_choices()
 
 
 func _show_node(node_id: String) -> void:
+	if node_id == "start":
+		node_id = _start_node
 	if not _tree.has(node_id):
 		UIManager.close_dialogue()
 		return
 
 	var node_data: Dictionary = _tree[node_id]
-	name_label.text = node_data.get("speaker", _npc_display_name)
-	text_label.text = node_data.get("text", "")
+	if node_data.has("give_clue"):
+		JournalManager.add_clue(node_data["give_clue"])
+	_set_content(node_data.get("speaker", _npc_display_name), node_data.get("text", ""))
 
-	for child in choices_box.get_children():
-		child.queue_free()
-
-	var choices: Array = node_data.get("choices", [])
+	_clear_choices()
 	var shown_any := false
-	for choice in choices:
+	for choice in node_data.get("choices", []):
 		if not _choice_available(choice):
 			continue
 		shown_any = true
-		var button := Button.new()
-		button.text = choice.get("text", "...")
-		button.pressed.connect(_on_choice_selected.bind(choice))
-		choices_box.add_child(button)
+		_add_button(choice.get("text", "..."), _on_choice_selected.bind(choice))
 
 	if not shown_any:
-		var close_button := Button.new()
-		close_button.text = "End conversation"
-		close_button.pressed.connect(UIManager.close_dialogue)
-		choices_box.add_child(close_button)
+		_add_button("(Leave)", UIManager.close_dialogue)
+
+
+func _set_content(speaker: String, text: String) -> void:
+	name_label.text = speaker
+	text_label.text = text
+	scroll.scroll_vertical = 0
+
+
+func _clear_choices() -> void:
+	for child in choices_box.get_children():
+		choices_box.remove_child(child)
+		child.queue_free()
+
+
+func _add_button(text: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.pressed.connect(callback)
+	choices_box.add_child(button)
+	return button
 
 
 func _choice_available(choice: Dictionary) -> bool:
 	if choice.has("requires_clue"):
 		var req = choice["requires_clue"]
-		if req is String:
-			if not JournalManager.has_clue(req):
+		var ids: Array = req if req is Array else [req]
+		for id in ids:
+			if not JournalManager.has_clue(id):
 				return false
-		elif req is Array:
-			for id in req:
-				if not JournalManager.has_clue(id):
-					return false
-	if choice.has("requires_min_suspicion"):
-		var reqs: Dictionary = choice["requires_min_suspicion"]
-		for suspect_id in reqs.keys():
-			if JournalManager.get_suspicion(suspect_id) < int(reqs[suspect_id]):
-				return false
+	if choice.has("requires_any_clue"):
+		var any_found := false
+		for id in choice["requires_any_clue"]:
+			if JournalManager.has_clue(id):
+				any_found = true
+				break
+		if not any_found:
+			return false
+	if choice.has("requires_not_clue") and JournalManager.has_clue(choice["requires_not_clue"]):
+		return false
+	if choice.get("requires_night", false) and not GameManager.is_night():
+		return false
+	if choice.get("requires_day", false) and GameManager.is_night():
+		return false
 	return true
 
 
@@ -75,13 +104,30 @@ func _on_choice_selected(choice: Dictionary) -> void:
 	if choice.has("give_clue"):
 		JournalManager.add_clue(choice["give_clue"])
 
-	var action: String = choice.get("action", "")
-	match action:
+	match choice.get("action", ""):
 		"end":
 			UIManager.close_dialogue()
 			return
 		"accuse":
-			_handle_accusation()
+			_start_confrontation()
+			return
+		"cure":
+			UIManager.close_dialogue()
+			GameManager.cure_player(_npc_display_name)
+			return
+		"vanish":
+			var npc := _npc_ref
+			UIManager.close_dialogue()
+			if npc and npc.has_method("vanish"):
+				npc.vanish()
+			return
+		"rest_until":
+			UIManager.close_dialogue()
+			UIManager.rest_for(GameManager.hours_until(float(choice.get("hours", 6.0))))
+			return
+		"rest_for":
+			UIManager.close_dialogue()
+			UIManager.rest_for(float(choice.get("hours", 1.0)))
 			return
 
 	var next_id: String = choice.get("next", "")
@@ -91,8 +137,65 @@ func _on_choice_selected(choice: Dictionary) -> void:
 		_show_node(next_id)
 
 
-func _handle_accusation() -> void:
-	if _npc_ref != null and _npc_ref.is_doctor:
-		GameManager.cure_player()
+# ---------------------------------------------------------------------------
+# Accusation: three rounds, one piece of evidence per round. The verdict is
+# only revealed after all three, so a wrong pick never tells the player
+# which round they got wrong.
+# ---------------------------------------------------------------------------
+
+func _start_confrontation() -> void:
+	_confront_picks.clear()
+	_show_confront_round()
+
+
+func _show_confront_round() -> void:
+	var round_index := _confront_picks.size()
+	var prompts := DialogueDatabase.CONFRONT_PROMPTS
+	if round_index >= prompts.size():
+		_resolve_confrontation()
+		return
+
+	var ids := JournalManager.get_discovered_clue_ids()
+	var header := "Accusation -- proof %d of %d" % [round_index + 1, prompts.size()]
+	var body := prompts[round_index]
+	if ids.is_empty():
+		body += "\n\nYou have nothing to show. Your journal is empty."
 	else:
-		_show_node("accuse_fail")
+		body += "\n\nPresent one piece of evidence from your journal:"
+	_set_content("%s  (%s)" % [_npc_display_name, header], body)
+
+	_clear_choices()
+	_add_button("Back down -- withdraw the accusation", _show_node.bind("start"))
+	for kind in [JournalManager.Kind.EVIDENCE, JournalManager.Kind.TESTIMONY, JournalManager.Kind.BOOK]:
+		for id in JournalManager.get_discovered_of_kind(kind):
+			if _confront_picks.has(id):
+				continue
+			var data := JournalManager.get_clue_data(id)
+			var label := "[%s] %s" % [JournalManager.KIND_NAMES[kind], data.get("title", id)]
+			_add_button(label, _on_evidence_presented.bind(id))
+
+
+func _on_evidence_presented(clue_id: String) -> void:
+	_confront_picks.append(clue_id)
+	_show_confront_round()
+
+
+func _resolve_confrontation() -> void:
+	var success: bool = _npc_ref != null and _npc_ref.get("is_doctor") == true
+	if success:
+		var npc_id: String = str(_npc_ref.get("npc_id"))
+		var proof := DialogueDatabase.get_doctor_proof(npc_id)
+		for i in range(mini(proof.size(), _confront_picks.size())):
+			if not (proof[i] as Array).has(_confront_picks[i]):
+				success = false
+				break
+
+	if success:
+		_show_node("confess")
+		return
+
+	if _npc_ref != null:
+		JournalManager.record_failed_accusation(str(_npc_ref.get("npc_id")))
+	_show_node("accuse_fail")
+	UIManager.show_toast("Word of your accusation spreads. The watch puts you in the stocks -- %d hours lost." % int(GameManager.WRONG_ACCUSATION_PENALTY_HOURS))
+	GameManager.advance_time(GameManager.WRONG_ACCUSATION_PENALTY_HOURS)

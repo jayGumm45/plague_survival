@@ -1,8 +1,18 @@
 extends Node
 ## Autoload singleton (as a scene): owns the persistent UI layer -- HUD,
 ## journal, dialogue box and the win/lose screen -- and mediates between
-## them and the gameplay autoloads. Any NPC or clue can call into this
+## them and the gameplay autoloads. Any NPC or object can call into this
 ## directly by its global name, UIManager.
+
+const DAWN_CARDS: Dictionary = {
+	2: ["Day Two", "The fever has deepened overnight. Two nights remain."],
+	3: ["Day Three", "Your hands shake and your vision swims. This is your last day."],
+}
+const NIGHT_CARDS: Dictionary = {
+	1: ["Night Falls", "The curfew bell rings. The village keeps different company after dark."],
+	2: ["The Second Night", "Lanterns gutter in the crossed houses. Somewhere, the bird is walking."],
+	3: ["The Last Night", "If you have not found the healer by dawn, you will not see another."],
+}
 
 @onready var hud: Control = $CanvasLayer/HUD
 @onready var journal_panel: Control = $CanvasLayer/JournalPanel
@@ -10,6 +20,8 @@ extends Node
 @onready var end_screen: Control = $CanvasLayer/EndScreen
 
 var _journal_open: bool = false
+var _resting: bool = false
+var _rest_tween: Tween
 
 
 func _ready() -> void:
@@ -17,24 +29,34 @@ func _ready() -> void:
 	dialogue_panel.visible = false
 	end_screen.visible = false
 
-	GameManager.infection_updated.connect(hud.update_infection)
-	GameManager.day_changed.connect(hud.update_day)
+	GameManager.time_changed.connect(hud.update_time)
+	GameManager.day_changed.connect(_on_day_changed)
+	GameManager.period_changed.connect(_on_period_changed)
 	GameManager.game_won.connect(_on_game_won)
 	GameManager.game_lost.connect(_on_game_lost)
 	JournalManager.clue_discovered.connect(_on_clue_discovered)
 
-	hud.update_day(GameManager.get_current_day())
-	hud.update_infection(GameManager.get_infection_percent())
+	hud.update_time()
+	_show_intro.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_journal") and not dialogue_panel.visible and not end_screen.visible:
+	if end_screen.visible or _resting:
+		return
+	if event.is_action_pressed("toggle_journal") and not dialogue_panel.visible:
 		_toggle_journal()
 	elif event.is_action_pressed("ui_cancel"):
 		if dialogue_panel.visible:
 			close_dialogue()
 		elif journal_panel.visible:
 			_toggle_journal()
+
+
+func _show_intro() -> void:
+	hud.show_title_card("Day One",
+		"You woke with the plague fever. They say someone in this village cures the sick in secret, " +
+		"hidden behind a beaked mask. Find out who before the third night ends.\n" +
+		"[E] interact     [J] journal", 5.0)
 
 
 func _toggle_journal() -> void:
@@ -46,6 +68,8 @@ func _toggle_journal() -> void:
 
 
 func start_dialogue(npc_name: String, tree: Dictionary, npc_ref: Node) -> void:
+	if _resting or end_screen.visible:
+		return
 	dialogue_panel.visible = true
 	dialogue_panel.open(npc_name, tree, npc_ref)
 	_update_lock()
@@ -61,24 +85,72 @@ func set_interact_prompt(text: String) -> void:
 	hud.set_interact_prompt(text)
 
 
+func show_toast(text: String) -> void:
+	hud.show_toast(text)
+
+
+## Fades to black, skips `hours` of game time, fades back in.
+func rest_for(hours: float) -> void:
+	if _resting or hours <= 0.0:
+		return
+	_resting = true
+	_update_lock()
+	if _rest_tween:
+		_rest_tween.kill()
+	_rest_tween = create_tween()
+	_rest_tween.tween_property(hud.fade_overlay, "color:a", 1.0, 0.8)
+	_rest_tween.tween_callback(func(): GameManager.advance_time(hours))
+	_rest_tween.tween_interval(0.7)
+	_rest_tween.tween_property(hud.fade_overlay, "color:a", 0.0, 0.9)
+	_rest_tween.tween_callback(_finish_rest.bind(hours))
+
+
+func _finish_rest(hours: float) -> void:
+	_resting = false
+	_update_lock()
+	if GameManager.state == GameManager.State.PLAYING:
+		show_toast("You rested for %d hours. It is now %s." % [roundi(hours), GameManager.get_clock_string()])
+
+
 func reset_ui() -> void:
 	_journal_open = false
+	_resting = false
+	if _rest_tween:
+		_rest_tween.kill()
+	hud.fade_overlay.color.a = 0.0
 	dialogue_panel.visible = false
+	dialogue_panel.close()
 	journal_panel.visible = false
 	end_screen.visible = false
+	hud.set_interact_prompt("")
+	hud.update_time()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	GameManager.set_input_locked(false)
+	_show_intro()
 
 
 func _update_lock() -> void:
-	var locked := dialogue_panel.visible or journal_panel.visible or end_screen.visible
-	GameManager.set_input_locked(locked)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if locked else Input.MOUSE_MODE_CAPTURED
+	var menu_open := dialogue_panel.visible or journal_panel.visible or end_screen.visible
+	GameManager.set_input_locked(menu_open or _resting)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if menu_open else Input.MOUSE_MODE_CAPTURED
 
 
 func _on_clue_discovered(clue_id: String) -> void:
 	var data := JournalManager.get_clue_data(clue_id)
 	hud.show_clue_toast(data.get("title", "New Clue"))
+
+
+func _on_day_changed(day: int) -> void:
+	if DAWN_CARDS.has(day):
+		hud.show_title_card(DAWN_CARDS[day][0], DAWN_CARDS[day][1])
+
+
+func _on_period_changed(is_night: bool) -> void:
+	if not is_night:
+		return
+	var day := GameManager.get_current_day()
+	if NIGHT_CARDS.has(day):
+		hud.show_title_card(NIGHT_CARDS[day][0], NIGHT_CARDS[day][1])
 
 
 func _on_game_won() -> void:
@@ -92,6 +164,7 @@ func _on_game_lost() -> void:
 func _show_end(won: bool) -> void:
 	dialogue_panel.visible = false
 	journal_panel.visible = false
+	hud.hide_title_card()
 	end_screen.visible = true
 	end_screen.show_result(won)
 	_update_lock()

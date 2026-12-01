@@ -1,63 +1,133 @@
 extends Node
-## Autoload singleton: tracks the three-day countdown, infection progress,
-## and the overall win/lose state of the current playthrough.
+## Autoload singleton: owns the in-game clock (a day/night cycle over three
+## days) and the overall win/lose state of the current playthrough.
+##
+## Time is tracked as `game_hours` -- hours since midnight before Day 1.
+## A "day" in this game runs dawn to dawn (06:00 -> 06:00), so the night
+## after Day 3 still belongs to Day 3. The player dies at dawn of the
+## fourth day if they haven't found the plague doctor.
 
+signal time_changed(game_hours: float)
 signal day_changed(day: int)
-signal infection_updated(percent: float)
+signal period_changed(is_night: bool)
 signal game_won
 signal game_lost
 
 enum State { PLAYING, WON, LOST }
 
-## How many in-game days the player survives before the plague kills them.
 const TOTAL_DAYS: int = 3
-## Real-world seconds per in-game day. Tune this to make the mystery
-## longer or shorter; 480.0 (8 minutes) gives ~24 minutes total.
-const SECONDS_PER_DAY: float = 480.0
-const TOTAL_SECONDS: float = SECONDS_PER_DAY * TOTAL_DAYS
+const DAY_START_HOUR: float = 6.0
+const NIGHT_START_HOUR: float = 20.0
+## The player wakes on Day 1 at this hour.
+const START_HOURS: float = 7.0
+## Dawn of the fourth day -- the plague wins.
+const END_HOURS: float = DAY_START_HOUR + 24.0 * TOTAL_DAYS
+## Real-world seconds per in-game hour. 25s/hour -> 10 real minutes per
+## full day, ~30 minutes for a whole run (the clock is paused while the
+## journal, dialogue or a book is open).
+const REAL_SECONDS_PER_GAME_HOUR: float = 25.0
+## In-game hours lost for accusing the wrong person / presenting bad proof.
+const WRONG_ACCUSATION_PENALTY_HOURS: float = 4.0
 
 var state: State = State.PLAYING
-var elapsed_time: float = 0.0
-## Set true while a menu/dialogue/journal is open so gameplay input stops.
+var game_hours: float = START_HOURS
+## Set true while a menu/dialogue/journal is open so gameplay input stops
+## (and the clock pauses).
 var input_locked: bool = false
 var is_cured: bool = false
+var cured_by: String = ""
 
 var _last_day: int = 1
+var _last_night: bool = false
 
 
 func _process(delta: float) -> void:
-	if state != State.PLAYING:
+	if state != State.PLAYING or input_locked:
 		return
-	elapsed_time += delta
+	_set_time(game_hours + delta / REAL_SECONDS_PER_GAME_HOUR)
+
+
+func _set_time(hours: float) -> void:
+	game_hours = minf(hours, END_HOURS)
+	time_changed.emit(game_hours)
 	var day := get_current_day()
 	if day != _last_day:
 		_last_day = day
-		day_changed.emit(day)
-	infection_updated.emit(get_infection_percent())
-	if elapsed_time >= TOTAL_SECONDS:
+		if day <= TOTAL_DAYS:
+			day_changed.emit(day)
+	var night := is_night()
+	if night != _last_night:
+		_last_night = night
+		period_changed.emit(night)
+	if game_hours >= END_HOURS:
 		lose_game()
 
 
-## Current in-game day, 1-indexed, clamped so it never reports past TOTAL_DAYS.
+## Skips time forward (resting, penalties). Can kill the player.
+func advance_time(hours: float) -> void:
+	if state != State.PLAYING:
+		return
+	_set_time(game_hours + hours)
+
+
+## Hours from now until the clock next reads `target_hour` (0-24).
+func hours_until(target_hour: float) -> float:
+	var d := fposmod(target_hour - get_hour_of_day(), 24.0)
+	return 24.0 if d < 0.01 else d
+
+
+## 0.0 - 24.0
+func get_hour_of_day() -> float:
+	return fposmod(game_hours, 24.0)
+
+
+func is_night() -> bool:
+	var h := get_hour_of_day()
+	return h >= NIGHT_START_HOUR or h < DAY_START_HOUR
+
+
+## 1-indexed. Days run dawn to dawn, so 02:00 after Day 1 is still Day 1.
 func get_current_day() -> int:
-	return mini(int(elapsed_time / SECONDS_PER_DAY) + 1, TOTAL_DAYS)
+	return int(floor((game_hours - DAY_START_HOUR) / 24.0)) + 1
 
 
-## 0-100. Reaching 100 means the plague has killed the player.
-func get_infection_percent() -> float:
-	return clampf(elapsed_time / TOTAL_SECONDS, 0.0, 1.0) * 100.0
+func get_hours_remaining() -> float:
+	return maxf(END_HOURS - game_hours, 0.0)
 
 
-## Called when the player successfully accuses the real plague doctor.
-func cure_player() -> void:
+func get_clock_string() -> String:
+	var h := get_hour_of_day()
+	var hour := int(h)
+	var minute := int((h - hour) * 60.0)
+	return "%02d:%02d" % [hour, minute]
+
+
+func get_period_name() -> String:
+	var h := get_hour_of_day()
+	if h >= 20.0 or h < 4.0:
+		return "Night"
+	if h < 6.0:
+		return "Before Dawn"
+	if h < 8.0:
+		return "Dawn"
+	if h < 12.0:
+		return "Morning"
+	if h < 17.0:
+		return "Afternoon"
+	return "Evening"
+
+
+## Called when the player proves who the real plague doctor is.
+func cure_player(doctor_name: String = "") -> void:
 	if state != State.PLAYING:
 		return
 	is_cured = true
+	cured_by = doctor_name
 	state = State.WON
 	game_won.emit()
 
 
-## Called when the countdown runs out before the player is cured.
+## Called when the third night ends before the player is cured.
 func lose_game() -> void:
 	if state != State.PLAYING:
 		return
@@ -73,7 +143,9 @@ func set_input_locked(locked: bool) -> void:
 ## whoever calls this (see EndScreen.gd).
 func reset() -> void:
 	state = State.PLAYING
-	elapsed_time = 0.0
+	game_hours = START_HOURS
 	is_cured = false
+	cured_by = ""
 	input_locked = false
 	_last_day = 1
+	_last_night = false

@@ -16,8 +16,22 @@ const GRAVITY: float = 9.8
 var _current_interactable: Node = null
 
 
+var _lantern: OmniLight3D
+
+
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# A hand lantern that lights itself after dark, so the night is
+	# explorable rather than pitch black.
+	_lantern = OmniLight3D.new()
+	_lantern.light_color = Color(1.0, 0.72, 0.42)
+	_lantern.light_energy = 1.1
+	_lantern.omni_range = 9.0
+	_lantern.shadow_enabled = false
+	_lantern.position = Vector3(0.3, -0.35, -0.2)
+	camera.add_child(_lantern)
+	_lantern.visible = GameManager.is_night()
+	GameManager.period_changed.connect(func(is_night: bool): _lantern.visible = is_night)
 
 
 func _unhandled_input(event: InputEvent) -> void:

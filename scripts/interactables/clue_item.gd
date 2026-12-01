@@ -3,6 +3,7 @@ extends StaticBody3D
 ## added to the journal (see JournalManager) and then hides itself.
 
 @export var clue_id: String = ""
+@export var prompt_text: String = "Pick up"
 
 var _collected: bool = false
 
@@ -16,7 +17,7 @@ func _ready() -> void:
 func get_interact_prompt() -> String:
 	if _collected:
 		return ""
-	return "Pick up document"
+	return prompt_text
 
 
 func interact(_player: Node) -> void:

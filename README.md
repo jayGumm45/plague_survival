@@ -1,10 +1,10 @@
 # Plague Survival
 
-A first-person 3D survival-mystery built in Godot 4.7. You wake up infected
-with the plague in your own village. You have **3 days** before the
-infection kills you. Somewhere in the village a physician is secretly
-treating the sick — find out who they are, confront them, and get the
-antidote before time runs out.
+A first-person 3D survival-mystery built in Godot 4.7. You wake up with the
+plague in your own village, and you won't live past the **third night**.
+Somewhere in the village a healer in a beaked mask is secretly curing the
+sick. Work out who they are, prove it to their face, and get the cure
+before dawn of the fourth day.
 
 ## Controls
 
@@ -14,106 +14,170 @@ antidote before time runs out.
 | Sprint | `Shift` |
 | Jump | `Space` |
 | Look | Mouse |
-| Interact / talk | `E` |
+| Interact / talk / read | `E` |
 | Journal | `J` |
 | Close menu | `Esc` |
 
 ## Running it
 
-Open the project in Godot 4.7+ and press Play — `Village.tscn` is the main
+Open the project in Godot 4.7+ and press Play. `Village.tscn` is the main
 scene. There's nothing to build; it's pure GDScript + built-in nodes.
+
+Headless logic test (checks every clue is reachable, the schedules, and the
+accusation rules):
+
+```
+godot --headless --path . res://tests/test_mystery.tscn
+```
+
+## Time: the day/night cycle
+
+- You wake on **Day 1 at 07:00**. A day runs dawn to dawn; night is
+  **20:00–06:00**. You die at **06:00 on the fourth morning**.
+- One in-game hour takes 25 real seconds, so a full day is ~10 minutes and
+  a whole run is ~30 minutes. **The clock pauses** while the journal, a
+  conversation, or a book is open.
+- The HUD shows the day, the time, a sun/moon dial, and how many nights
+  remain. Title cards mark each dawn and nightfall.
+- You can **sleep** on the cot in the tavern or **pray** in a church pew
+  to skip ahead to nightfall or dawn, or rest for two hours.
+- The village changes after dark. Some people move, some disappear, some
+  appear, and a few clues only exist at night (or only by day). Street
+  lamps come on and you carry a lantern.
 
 ## How the mystery works
 
-Five villagers live in the plaza: **Father Aldric** (priest), **Mira**
-(herbalist), **Old Tomas** (gravedigger), **Beatrice** (baker), and
-**Edgar** (apothecary). Exactly one of them is the undercover plague
-doctor — talk to everyone, pick up the hidden documents scattered around
-their homes and the well, and build up suspicion. Any conversation lets
-you "accuse" that villager; accusing the real doctor hands you the
-antidote and ends the game. Accusing the wrong person just gets a denial
-— there's no penalty, so experiment freely. The village is built so the
-clues point toward Edgar, but nothing stops you from changing who the
-doctor is (see below).
+Seven villagers can be accused:
 
-The countdown is also the infection meter: a 3-day clock (24 real minutes
-by default) that tints the screen red as it climbs. Hit 100% before
-you're cured and you lose.
+| Villager | Where by day | Where at night |
+|---|---|---|
+| Father Aldric, priest | Church | Church (vigil) |
+| Mira, herbalist | Herbalist's hut | Tavern |
+| Old Tomas, gravedigger | Gravedigger's shed | Graveyard, with a lantern |
+| Beatrice, baker | Bakery | ? |
+| Edgar Vance, apothecary | Apothecary (far NW) | ? |
+| Brother Anselm, librarian | Library | Library |
+| Hal, tavern keeper | Tavern | Tavern |
+
+There's also **Agnes Cole**, a recovering patient in the crossed house on
+the south road. On some nights a **beaked figure** turns up there too.
+
+Clues come in three kinds, and the journal (`J`) sorts them into tabs:
+
+- **Evidence**: things you examine in the world (slates, ledgers, a mask,
+  an oven, a brazier...).
+- **Testimony**: what people tell you. Everyone suspects *someone*, and
+  most people point at two others. Hal will gossip about every villager if
+  you ask him about them one by one. Some dialogue options only appear
+  once you've found a related clue, so go back and talk to people again.
+- **Books & Records**: the **Library** (east of the square) has a lending
+  ledger and four books. They give you the background you need to read
+  the other clues correctly.
+
+The **Suspects** tab lists every clue that mentions each villager. You can
+mark each one *Undecided / Suspicious / Prime suspect / Cleared*. The game
+never scores suspicion for you.
+
+### Accusing someone
+
+Choose *Accuse* in a conversation and they challenge you three times. Each
+time you present one clue from your journal as proof of:
+
+1. their **medical learning**,
+2. that they've actually **healed the sick**, and
+3. that **they** are the one behind the **mask**.
+
+You only find out whether it worked after all three. Accuse the wrong
+person, or bring the right person the wrong proof, and you're put in the
+stocks: **4 in-game hours lost**. You can withdraw an accusation at any
+point before the third piece of proof without penalty.
+
+<details>
+<summary><b>Spoiler: the solution</b></summary>
+
+**Beatrice the baker** is the plague doctor. She trained at the medical
+school of Salerno, which admitted women, and she smuggles her cure into
+the crossed houses inside her charity bread.
+
+- **Learning:** the library ledger shows the *Salernitan Rule of Health*
+  was borrowed three times by a *sheaf of wheat*, which is the bakers'
+  guild mark (*Rule of the Bakers' Guild*, and the bakery sign is "The
+  Wheat Sheaf"). Hal says she came from "Salerno way". The Salerno book
+  has flour between its pages.
+- **Healing:** her bakery slate lists the houses she brings bread to:
+  Cole, Fletcher, Mott, and Miller (who refused). Tomas's burial tally and
+  Aldric's rounds say exactly Cole, Fletcher and Mott survived, and Miller
+  died. Agnes says the bird smells of warm crust and asks whether she's
+  eaten her bread.
+- **The mask:** the discarded mask in Tomas's shed is stuffed with
+  caraway and aniseed. The treatise lists what normally goes in a beak and
+  doesn't include them, while the herbal and the bakers' rule say bakers
+  use them. At night Beatrice is gone, the beaked figure (short and slight)
+  is out, and her oven is stone cold, even though she claims she bakes all
+  night.
+
+Accepted proof is defined in `DialogueDatabase.DOCTOR_PROOF`.
+
+Red herrings: **Edgar** (nightshade buyer, candle burning all night, a
+serpent-and-staff ring, out at night) is a quack whose customers all die,
+and the ring is just his guild ring. **Aldric** (studied in Paris, took
+*On Anatomy*) burned the book. **Mira** has herb knowledge but sits in the
+tavern every night. **Tomas** owns the mask but found it in the compost
+heap. **Anselm** is nearly blind and never leaves the library.
+</details>
 
 ## Architecture
 
 ```
 scripts/
   autoload/
-    game_manager.gd      # the 3-day clock, infection %, win/lose state
-    journal_manager.gd   # clue database + per-suspect suspicion score
+    game_manager.gd      # the clock (day/night, 3 days), resting, win/lose state
+    journal_manager.gd   # clue database, discovery times, player's suspect marks
   data/
-    dialogue_database.gd # every NPC's branching dialogue tree (static data)
-  player/player.gd       # FPS movement, mouse look, interact raycast
-  npc/npc.gd              # talks to the player, opens its dialogue tree
-  interactables/clue_item.gd # a hidden document you can pick up once
-  ui/                     # HUD, journal panel, dialogue panel, end screen
-
-scenes/
-  levels/Village.tscn     # the main scene: blockout village + NPCs + clues
-  player/Player.tscn
-  npc/NPC.tscn
-  interactables/ClueItem.tscn
-  ui/UIManager.tscn       # autoloaded; owns the whole persistent UI layer
+    dialogue_database.gd # every NPC tree + "object" trees (books, oven...) + doctor proof
+  player/player.gd       # FPS movement, mouse look, interact raycast, night lantern
+  npc/npc.gd             # villager: dialogue, day/night position & presence, lantern
+  interactables/
+    clue_item.gd         # a one-time pickup (the ring)
+    inspectable.gd       # anything you examine/read; builds its own collider
+  world/
+    village_decor.gd     # procedural set dressing (buildings, library, interiors)
+    day_night.gd         # sun/moon/sky/fog/street lamps driven by the clock
+  ui/                    # HUD + sky dial, journal tabs, dialogue/confrontation, end screen
+tests/test_mystery.tscn  # headless smoke test of the mystery logic
 ```
 
 Three autoloads drive everything:
-- **GameManager** — the clock and win/lose state. Nothing else owns time.
-- **JournalManager** — the single source of truth for which clues have
-  been found and how suspicious each villager looks. It's pure data; it
-  doesn't know who the "real" doctor is.
-- **UIManager** — a scene-based autoload that owns the HUD, journal,
-  dialogue box, and end screen, and is the one object any NPC or item
-  talks to (`UIManager.start_dialogue(...)`, `UIManager.set_interact_prompt(...)`).
+- **GameManager**: the clock and win/lose state. Nothing else owns time.
+  Emits `time_changed`, `day_changed`, `period_changed(is_night)`.
+- **JournalManager**: which clues have been found (and when), plus the
+  player's own verdicts. It's pure data and doesn't know who the doctor is.
+- **UIManager**: a scene-based autoload that owns the HUD, journal,
+  dialogue box, and end screen. Any NPC or object talks to it
+  (`UIManager.start_dialogue(...)`, `UIManager.rest_for(...)`).
 
-The "who is the doctor" answer lives nowhere but the level itself: every
-NPC has an `is_doctor` export, and exactly one instance in `Village.tscn`
-(Edgar) has it checked. Accusing an NPC always succeeds if and only if
-that flag is true — clues only ever *guide* the player, they never gate
-the actual win condition, so the mystery can't be soft-locked.
-
-Dialogue is plain nested `Dictionary` data in `DialogueDatabase`, not a
-custom `Resource`/`.tres` pipeline — easy to hand-edit, no editor setup
-required, and choices can be gated behind `requires_clue` or
-`requires_min_suspicion` for simple multi-step reveals (see Tomas's or
-Edgar's trees).
+Who the doctor is lives in the level: exactly one NPC in `Village.tscn`
+(Beatrice) has `is_doctor` checked. An accusation succeeds only if that
+flag is true **and** the three presented clues match that NPC's entry in
+`DialogueDatabase.DOCTOR_PROOF`.
 
 ## Extending it
 
-- **Add a clue**: add an entry to `CLUE_DB` in `journal_manager.gd`
-  (title, flavour text, and which suspects it should make more/less
-  suspicious), then either drop a `ClueItem.tscn` instance in the level
-  with that `clue_id`, or add a `give_clue` choice to a dialogue node in
-  `dialogue_database.gd`.
-- **Add an NPC**: instance `NPC.tscn` in `Village.tscn`, set `npc_id`,
-  `display_name`, and (optionally) `is_doctor`, then add a matching tree
-  to `DialogueDatabase._TREES`.
-- **Change who the doctor is**: flip `is_doctor` on a different NPC
-  instance in `Village.tscn`. The suspicion weights in `journal_manager.gd`
-  are just narrative hinting and don't need to match for the game to work,
-  though you'll want to rewrite the clue text so it still makes sense.
-- **Tune pacing**: `GameManager.SECONDS_PER_DAY` is the one constant that
-  controls how long a full playthrough takes.
-
-## Current state / good next steps
-
-This is a working vertical slice — a full loop from spawn to investigation
-to accusation to win/lose, verified to load and run error-free in Godot
-4.7.2 headless. It's deliberately a blockout: buildings are plain colored
-boxes, NPCs are capsules, and the UI is laid out functionally rather than
-styled. Natural next steps, roughly in order of impact:
-
-1. Replace the CSG blockout with real building/NPC models (or at least
-   textures) and dress up the UI theme.
-2. Give NPCs idle animations/wandering so the village feels alive.
-3. Add ambient audio (wind, distant coughing, a bell) and simple SFX for
-   picking up a clue / opening the journal.
-4. A short intro beat (title card, or a scripted "you collapse, three days
-   left" moment) before control hands over.
-5. Optional: a hint system in the journal once suspicion crosses a
-   threshold, for players who get stuck.
+- **Add a clue**: add an entry to `CLUE_DB` in `journal_manager.gd` (title,
+  journal summary, kind, and who it's `about`). Then grant it with
+  `give_clue` on a dialogue node or choice, or place an Inspectable /
+  ClueItem in the level.
+- **Add something to examine**: add a `StaticBody3D` with
+  `inspectable.gd` to `Village.tscn`, set `size`, `tree_id` and
+  `presence` (always / day only / night only), and add the matching tree
+  to `DialogueDatabase._OBJECTS`.
+- **Add an NPC**: instance `NPC.tscn`, set `npc_id`, `display_name`, and
+  optionally `use_night_position` / `night_position`, `presence` and
+  `carries_lantern`. Then add a tree to `DialogueDatabase._TREES` (use a
+  `"night"` node for after-dark dialogue).
+- **Change who the doctor is**: move `is_doctor` to another NPC, give them
+  a `DOCTOR_PROOF` entry plus `confess` and `confess2` nodes, and rewrite
+  the clues so they point at them.
+- **Tune pacing**: `GameManager.REAL_SECONDS_PER_GAME_HOUR` sets the run
+  length, and `WRONG_ACCUSATION_PENALTY_HOURS` sets how much a bad
+  accusation costs.

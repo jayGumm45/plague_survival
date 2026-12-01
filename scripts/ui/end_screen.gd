@@ -10,12 +10,18 @@ func _ready() -> void:
 
 
 func show_result(won: bool) -> void:
+	var found := JournalManager.get_discovered_clue_ids().size()
+	var total := JournalManager.get_total_clue_count()
+	var wrong := JournalManager.get_total_failed_accusations()
+	var stats := "\n\nClues found: %d of %d     Wrong accusations: %d" % [found, total, wrong]
 	if won:
 		title_label.text = "Cured"
-		subtitle_label.text = "Edgar presses a small vial into your hands. By morning the fever has broken. You found the plague doctor in time."
+		subtitle_label.text = ("%s presses a stoppered vial into your hands. It tastes of bitter root and, faintly, of bread. " +
+			"By the next dawn your fever has broken. You found the plague doctor in time -- and you will keep their secret.") % GameManager.cured_by
+		subtitle_label.text += "\n\nDay %d, %s" % [mini(GameManager.get_current_day(), GameManager.TOTAL_DAYS), GameManager.get_clock_string()] + stats
 	else:
 		title_label.text = "The Plague Claims You"
-		subtitle_label.text = "Three days have passed. You never found the doctor in time."
+		subtitle_label.text = "The third night ends. You never learned who walked behind the beaked mask, and the fever does not wait for answers." + stats
 
 
 func _on_restart_pressed() -> void:

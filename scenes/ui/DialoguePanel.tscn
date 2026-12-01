@@ -1,6 +1,18 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/dialogue_panel.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_Panel"]
+bg_color = Color(0.09, 0.08, 0.07, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.36, 0.24, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="DialoguePanel" type="Control"]
 anchor_right = 1.0
@@ -12,25 +24,27 @@ script = ExtResource("1")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 1
-color = Color(0, 0, 0, 0.5)
+color = Color(0, 0, 0, 0.45)
 
 [node name="Center" type="CenterContainer" parent="."]
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -380.0
+offset_top = -500.0
+offset_bottom = -16.0
 mouse_filter = 1
 
 [node name="Panel" type="PanelContainer" parent="Center"]
 layout_mode = 2
-custom_minimum_size = Vector2(680, 320)
+custom_minimum_size = Vector2(780, 0)
+theme_override_styles/panel = SubResource("StyleBox_Panel")
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_bottom = 18
 
 [node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
 layout_mode = 2
@@ -38,14 +52,22 @@ theme_override_constants/separation = 12
 
 [node name="NameLabel" type="Label" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.8, 0.55, 1)
+theme_override_font_sizes/font_size = 20
 text = "Speaker"
 
 [node name="TextLabel" type="Label" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
-custom_minimum_size = Vector2(620, 70)
+custom_minimum_size = Vector2(730, 60)
 autowrap_mode = 3
 text = "..."
 
-[node name="ChoicesBox" type="VBoxContainer" parent="Center/Panel/Margin/VBox"]
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
+custom_minimum_size = Vector2(730, 190)
+horizontal_scroll_mode = 0
+
+[node name="ChoicesBox" type="VBoxContainer" parent="Center/Panel/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 6

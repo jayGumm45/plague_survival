@@ -23,6 +23,7 @@ extends Node3D
 ##   Manor house                             : east   (+x)
 ##   Herbalist hut, bakery, tavern, cottages : west/southwest
 ##   Smithy, stables, barn, mill, farmland   : south   (+z)
+##   Library (Brother Anselm)                : east of the square, facing west
 ##   Apothecary house (Edgar)                : far northwest corner,
 ##                                              deliberately isolated at
 ##                                              the treeline
@@ -50,8 +51,10 @@ func _ready() -> void:
 	_rng.seed = RNG_SEED
 	_build_market_stalls()
 	_build_story_buildings()
+	_build_library()
 	_build_manor_house()
 	_build_tavern()
+	_build_interiors()
 	_build_smithy()
 	_build_stables()
 	_build_barn()
@@ -273,6 +276,7 @@ func _build_lamp(pos: Vector3) -> void:
 	light.light_color = Color(1.0, 0.65, 0.35)
 	light.light_energy = 1.3
 	light.omni_range = 7.0
+	light.add_to_group("night_lights")
 	add_child(light)
 
 	var flame := MeshInstance3D.new()
@@ -287,6 +291,7 @@ func _build_lamp(pos: Vector3) -> void:
 	flame_mat.emission = Color(1.0, 0.6, 0.2)
 	flame_mat.emission_energy_multiplier = 3.0
 	flame.material_override = flame_mat
+	flame.add_to_group("night_lights")
 	add_child(flame)
 
 
@@ -592,7 +597,7 @@ func _build_story_buildings() -> void:
 	add_child(herb_light)
 
 	var bakery := _build_house(self, Vector3(-12, 0, -8), -10.0, Vector3(6.5, 3.6, 5.5),
-			Color(0.62, 0.48, 0.3), Color(0.32, 0.22, 0.15), true, true, false, "", "Bakery")
+			Color(0.62, 0.48, 0.3), Color(0.32, 0.22, 0.15), true, true, false, "The Wheat Sheaf", "Bakery")
 	bakery.name = "Bakery"
 	_build_oven(Vector3(-9.0, 0, -5.3), -10.0)
 	var bakery_light := OmniLight3D.new()
@@ -611,6 +616,121 @@ func _build_story_buildings() -> void:
 	apoth_light.light_energy = 0.4
 	apoth_light.omni_range = 6.0
 	add_child(apoth_light)
+
+
+## The village library, where Brother Anselm keeps the books the mystery
+## turns on. Shelves line the north, east and south walls; the readable
+## books and the lending ledger are Inspectable nodes in Village.tscn,
+## placed against these shelves. World-space footprint: x 18..26,
+## z -21..-11, door in the west wall at (18, -16).
+func _build_library() -> void:
+	var lib := _build_house(self, Vector3(22, 0, -16), -90.0, Vector3(10, 5.0, 8),
+			Color(0.55, 0.5, 0.44), Color(0.25, 0.22, 0.24), true, true, false, "", "Library")
+	lib.name = "Library"
+
+	# Own RNG so adding the library doesn't reshuffle the rest of the village.
+	var spine_rng := RandomNumberGenerator.new()
+	spine_rng.seed = 77
+	var shelf_mat := _get_mat(Color(0.3, 0.2, 0.12))
+	var shelves := [
+		{"pos": Vector3(25.35, 1.2, -16.0), "size": Vector3(0.6, 2.4, 7.0)},   # east wall
+		{"pos": Vector3(22.0, 1.2, -20.35), "size": Vector3(5.5, 2.4, 0.6)},   # north wall
+		{"pos": Vector3(22.0, 1.2, -11.65), "size": Vector3(5.5, 2.4, 0.6)},   # south wall
+	]
+	for sh in shelves:
+		var shelf := CSGBox3D.new()
+		shelf.size = sh["size"]
+		shelf.position = sh["pos"]
+		shelf.use_collision = true
+		shelf.material = shelf_mat
+		add_child(shelf)
+		# Rows of decorative book spines along the shelf face.
+		var along_z: bool = sh["size"].z > sh["size"].x
+		var length: float = sh["size"].z if along_z else sh["size"].x
+		for row_y in [0.55, 1.15, 1.75]:
+			var x := -length * 0.5 + 0.15
+			while x < length * 0.5 - 0.15:
+				var w := spine_rng.randf_range(0.06, 0.14)
+				# Plain meshes, not CSG -- there are hundreds of these.
+				var spine := MeshInstance3D.new()
+				var box := BoxMesh.new()
+				var hgt := spine_rng.randf_range(0.28, 0.42)
+				var face_off := -0.32 if along_z else (0.32 if sh["pos"].z < -16.0 else -0.32)
+				if along_z:
+					box.size = Vector3(0.08, hgt, w)
+					spine.position = sh["pos"] + Vector3(face_off, row_y - 1.2 + hgt * 0.5, x)
+				else:
+					box.size = Vector3(w, hgt, 0.08)
+					spine.position = sh["pos"] + Vector3(x, row_y - 1.2 + hgt * 0.5, face_off)
+				spine.mesh = box
+				var hue := spine_rng.randf()
+				spine.material_override = _get_mat(Color.from_hsv(hue, 0.45, spine_rng.randf_range(0.22, 0.4)))
+				add_child(spine)
+				x += w + 0.02
+
+	var table := CSGBox3D.new()
+	table.size = Vector3(1.2, 0.8, 2.2)
+	table.position = Vector3(20.2, 0.4, -18.2)
+	table.use_collision = true
+	table.material = shelf_mat
+	add_child(table)
+
+	var light := OmniLight3D.new()
+	light.position = Vector3(22, 3.2, -16)
+	light.light_color = Color(0.95, 0.78, 0.55)
+	light.light_energy = 0.9
+	light.omni_range = 8.0
+	add_child(light)
+	_build_lamp(Vector3(15.5, 0, -16))
+
+
+## Interior props for the story buildings (tavern, church). Purely visual.
+func _build_interiors() -> void:
+	var wood := _get_mat(Color(0.32, 0.22, 0.14))
+	# Tavern: a bar counter and a couple of tables, plus a hearth glow.
+	var bar := CSGBox3D.new()
+	bar.size = Vector3(3.0, 1.05, 0.6)
+	bar.position = Vector3(-29.4, 0.52, -10.0)
+	bar.rotation_degrees = Vector3(0, 10, 0)
+	bar.use_collision = true
+	bar.material = wood
+	add_child(bar)
+	for p in [Vector3(-27.4, 0, -6.9), Vector3(-31.8, 0, -8.6)]:
+		var table := CSGCylinder3D.new()
+		table.radius = 0.55
+		table.height = 0.8
+		table.position = p + Vector3(0, 0.4, 0)
+		table.use_collision = true
+		table.material = wood
+		add_child(table)
+	var hearth := OmniLight3D.new()
+	hearth.position = Vector3(-30.0, 1.2, -9.5)
+	hearth.light_color = Color(1.0, 0.6, 0.3)
+	hearth.light_energy = 1.1
+	hearth.omni_range = 6.5
+	add_child(hearth)
+
+	# Church: rows of pews either side of the aisle (no collision, so they
+	# never trap the player) and candles at the altar.
+	for row in range(5):
+		for side in [-1.0, 1.0]:
+			var pew := CSGBox3D.new()
+			pew.size = Vector3(3.0, 0.5, 0.5)
+			pew.position = Vector3(2.0 + side * 2.4, 0.25, -27.5 - row * 1.7)
+			pew.material = wood
+			add_child(pew)
+	var altar := CSGBox3D.new()
+	altar.size = Vector3(2.4, 1.0, 1.0)
+	altar.position = Vector3(2.0, 0.5, -38.2)
+	altar.use_collision = true
+	altar.material = _get_mat(Color(0.6, 0.58, 0.55))
+	add_child(altar)
+	var candles := OmniLight3D.new()
+	candles.position = Vector3(2.0, 1.6, -37.6)
+	candles.light_color = Color(1.0, 0.75, 0.45)
+	candles.light_energy = 0.8
+	candles.omni_range = 6.0
+	add_child(candles)
 
 
 # ---------------------------------------------------------------------
