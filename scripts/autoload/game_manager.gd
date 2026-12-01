@@ -12,6 +12,7 @@ signal day_changed(day: int)
 signal period_changed(is_night: bool)
 signal game_won
 signal game_lost
+signal stamina_changed(value: float, max_value: float)
 
 enum State { PLAYING, WON, LOST }
 
@@ -28,17 +29,33 @@ const START_HOURS: float = 7.0
 ## Dawn of the fourth day -- the plague wins.
 const END_HOURS: float = DAY_START_HOUR + 24.0 * TOTAL_DAYS
 ## Real-world seconds per in-game hour. 25s/hour -> 10 real minutes per
-## full day, ~30 minutes for a whole run (the clock is paused while the
-## journal, dialogue or a book is open).
+## full day, ~30 minutes for a whole run. The clock never stops for
+## conversations, books or the journal -- reading costs you time. It only
+## holds still during the rest fade (see `clock_paused`), where the rest
+## itself skips the hours.
 const REAL_SECONDS_PER_GAME_HOUR: float = 25.0
 ## In-game hours lost for accusing the wrong person / presenting bad proof.
 const WRONG_ACCUSATION_PENALTY_HOURS: float = 4.0
 
+## Stamina: every conversation, examination or pickup spends some, and
+## when it runs dry the only way back is to rest. Resting always skips at
+## least MIN_REST_HOURS of game time, and each hour restores
+## STAMINA_PER_REST_HOUR (so the minimum rest is a full recovery).
+const MAX_STAMINA: float = 100.0
+const COST_TALK: float = 8.0
+const COST_EXAMINE: float = 5.0
+const COST_PICKUP: float = 5.0
+const MIN_REST_HOURS: float = 4.0
+const STAMINA_PER_REST_HOUR: float = 25.0
+
 var state: State = State.PLAYING
 var game_hours: float = START_HOURS
-## Set true while a menu/dialogue/journal is open so gameplay input stops
-## (and the clock pauses).
+## Set true while a menu/dialogue/journal is open so gameplay input stops.
+## This does NOT stop the clock.
 var input_locked: bool = false
+## True only while the rest fade is skipping time.
+var clock_paused: bool = false
+var stamina: float = MAX_STAMINA
 var is_cured: bool = false
 var cured_by: String = ""
 
@@ -47,7 +64,7 @@ var _last_night: bool = false
 
 
 func _process(delta: float) -> void:
-	if state != State.PLAYING or input_locked:
+	if state != State.PLAYING or clock_paused:
 		return
 	_set_time(game_hours + delta / REAL_SECONDS_PER_GAME_HOUR)
 
@@ -73,6 +90,28 @@ func advance_time(hours: float) -> void:
 	if state != State.PLAYING:
 		return
 	_set_time(game_hours + hours)
+
+
+func can_afford(cost: float) -> bool:
+	return stamina >= cost - 0.001
+
+
+## Spends stamina if there is enough. Returns false (and spends nothing)
+## when the player is too tired.
+func spend_stamina(cost: float) -> bool:
+	if cost <= 0.0:
+		return true
+	if not can_afford(cost):
+		return false
+	stamina = maxf(stamina - cost, 0.0)
+	stamina_changed.emit(stamina, MAX_STAMINA)
+	return true
+
+
+## Called after a rest of `hours` game hours.
+func restore_stamina(hours: float) -> void:
+	stamina = minf(stamina + hours * STAMINA_PER_REST_HOUR, MAX_STAMINA)
+	stamina_changed.emit(stamina, MAX_STAMINA)
 
 
 ## Hours from now until the clock next reads `target_hour` (0-24).
@@ -163,5 +202,8 @@ func reset() -> void:
 	is_cured = false
 	cured_by = ""
 	input_locked = false
+	clock_paused = false
+	stamina = MAX_STAMINA
+	stamina_changed.emit(stamina, MAX_STAMINA)
 	_last_day = 1
 	_last_night = false

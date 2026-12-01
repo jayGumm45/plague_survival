@@ -652,11 +652,11 @@ const _OBJECTS: Dictionary = {
 	"rest_tavern": {
 		"start": {
 			"speaker": "Straw Cot",
-			"text": "A lumpy straw cot in the corner of the tavern. Your body aches for sleep -- but every hour you sleep is an hour the plague gets to work.",
+			"text": "A lumpy straw cot in the corner of the tavern. Your body aches for sleep -- but every hour you sleep is an hour the plague gets to work. (Any rest takes at least four hours, and leaves you fully recovered.)",
 			"choices": [
 				{"text": "Sleep until nightfall (20:00)", "action": "rest_until", "hours": 20.0, "requires_day": true},
 				{"text": "Sleep until dawn (06:00)", "action": "rest_until", "hours": 6.0, "requires_night": true},
-				{"text": "Rest for two hours", "action": "rest_for", "hours": 2.0},
+				{"text": "Rest for four hours", "action": "rest_for", "hours": 4.0},
 				{"text": "Get up", "action": "end"},
 			],
 		},
@@ -664,11 +664,11 @@ const _OBJECTS: Dictionary = {
 	"rest_church": {
 		"start": {
 			"speaker": "Church Pew",
-			"text": "A hard wooden pew. The church is quiet, and you could close your eyes here a while.",
+			"text": "A hard wooden pew. The church is quiet, and you could close your eyes here a while. (Any rest takes at least four hours, and leaves you fully recovered.)",
 			"choices": [
 				{"text": "Pray until nightfall (20:00)", "action": "rest_until", "hours": 20.0, "requires_day": true},
 				{"text": "Pray until dawn (06:00)", "action": "rest_until", "hours": 6.0, "requires_night": true},
-				{"text": "Rest for two hours", "action": "rest_for", "hours": 2.0},
+				{"text": "Rest for four hours", "action": "rest_for", "hours": 4.0},
 				{"text": "Get up", "action": "end"},
 			],
 		},

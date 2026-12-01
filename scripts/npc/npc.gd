@@ -22,10 +22,15 @@ enum Presence { ALWAYS, DAY_ONLY, NIGHT_ONLY }
 ## Carries a lantern after dark (makes them findable at night).
 @export var carries_lantern: bool = false
 @export var show_name_tag: bool = true
+## Stamina spent to start a conversation. Negative = the default for talking.
+@export var stamina_cost: float = -1.0
+
+const CharacterRig := preload("res://scripts/npc/character_rig.gd")
+const NpcLooks := preload("res://scripts/npc/npc_looks.gd")
 
 var _day_position: Vector3
 var _vanished: bool = false
-var _lantern: OmniLight3D
+var _rig: Node3D
 var _present: bool = true
 
 
@@ -33,13 +38,16 @@ func _ready() -> void:
 	_day_position = position
 	add_to_group("npc")
 
-	var mesh: MeshInstance3D = $MeshInstance3D
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = body_color
-	mat.roughness = 0.85
-	mesh.material_override = mat
-	mesh.scale = Vector3(1.0, height_scale, 1.0)
-	mesh.position.y = 0.85 * height_scale
+	# The villager's body: a procedural character with its own look and idle
+	# animation (see npc_looks.gd / character_rig.gd).
+	var look := NpcLooks.get_look(npc_id)
+	look["body_color"] = body_color
+	look["height_scale"] = height_scale
+	look["carries_lantern"] = carries_lantern
+	_rig = CharacterRig.new()
+	_rig.name = "Rig"
+	add_child(_rig)
+	_rig.build(look)
 
 	if show_name_tag:
 		var tag := Label3D.new()
@@ -48,24 +56,25 @@ func _ready() -> void:
 		tag.outline_size = 8
 		tag.modulate = Color(0.95, 0.92, 0.85)
 		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		tag.position = Vector3(0, 1.7 * height_scale + 0.35, 0)
+		tag.position = Vector3(0, _rig.get_top_height() * height_scale + 0.3, 0)
 		tag.visibility_range_end = 9.0
 		add_child(tag)
-
-	if carries_lantern:
-		_lantern = OmniLight3D.new()
-		_lantern.light_color = Color(1.0, 0.7, 0.4)
-		_lantern.light_energy = 1.2
-		_lantern.omni_range = 6.0
-		_lantern.position = Vector3(0.35, 1.0, 0.3)
-		add_child(_lantern)
 
 	GameManager.period_changed.connect(_on_period_changed)
 	_apply_schedule()
 
 
+func _process(_delta: float) -> void:
+	# Gesture while the player is talking to us.
+	_rig.talking = _present and UIManager.is_talking_with(self)
+
+
 func get_interact_prompt() -> String:
 	return "Talk to %s" % display_name
+
+
+func get_stamina_cost() -> float:
+	return GameManager.COST_TALK if stamina_cost < 0.0 else stamina_cost
 
 
 func interact(_player: Node) -> void:
@@ -74,6 +83,8 @@ func interact(_player: Node) -> void:
 	var tree := DialogueDatabase.get_tree(npc_id)
 	if tree.is_empty():
 		push_warning("NPC '%s' has no dialogue tree for npc_id '%s'" % [display_name, npc_id])
+		return
+	if not UIManager.try_spend_stamina(get_stamina_cost()):
 		return
 	UIManager.start_dialogue(display_name, tree, self)
 
@@ -102,5 +113,5 @@ func _apply_schedule() -> void:
 		add_to_group("interactable")
 	elif is_in_group("interactable"):
 		remove_from_group("interactable")
-	if _lantern:
-		_lantern.visible = night
+	if _rig:
+		_rig.set_lantern_lit(night)

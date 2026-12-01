@@ -23,6 +23,10 @@ func open(npc_name: String, tree: Dictionary, npc_ref: Node) -> void:
 	_show_node(_start_node)
 
 
+func get_npc_ref() -> Node:
+	return _npc_ref
+
+
 func close() -> void:
 	_tree = {}
 	_npc_ref = null
@@ -96,6 +100,11 @@ func _choice_available(choice: Dictionary) -> bool:
 	if choice.get("requires_night", false) and not GameManager.is_night():
 		return false
 	if choice.get("requires_day", false) and GameManager.is_night():
+		return false
+	# Every rest lasts at least MIN_REST_HOURS, so "sleep until X" is only
+	# offered when X is at least that far away.
+	if choice.get("action", "") == "rest_until" \
+			and GameManager.hours_until(float(choice.get("hours", 6.0))) < GameManager.MIN_REST_HOURS:
 		return false
 	return true
 

@@ -101,17 +101,38 @@ func show_toast(text: String) -> void:
 	hud.show_toast(text)
 
 
-## Fades to black, skips `hours` of game time, fades back in.
+## Spends stamina for an action (talking, examining, picking something up).
+## Returns false -- after telling the player why -- when they are too tired.
+## Callers should simply skip the action when this returns false.
+func try_spend_stamina(cost: float) -> bool:
+	if GameManager.spend_stamina(cost):
+		return true
+	show_toast("You are too exhausted. Rest on the tavern cot or a church pew to recover.")
+	hud.flash_stamina()
+	return false
+
+
+## True while `npc` is the one the open dialogue box is talking to.
+func is_talking_with(npc: Node) -> bool:
+	return dialogue_panel.visible and dialogue_panel.get_npc_ref() == npc
+
+
+## Fades to black, skips game time, fades back in. Any rest lasts at least
+## GameManager.MIN_REST_HOURS, and restores stamina in proportion.
 func rest_for(hours: float) -> void:
 	if _resting or hours <= 0.0:
 		return
+	hours = maxf(hours, GameManager.MIN_REST_HOURS)
 	_resting = true
+	GameManager.clock_paused = true
 	_update_lock()
 	if _rest_tween:
 		_rest_tween.kill()
 	_rest_tween = create_tween()
 	_rest_tween.tween_property(hud.fade_overlay, "color:a", 1.0, 0.8)
-	_rest_tween.tween_callback(func(): GameManager.advance_time(hours))
+	_rest_tween.tween_callback(func():
+		GameManager.restore_stamina(hours)
+		GameManager.advance_time(hours))
 	_rest_tween.tween_interval(0.7)
 	_rest_tween.tween_property(hud.fade_overlay, "color:a", 0.0, 0.9)
 	_rest_tween.tween_callback(_finish_rest.bind(hours))
@@ -119,14 +140,16 @@ func rest_for(hours: float) -> void:
 
 func _finish_rest(hours: float) -> void:
 	_resting = false
+	GameManager.clock_paused = false
 	_update_lock()
 	if GameManager.state == GameManager.State.PLAYING:
-		show_toast("You rested for %d hours. It is now %s." % [roundi(hours), GameManager.get_clock_string()])
+		show_toast("You rested for %d hours and feel restored. It is now %s." % [roundi(hours), GameManager.get_clock_string()])
 
 
 func reset_ui() -> void:
 	_journal_open = false
 	_resting = false
+	GameManager.clock_paused = false
 	if _rest_tween:
 		_rest_tween.kill()
 	hud.fade_overlay.color.a = 0.0

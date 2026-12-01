@@ -13,9 +13,12 @@ extends Node3D
 ## essentially at ground level, so there's no step/lip blocking the
 ## player at the threshold.
 ##
-## Every named building also gets a billboard label floating above its
-## roofline (_add_name_label) so it reads as what it is from across the
-## village, independent of its silhouette.
+## Every named building gets three layers of "which building is this":
+##   * a painted lintel board over the door (head-on, close up),
+##   * a rustic hanging sign on an iron bracket with a carved emblem
+##     (a loaf, a mug, an anvil...) that swings in the breeze, and
+##   * a parchment label floating above the roofline that grows with
+##     distance so it stays readable from across the village.
 ##
 ## Layout (world space, origin = the market square / well):
 ##   Market square   : centered on (0,0,0)
@@ -45,6 +48,18 @@ var _rng := RandomNumberGenerator.new()
 var _mat_cache: Dictionary = {}
 var _house_counter: int = 0
 var _mill_wheel: Node3D = null
+var _sign_font_cache: Font = null
+var _float_labels: Array = []   # {node, scale, max_dist, parts:[{mat|label, base}]}
+var _swingers: Array = []       # {node, phase}
+var _time: float = 0.0
+
+## Plain building name -> emblem painted on its hanging sign.
+const EMBLEMS: Dictionary = {
+	"Church": "cross", "Gravedigger's Shed": "shovel", "Herbalist's Hut": "herb",
+	"Bakery": "wheat", "Apothecary": "flask", "Library": "book", "Manor House": "shield",
+	"Tavern": "mug", "Smithy": "anvil", "Stables": "horseshoe", "Great Barn": "pitchfork",
+	"Mill": "wheel",
+}
 
 
 func _ready() -> void:
@@ -69,6 +84,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _mill_wheel:
 		_mill_wheel.rotate_z(delta * 0.3)
+	_time += delta
+	for sw in _swingers:
+		sw["node"].rotation.z = sin(_time * 1.15 + sw["phase"]) * 0.05
+	_update_floating_labels()
 
 
 # ---------------------------------------------------------------------
@@ -175,11 +194,9 @@ func _build_house(parent: Node3D, origin: Vector3, yaw_deg: float, size: Vector3
 	if plague_cross:
 		_add_plague_cross(root, size)
 
-	if sign_text != "":
-		_add_sign(root, size, sign_text)
-
 	if label_text != "":
-		_add_name_label(root, size, roof_height, label_text)
+		_add_sign(root, size, sign_text if sign_text != "" else label_text, label_text)
+		_add_name_label(root, size, roof_height, label_text, sign_text)
 
 	return root
 
@@ -226,41 +243,371 @@ func _add_plague_cross(root: Node3D, size: Vector3) -> void:
 		root.add_child(bar)
 
 
-func _add_sign(root: Node3D, size: Vector3, text: String) -> void:
-	var bracket := CSGBox3D.new()
-	bracket.size = Vector3(0.08, 0.08, 0.8)
-	bracket.position = Vector3(size.x * 0.5 + 0.4, size.y * 0.75, size.z * 0.5)
-	bracket.material = _get_mat(Color(0.2, 0.15, 0.1))
-	root.add_child(bracket)
+# ---------------------------------------------------------------------
+# Signs and labels
+# ---------------------------------------------------------------------
 
-	var board := CSGBox3D.new()
-	board.size = Vector3(0.05, 0.6, 0.6)
-	board.position = Vector3(size.x * 0.5 + 0.75, size.y * 0.6, size.z * 0.5)
-	board.material = _get_mat(Color(0.5, 0.38, 0.22))
-	root.add_child(board)
-
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = 26
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.modulate = Color(0.95, 0.9, 0.8)
-	label.position = board.position
-	root.add_child(label)
+## A serif face for painted lettering, falling back to the default font.
+func _sign_font() -> Font:
+	if _sign_font_cache == null:
+		var f := SystemFont.new()
+		f.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Garamond", "Georgia", "Times New Roman"])
+		f.font_weight = 700
+		f.fallbacks = [ThemeDB.fallback_font]
+		_sign_font_cache = f
+	return _sign_font_cache
 
 
-## A plain-language name floating above the roofline, readable from
-## across the village -- the main fix for "which building is which".
-func _add_name_label(root: Node3D, size: Vector3, roof_height: float, text: String) -> void:
-	var label := Label3D.new()
-	label.text = text
-	label.font_size = 40
-	label.outline_size = 10
-	label.outline_modulate = Color(0, 0, 0, 0.85)
-	label.modulate = Color(0.97, 0.94, 0.85)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.position = Vector3(0, size.y + roof_height + 0.8, 0)
-	root.add_child(label)
+func _text_px(text: String, font_size: int) -> float:
+	var widest := 0.0
+	for line in text.split("\n"):
+		widest = maxf(widest, _sign_font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return maxf(widest, 1.0)
+
+
+func _roof_height(size: Vector3) -> float:
+	return maxf(size.x, size.z) * 0.38
+
+
+## A little mesh piece for sign emblems.
+func _em(parent: Node3D, mesh: Mesh, color: Color, pos: Vector3,
+		rot_deg: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _get_mat(color, 0.8)
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.scale = scl
+	parent.add_child(mi)
+
+
+func _em_box(parent: Node3D, size: Vector3, color: Color, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> void:
+	var m := BoxMesh.new()
+	m.size = size
+	_em(parent, m, color, pos, rot_deg)
+
+
+func _em_sphere(parent: Node3D, r: float, color: Color, pos: Vector3, scl: Vector3 = Vector3.ONE) -> void:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = r * 2.0
+	m.radial_segments = 12
+	m.rings = 6
+	_em(parent, m, color, pos, Vector3.ZERO, scl)
+
+
+func _em_cyl(parent: Node3D, top_r: float, bottom_r: float, h: float, color: Color, pos: Vector3,
+		rot_deg: Vector3 = Vector3.ZERO) -> void:
+	var m := CylinderMesh.new()
+	m.top_radius = top_r
+	m.bottom_radius = bottom_r
+	m.height = h
+	m.radial_segments = 12
+	_em(parent, m, color, pos, rot_deg)
+
+
+func _em_ring(parent: Node3D, inner: float, outer: float, color: Color, pos: Vector3, scl: Vector3 = Vector3.ONE) -> void:
+	var m := TorusMesh.new()
+	m.inner_radius = inner
+	m.outer_radius = outer
+	m.rings = 16
+	m.ring_segments = 8
+	_em(parent, m, color, pos, Vector3(90, 0, 0), scl)  # lay it flat against the sign
+
+
+## A small painted/carved emblem about 0.4 units tall, facing +Z, for the
+## hanging signs -- the way an inn or shop told you what it was in an age
+## when most people couldn't read.
+func _build_emblem(key: String) -> Node3D:
+	var e := Node3D.new()
+	var iron := Color(0.18, 0.17, 0.17)
+	var gold := Color(0.85, 0.68, 0.25)
+	var cream := Color(0.9, 0.85, 0.7)
+	match key:
+		"cross":
+			_em_box(e, Vector3(0.07, 0.38, 0.05), cream, Vector3(0, 0, 0))
+			_em_box(e, Vector3(0.24, 0.07, 0.05), cream, Vector3(0, 0.07, 0))
+		"shovel":
+			_em_box(e, Vector3(0.04, 0.36, 0.04), Color(0.6, 0.45, 0.25), Vector3(0, 0.04, 0), Vector3(0, 0, 18))
+			_em_box(e, Vector3(0.15, 0.17, 0.03), Color(0.55, 0.55, 0.58), Vector3(-0.06, -0.16, 0), Vector3(0, 0, 18))
+		"herb":
+			for k in [-1.0, 0.0, 1.0]:
+				_em_box(e, Vector3(0.014, 0.3, 0.014), Color(0.3, 0.5, 0.22), Vector3(k * 0.05, -0.03, 0), Vector3(0, 0, -k * 14))
+				_em_sphere(e, 0.06, Color(0.35, 0.6, 0.25), Vector3(k * 0.12, 0.13 - absf(k) * 0.03, 0), Vector3(0.55, 1.0, 0.25))
+				_em_sphere(e, 0.045, Color(0.35, 0.6, 0.25), Vector3(k * 0.07, 0.02, 0), Vector3(0.55, 1.0, 0.25))
+		"wheat":
+			for k in [-1.0, 0.0, 1.0]:
+				_em_box(e, Vector3(0.016, 0.34, 0.016), Color(0.7, 0.55, 0.2), Vector3(k * 0.045, -0.03, 0), Vector3(0, 0, -k * 16))
+				for j in 4:
+					var yy := 0.04 + j * 0.05
+					_em_sphere(e, 0.03, gold, Vector3(k * (0.06 + j * 0.018) - 0.0, yy + 0.02, 0), Vector3(0.6, 1.2, 0.5))
+		"flask":
+			_em_sphere(e, 0.11, Color(0.4, 0.75, 0.5), Vector3(0, -0.07, 0))
+			_em_cyl(e, 0.032, 0.04, 0.17, Color(0.5, 0.8, 0.6), Vector3(0, 0.1, 0))
+			_em_cyl(e, 0.036, 0.036, 0.04, Color(0.55, 0.38, 0.22), Vector3(0, 0.2, 0))
+		"book":
+			_em_box(e, Vector3(0.3, 0.24, 0.07), Color(0.5, 0.12, 0.1), Vector3.ZERO)
+			_em_box(e, Vector3(0.27, 0.21, 0.075), cream, Vector3(0.012, 0, 0))
+			_em_box(e, Vector3(0.04, 0.24, 0.08), Color(0.42, 0.1, 0.09), Vector3(-0.15, 0, 0))
+		"shield":
+			_em_box(e, Vector3(0.28, 0.2, 0.04), Color(0.55, 0.1, 0.1), Vector3(0, 0.07, 0))
+			var tip := PrismMesh.new()
+			tip.size = Vector3(0.28, 0.17, 0.04)
+			_em(e, tip, Color(0.55, 0.1, 0.1), Vector3(0, -0.115, 0), Vector3(0, 0, 180))
+			_em_box(e, Vector3(0.3, 0.045, 0.05), gold, Vector3(0, 0.06, 0))
+			_em_box(e, Vector3(0.045, 0.36, 0.05), gold, Vector3(0, 0, 0))
+		"mug":
+			_em_cyl(e, 0.1, 0.09, 0.22, Color(0.62, 0.45, 0.25), Vector3(0, -0.02, 0))
+			_em_sphere(e, 0.105, Color(0.96, 0.94, 0.86), Vector3(0, 0.1, 0), Vector3(1, 0.5, 1))
+			_em_ring(e, 0.03, 0.065, Color(0.5, 0.35, 0.2), Vector3(0.13, -0.02, 0), Vector3(1, 1, 1))
+		"anvil":
+			_em_box(e, Vector3(0.22, 0.06, 0.1), iron, Vector3(0, -0.14, 0))
+			_em_box(e, Vector3(0.11, 0.1, 0.09), iron, Vector3(0, -0.07, 0))
+			_em_box(e, Vector3(0.32, 0.08, 0.11), iron, Vector3(0, 0.0, 0))
+			_em_cyl(e, 0.0, 0.05, 0.14, iron, Vector3(-0.22, 0.0, 0), Vector3(0, 0, 90))
+			_em_box(e, Vector3(0.03, 0.2, 0.03), Color(0.6, 0.45, 0.25), Vector3(0.1, 0.17, 0), Vector3(0, 0, -25))
+		"horseshoe":
+			_em_ring(e, 0.085, 0.145, iron, Vector3(0, 0, 0))
+			_em_box(e, Vector3(0.09, 0.09, 0.07), Color(0.42, 0.3, 0.18), Vector3(0, 0.11, 0))
+			for k in [-1.0, 0.0, 1.0]:
+				_em_sphere(e, 0.014, Color(0.6, 0.6, 0.6), Vector3(sin(k * 1.0) * 0.12, -cos(k * 1.0) * 0.12 + 0.0, 0.03))
+		"pitchfork":
+			_em_box(e, Vector3(0.035, 0.36, 0.035), Color(0.6, 0.45, 0.25), Vector3(0, -0.03, 0))
+			_em_box(e, Vector3(0.2, 0.03, 0.035), iron, Vector3(0, 0.12, 0))
+			for k in [-1.0, 0.0, 1.0]:
+				_em_box(e, Vector3(0.02, 0.13, 0.025), iron, Vector3(k * 0.09, 0.19, 0))
+		"wheel":
+			_em_ring(e, 0.115, 0.15, Color(0.45, 0.32, 0.18), Vector3.ZERO)
+			for k in 4:
+				_em_box(e, Vector3(0.025, 0.28, 0.03), Color(0.45, 0.32, 0.18), Vector3.ZERO, Vector3(0, 0, k * 45.0))
+			_em_cyl(e, 0.03, 0.03, 0.05, iron, Vector3.ZERO, Vector3(90, 0, 0))
+	return e
+
+
+## Weathered painted lettering on a plank: cream paint with a dark edge.
+func _sign_text(text: String, font_size: int, pixel_size: float, pos: Vector3, yaw_deg: float, paint: Color) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = _sign_font()
+	l.font_size = font_size
+	l.pixel_size = pixel_size
+	l.modulate = paint
+	l.outline_size = 8
+	l.outline_modulate = Color(0.12, 0.07, 0.03)
+	l.double_sided = false
+	l.shaded = true
+	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+	l.position = pos
+	l.rotation_degrees = Vector3(0, yaw_deg, 0)
+	return l
+
+
+## The two rustic signs on a building's front (+Z) wall:
+##  * a painted lintel board across the wall above the door, and
+##  * a hanging sign on an iron bracket beside it with an emblem and the
+##    plain name, swinging a little in the breeze.
+func _add_sign(root: Node3D, size: Vector3, title: String, plain: String) -> void:
+	var jitter := RandomNumberGenerator.new()  # own RNG: never touch the village's
+	jitter.seed = hash(title)
+	var wood := Color(0.4, 0.28, 0.17).lerp(Color(0.5, 0.36, 0.2), jitter.randf())
+	var dark := Color(0.2, 0.13, 0.08)
+	var iron := Color(0.16, 0.15, 0.15)
+	var paint := Color(0.94, 0.86, 0.62)
+	var front := size.z * 0.5
+
+	# --- lintel board over the door --------------------------------------
+	var k := clampf(size.x / 7.0, 0.95, 1.5)
+	var plank_h := 0.42 * k
+	var tw := _text_px(title, 64)
+	var ps := minf(plank_h * 0.5 / 45.0, (size.x - 1.0) / tw)
+	var plank_w := tw * ps + 0.55
+	var py := minf(DOOR_HEIGHT + 0.35 + plank_h * 0.5, size.y - plank_h * 0.5 - 0.1)
+	var plank := Node3D.new()
+	plank.position = Vector3(0, py, front + 0.04)
+	root.add_child(plank)
+	_em_box(plank, Vector3(plank_w, plank_h, 0.07), wood, Vector3.ZERO)
+	_em_box(plank, Vector3(plank_w + 0.08, 0.045, 0.09), dark, Vector3(0, plank_h * 0.5, 0))
+	_em_box(plank, Vector3(plank_w + 0.08, 0.045, 0.09), dark, Vector3(0, -plank_h * 0.5, 0))
+	for sx in [-1.0, 1.0]:
+		_em_box(plank, Vector3(0.045, plank_h, 0.09), dark, Vector3(sx * plank_w * 0.5, 0, 0))
+		_em_cyl(plank, 0.018, 0.018, 0.02, iron, Vector3(sx * (plank_w * 0.5 - 0.1), 0, 0.045), Vector3(90, 0, 0))
+	plank.add_child(_sign_text(title, 64, ps, Vector3(0, 0, 0.041), 0.0, paint))
+
+	# --- hanging sign on an iron bracket -----------------------------------
+	var sx := -(DOOR_WIDTH * 0.5 + 0.95)
+	var arm_y := minf(size.y - 0.28, 3.1)
+	var board_w := 1.25
+	var board_h := 0.85 if arm_y >= 3.0 else 0.72  # keep low signs above head height
+	var reach := 1.3  # how far the bracket sticks out from the wall
+	# wall plate + arm + a small scroll at the tip (fixed)
+	_em_box(root, Vector3(0.06, 0.26, 0.1), iron, Vector3(sx, arm_y - 0.04, front + 0.03))
+	_em_box(root, Vector3(0.045, 0.045, reach), iron, Vector3(sx, arm_y, front + reach * 0.5))
+	_em_box(root, Vector3(0.035, 0.035, 0.95), iron, Vector3(sx, arm_y - 0.38, front + 0.42), Vector3(-37, 0, 0))
+	var curl := TorusMesh.new()
+	curl.inner_radius = 0.03
+	curl.outer_radius = 0.06
+	_em(root, curl, iron, Vector3(sx, arm_y + 0.05, front + reach), Vector3(0, 0, 90))
+
+	# the board swings about the bracket's axis
+	var swing := Node3D.new()
+	swing.position = Vector3(sx, arm_y - 0.02, front + 0.72)
+	root.add_child(swing)
+	_swingers.append({"node": swing, "phase": jitter.randf() * TAU})
+	var board_y := -0.14 - board_h * 0.5
+	_em_box(swing, Vector3(0.07, board_h, board_w), wood, Vector3(0, board_y, 0))
+	for d in [-1.0, 1.0]:  # frame
+		_em_box(swing, Vector3(0.09, 0.045, board_w + 0.08), dark, Vector3(0, board_y + d * board_h * 0.5, 0))
+		_em_box(swing, Vector3(0.09, board_h, 0.045), dark, Vector3(0, board_y, d * board_w * 0.5))
+		_em_box(swing, Vector3(0.012, 0.16, 0.012), iron, Vector3(0, -0.07, d * board_w * 0.4))  # chains
+	# plain name, wrapped onto two lines when long
+	var lines := plain
+	if _text_px(plain, 56) > 330.0 and plain.contains(" "):
+		var sp := plain.rfind(" ") if plain.count(" ") == 1 else plain.find(" ", plain.length() / 3)
+		lines = plain.substr(0, sp) + "\n" + plain.substr(sp + 1)
+	var lps := minf(0.0033, (board_w - 0.16) / _text_px(lines, 56))
+	# Lay the board out bottom-up: the name along the bottom, the emblem
+	# centred in whatever room is left above it.
+	var text_h := float(lines.count("
+") + 1) * 56.0 * 1.15 * lps
+	var text_mid := -board_h * 0.5 + 0.07 + text_h * 0.5
+	var free_lo := text_mid + text_h * 0.5 + 0.04
+	var free_hi := board_h * 0.5 - 0.06
+	var em_scale := clampf((free_hi - free_lo) / 0.42, 0.5, 1.3)
+	var emblem_key: String = EMBLEMS.get(plain, "")
+	for d in [-1.0, 1.0]:
+		var yaw: float = 90.0 * d
+		if emblem_key != "":
+			var em := _build_emblem(emblem_key)
+			em.position = Vector3(d * 0.045, board_y + (free_lo + free_hi) * 0.5, 0)
+			em.rotation_degrees = Vector3(0, yaw, 0)
+			em.scale = Vector3.ONE * em_scale
+			swing.add_child(em)
+		swing.add_child(_sign_text(lines, 56, lps, Vector3(d * 0.042, board_y + text_mid, 0), yaw, paint))
+
+
+## The parchment banner floating above a building's roof.
+func _add_name_label(root: Node3D, size: Vector3, roof_height: float, text: String, flavor: String = "") -> void:
+	var sub := flavor if flavor != "" and flavor != text else ""
+	_add_floating_label(root, Vector3(0, size.y + roof_height + 0.5, 0), text, sub, 1.0, 400.0)
+
+
+## A parchment label that always faces the camera and grows with distance
+## (see _update_floating_labels), so a building can be read from afar.
+## Buildings in front of it hide it like anything else; it floats above its
+## own roof, so it is normally visible from anywhere with a line of sight.
+func _add_floating_label(parent: Node3D, local_pos: Vector3, title: String, subtitle: String = "",
+		variant: float = 1.0, max_dist: float = 400.0) -> void:
+	var ps := 0.0062
+	var title_w := _text_px(title, 64) * ps
+	var sub_w := _text_px(subtitle, 38) * ps if subtitle != "" else 0.0
+	var title_h := 64.0 * 1.15 * ps
+	var sub_h := 38.0 * 1.15 * ps if subtitle != "" else 0.0
+	var w := maxf(title_w, sub_w) + 0.75
+	var h := title_h + sub_h + 0.32
+
+	var holder := Node3D.new()
+	holder.position = local_pos
+	parent.add_child(holder)
+	var parts: Array = []
+
+	# The holder's origin is the pointer's tip; the banner sits above it, so
+	# scaling the label up with distance grows it upward, clear of the roof.
+	var pointer_h := 0.45
+	var cy := pointer_h + h * 0.5
+	var layers := [
+		{"size": Vector2(w + 0.16, h + 0.16), "color": Color(0.2, 0.12, 0.06, 0.95), "prio": 1},
+		{"size": Vector2(w, h), "color": Color(0.88, 0.79, 0.6, 0.96), "prio": 2},
+	]
+	for layer in layers:
+		var quad := QuadMesh.new()
+		quad.size = layer["size"]
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_color = layer["color"]
+		m.render_priority = layer["prio"]
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		mi.material_override = m
+		mi.position = Vector3(0, cy, 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mi)
+		parts.append({"mat": m, "base": layer["color"]})
+
+	# a pointer under the banner, aimed at the building
+	var tri := PrismMesh.new()
+	tri.size = Vector3(0.6, pointer_h, 0.02)
+	var tm := StandardMaterial3D.new()
+	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	tm.albedo_color = Color(0.2, 0.12, 0.06, 0.95)
+	tm.render_priority = 1
+	var tmi := MeshInstance3D.new()
+	tmi.mesh = tri
+	tmi.material_override = tm
+	tmi.position = Vector3(0, pointer_h * 0.5, 0)
+	tmi.rotation_degrees = Vector3(0, 0, 180)
+	tmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(tmi)
+	parts.append({"mat": tm, "base": tm.albedo_color})
+
+	var ink := Color(0.16, 0.08, 0.03)
+	var title_label := _float_text(title, 64, ps, ink)
+	title_label.position = Vector3(0, cy + sub_h * 0.5, 0.001)
+	holder.add_child(title_label)
+	parts.append({"label": title_label, "base": ink})
+	if subtitle != "":
+		var sub_ink := Color(0.35, 0.2, 0.1)
+		var sub_label := _float_text(subtitle, 38, ps, sub_ink)
+		sub_label.position = Vector3(0, cy - title_h * 0.5 + 0.02, 0.001)
+		holder.add_child(sub_label)
+		parts.append({"label": sub_label, "base": sub_ink})
+
+	_float_labels.append({"node": holder, "scale": variant, "max_dist": max_dist, "parts": parts})
+
+
+func _float_text(text: String, font_size: int, pixel_size: float, color: Color) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = _sign_font()
+	l.font_size = font_size
+	l.pixel_size = pixel_size
+	l.modulate = color
+	l.outline_size = 0
+	l.double_sided = true
+	l.render_priority = 3
+	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return l
+
+
+## Faces every floating label at the camera, scales it up with distance so
+## it keeps a roughly constant size on screen beyond ~18 units, and fades it
+## out when you're close enough that the building's own signs take over.
+func _update_floating_labels() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var dim := 0.8 if GameManager.is_night() else 1.0
+	for fl in _float_labels:
+		var n: Node3D = fl["node"]
+		var d := cam.global_position.distance_to(n.global_position)
+		var s := clampf(d / 18.0, 0.7, 5.0) * float(fl["scale"])
+		n.global_basis = cam.global_basis.scaled(Vector3.ONE * s)
+		var a := clampf(inverse_lerp(8.0, 15.0, d), 0.0, 1.0)
+		var far := float(fl["max_dist"])
+		a *= 1.0 - smoothstep(far - 12.0, far, d)
+		n.visible = a > 0.01
+		if not n.visible:
+			continue
+		for part in fl["parts"]:
+			var c: Color = part["base"]
+			c = Color(c.r * dim, c.g * dim, c.b * dim, c.a * a)
+			if part.has("mat"):
+				part["mat"].albedo_color = c
+			else:
+				part["label"].modulate = c
 
 
 func _build_lamp(pos: Vector3) -> void:
@@ -492,6 +839,7 @@ func _build_oven(pos: Vector3, yaw_deg: float) -> void:
 # ---------------------------------------------------------------------
 
 func _build_market_stalls() -> void:
+	_add_floating_label(self, Vector3(0, 3.0, 0), "Market Square & Well", "", 0.9, 400.0)
 	var stalls := [
 		{"pos": Vector3(-7, 0, -7), "yaw": 45.0, "color": Color(0.55, 0.15, 0.15)},
 		{"pos": Vector3(7, 0, -7), "yaw": -45.0, "color": Color(0.2, 0.32, 0.5)},
@@ -573,6 +921,9 @@ func _build_story_buildings() -> void:
 	cross_h.position = Vector3(3.8, 14.6, 8.8)
 	cross_h.material = _get_mat(Color(0.15, 0.15, 0.16))
 	church.add_child(cross_h)
+	# Lift the name above the bell tower so the tower never hides it.
+	var church_label: Node3D = _float_labels.back()["node"]
+	church_label.position = Vector3(3.8, 15.6, 8.8)
 
 	var hearth_light := OmniLight3D.new()
 	hearth_light.position = Vector3(2, 1.8, -32)
@@ -846,16 +1197,7 @@ func _build_mill() -> void:
 func _build_graveyard() -> void:
 	var center := Vector3(0, 0, -46)
 	_build_stone_wall_rect(center, Vector2(22, 16), "south", 3.0)
-	var name_label := Label3D.new()
-	name_label.text = "Graveyard"
-	name_label.font_size = 40
-	name_label.outline_size = 10
-	name_label.outline_modulate = Color(0, 0, 0, 0.85)
-	name_label.modulate = Color(0.85, 0.85, 0.88)
-	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	name_label.no_depth_test = true
-	name_label.position = center + Vector3(0, 3.2, 8.5)
-	add_child(name_label)
+	_add_floating_label(self, center + Vector3(0, 1.8, 0), "Graveyard", "", 1.0, 400.0)
 
 	_build_dead_tree(center + Vector3(-8.5, 0, -5.5))
 
@@ -894,6 +1236,10 @@ func _build_cottages() -> void:
 		var cottage := _build_house(self, s["pos"], s["yaw"], size, wall_color,
 				Color(0.26, 0.21, 0.15), true, _rng.randf() > 0.5, s["cross"])
 		cottage.name = "Cottage_%d" % i
+		# Small label, only visible within sight of the lane. The painted
+		# cross marks the quarantined "crossed houses" on the map.
+		_add_floating_label(cottage, Vector3(0, size.y + _roof_height(size) + 0.4, 0),
+				"Crossed House" if s["cross"] else "Cottage", "", 0.6, 55.0)
 
 
 func _build_farmland() -> void:

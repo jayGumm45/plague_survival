@@ -15,6 +15,9 @@ enum Presence { ALWAYS, DAY_ONLY, NIGHT_ONLY }
 @export var presence: Presence = Presence.ALWAYS
 ## If alpha > 0, a small light of this colour glows from the object.
 @export var glow_color: Color = Color(0, 0, 0, 0)
+## Stamina spent when examined. Negative = the default for examining
+## things; set 0 for places that let you recover (the cot, the pew).
+@export var stamina_cost: float = -1.0
 
 var _present: bool = true
 
@@ -53,12 +56,18 @@ func get_interact_prompt() -> String:
 	return prompt
 
 
+func get_stamina_cost() -> float:
+	return GameManager.COST_EXAMINE if stamina_cost < 0.0 else stamina_cost
+
+
 func interact(_player: Node) -> void:
 	if not _present:
 		return
 	var tree := DialogueDatabase.get_object_tree(tree_id)
 	if tree.is_empty():
 		push_warning("Inspectable '%s' has no object tree '%s'" % [display_name, tree_id])
+		return
+	if not UIManager.try_spend_stamina(get_stamina_cost()):
 		return
 	UIManager.start_dialogue(display_name, tree, self)
 

@@ -46,6 +46,8 @@ func _ready() -> void:
 	camera.add_child(_lantern)
 	_lantern.visible = GameManager.is_night()
 	GameManager.period_changed.connect(func(is_night: bool): _lantern.visible = is_night)
+	# Re-render the interact prompt when stamina changes (cost hint / exhausted).
+	GameManager.stamina_changed.connect(func(_v: float, _m: float): _current_interactable = null)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -115,11 +117,24 @@ func _update_interact_prompt() -> void:
 		return
 	_current_interactable = target
 	if target and target.has_method("get_interact_prompt"):
-		UIManager.set_interact_prompt(target.get_interact_prompt())
+		UIManager.set_interact_prompt(_prompt_with_cost(target))
 	elif target:
 		UIManager.set_interact_prompt("Interact")
 	else:
 		UIManager.set_interact_prompt("")
+
+
+## "Talk to Hal  (-8 stamina)", or a warning when the player can't afford it.
+func _prompt_with_cost(target: Node) -> String:
+	var prompt: String = target.get_interact_prompt()
+	if prompt == "" or not target.has_method("get_stamina_cost"):
+		return prompt
+	var cost: float = target.get_stamina_cost()
+	if cost <= 0.0:
+		return prompt
+	if not GameManager.can_afford(cost):
+		return "%s  (too exhausted -- rest first)" % prompt
+	return "%s  (-%d stamina)" % [prompt, roundi(cost)]
 
 
 func _try_interact() -> void:

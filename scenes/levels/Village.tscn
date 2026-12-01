@@ -275,6 +275,7 @@ script = ExtResource("5")
 display_name = "Straw Cot"
 prompt = "Rest on the cot"
 tree_id = "rest_tavern"
+stamina_cost = 0.0
 size = Vector3(1, 0.5, 2)
 color = Color(0.62, 0.52, 0.3, 1)
 
@@ -284,5 +285,6 @@ script = ExtResource("5")
 display_name = "Church Pew"
 prompt = "Sit and rest in the pew"
 tree_id = "rest_church"
+stamina_cost = 0.0
 size = Vector3(3, 0.5, 0.5)
 color = Color(0.32, 0.22, 0.14, 1)

@@ -100,6 +100,8 @@ func _ready() -> void:
 	panel._on_choice_selected({"action": "cure"})
 	check(GameManager.state == GameManager.State.WON, "won with correct proof")
 
+	await _test_clock_and_stamina(village)
+
 	# Death at dawn of day 4
 	GameManager.reset(); JournalManager.reset()
 	GameManager.advance_time(GameManager.END_HOURS - GameManager.START_HOURS - 0.1)
@@ -109,3 +111,67 @@ func _ready() -> void:
 
 	print("RESULT failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
+
+
+## The clock keeps running during menus; stamina is spent by actions and
+## refilled by rests that always skip at least four hours.
+func _test_clock_and_stamina(village: Node) -> void:
+	GameManager.reset(); JournalManager.reset(); UIManager.reset_ui()
+	await get_tree().process_frame
+
+	# -- the clock never pauses for menus/dialogue ------------------------
+	var t0 := GameManager.game_hours
+	GameManager.set_input_locked(true)
+	GameManager._process(2.5)
+	check(is_equal_approx(GameManager.game_hours - t0, 2.5 / GameManager.REAL_SECONDS_PER_GAME_HOUR), "clock runs while input is locked (dialogue/journal open)")
+	GameManager.set_input_locked(false)
+	t0 = GameManager.game_hours
+	GameManager.clock_paused = true
+	GameManager._process(5.0)
+	check(GameManager.game_hours == t0, "clock holds only while the rest fade runs")
+	GameManager.clock_paused = false
+
+	# -- stamina: spend, refuse, restore ---------------------------------
+	check(GameManager.stamina == GameManager.MAX_STAMINA, "starts with full stamina")
+	check(GameManager.spend_stamina(GameManager.COST_TALK) and GameManager.stamina == GameManager.MAX_STAMINA - GameManager.COST_TALK, "spending stamina")
+	GameManager.spend_stamina(GameManager.stamina - 3.0)
+	check(not GameManager.spend_stamina(5.0) and is_equal_approx(GameManager.stamina, 3.0), "can't spend more than you have (nothing is taken)")
+	check(not UIManager.try_spend_stamina(GameManager.COST_TALK), "exhausted: action refused")
+
+	# talking to someone costs stamina and is refused when exhausted
+	var beatrice = village.get_node("NPCs/Beatrice")
+	var cot = village.get_node("RestSpots/TavernCot")
+	beatrice.interact(null)
+	check(not UIManager.dialogue_panel.visible, "exhausted: can't start a conversation")
+	check(cot.get_stamina_cost() == 0.0 and village.get_node("RestSpots/ChurchPew").get_stamina_cost() == 0.0, "rest spots are free to use")
+	GameManager.restore_stamina(GameManager.MIN_REST_HOURS)
+	check(GameManager.stamina == GameManager.MAX_STAMINA, "four hours of rest fully restores stamina")
+	beatrice.interact(null)
+	check(UIManager.dialogue_panel.visible and is_equal_approx(GameManager.stamina, GameManager.MAX_STAMINA - GameManager.COST_TALK), "talking opens the dialogue and costs stamina")
+	check(UIManager.is_talking_with(beatrice), "NPC knows it is being talked to")
+	UIManager.close_dialogue()
+
+	# -- resting always skips at least four hours -------------------------
+	var panel = UIManager.dialogue_panel
+	check(panel._choice_available({"action": "rest_until", "hours": 20.0}), "'sleep until nightfall' offered when it's far off")
+	GameManager.advance_time(GameManager.hours_until(17.0))
+	check(not panel._choice_available({"action": "rest_until", "hours": 20.0}), "'sleep until nightfall' hidden when under four hours away")
+	GameManager.spend_stamina(60.0)
+	t0 = GameManager.game_hours
+	UIManager.rest_for(1.0)  # asks for one hour; must give four
+	while UIManager._resting:
+		await get_tree().process_frame
+	# (a frame or so of normal clock time may follow the rest -- hence the tolerance)
+	check(absf((GameManager.game_hours - t0) - GameManager.MIN_REST_HOURS) < 0.05, "a short rest still skips at least four hours")
+	check(GameManager.stamina == GameManager.MAX_STAMINA, "rest restores stamina")
+	check(not GameManager.clock_paused, "clock resumes after resting")
+
+	# -- every villager has a body, every building a sign + floating label
+	for npc in get_tree().get_nodes_in_group("npc"):
+		check(npc.get_node_or_null("Rig") != null, "character rig for " + npc.npc_id)
+	var decor = village.get_node("Decor")
+	check(decor._float_labels.size() >= 21 and decor._swingers.size() >= 12, "floating labels and swinging signs built (%d / %d)" % [decor._float_labels.size(), decor._swingers.size()])
+	for b in ["Church", "Bakery", "Tavern", "Library", "Smithy"]:
+		check(decor.get_node(b).find_children("*", "Label3D", true, false).size() >= 4, "%s has lintel, sign and label text" % b)
+
+	GameManager.reset(); UIManager.reset_ui()

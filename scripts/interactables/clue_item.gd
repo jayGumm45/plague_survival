@@ -20,8 +20,17 @@ func get_interact_prompt() -> String:
 	return prompt_text
 
 
+func get_stamina_cost() -> float:
+	return 0.0 if _collected else GameManager.COST_PICKUP
+
+
 func interact(_player: Node) -> void:
 	if _collected:
+		return
+	if JournalManager.has_clue(clue_id):
+		_mark_collected()
+		return
+	if not UIManager.try_spend_stamina(GameManager.COST_PICKUP):
 		return
 	if JournalManager.add_clue(clue_id):
 		_mark_collected()

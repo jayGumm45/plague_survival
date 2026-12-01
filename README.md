@@ -36,15 +36,27 @@ godot --headless --path . res://tests/test_mystery.tscn
 - You wake on **Day 1 at 07:00**. A day runs dawn to dawn; night is
   **20:00–06:00**. You die at **06:00 on the fourth morning**.
 - One in-game hour takes 25 real seconds, so a full day is ~10 minutes and
-  a whole run is ~30 minutes. **The clock pauses** while the journal, a
-  conversation, or a book is open.
-- The HUD shows the day, the time, a sun/moon dial, and how many nights
-  remain. Title cards mark each dawn and nightfall.
+  a whole run is ~30 minutes. **The clock never pauses for you**: it keeps
+  running while you read the journal, talk to someone, or study a book, so
+  reading costs time.
+- The HUD shows the day, the time, a sun/moon dial, your stamina, and how
+  many nights remain. Title cards mark each dawn and nightfall.
 - You can **sleep** on the cot in the tavern or **pray** in a church pew
-  to skip ahead to nightfall or dawn, or rest for two hours.
+  to skip ahead to nightfall or dawn, or rest for four hours. **Every rest
+  skips at least four hours**, so "sleep until nightfall" is only offered
+  when nightfall is that far away.
 - The village changes after dark. Some people move, some disappear, some
   appear, and a few clues only exist at night (or only by day). Street
   lamps come on and you carry a lantern.
+
+## Stamina
+
+You can only do so much before you need to rest. Talking to someone costs
+**8** stamina, examining an object or reading a book **5**, and picking
+something up **5**; the interact prompt shows the cost. Moving, looking,
+the journal and the map are free, and so are the cot and the pew. With
+nothing left you can't start new conversations or examine anything until
+you rest. A rest of four hours or more restores you completely.
 
 ## How the mystery works
 
