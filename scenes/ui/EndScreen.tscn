@@ -21,7 +21,7 @@ mouse_filter = 1
 
 [node name="Panel" type="PanelContainer" parent="Center"]
 layout_mode = 2
-custom_minimum_size = Vector2(520, 280)
+custom_minimum_size = Vector2(600, 300)
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
@@ -41,7 +41,7 @@ text = "The Plague Claims You"
 
 [node name="SubtitleLabel" type="Label" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
-custom_minimum_size = Vector2(460, 90)
+custom_minimum_size = Vector2(540, 90)
 autowrap_mode = 3
 horizontal_alignment = 1
 text = "..."

@@ -43,7 +43,7 @@ const CLUE_DB: Dictionary = {
 	"beaked_mask": {
 		"title": "A Discarded Beaked Mask",
 		"text": "Hanging in the gravedigger's shed: a leather plague mask, one glass lens cracked. The beak is still packed with dried herbs -- rosemary, cloves, juniper -- and, oddly, a fistful of caraway and aniseed seeds.",
-		"kind": Kind.EVIDENCE, "about": ["tomas"],
+		"kind": Kind.EVIDENCE, "about": ["tomas", "beatrice"],
 	},
 	"delivery_slate": {
 		"title": "The Bakery Slate",
@@ -230,7 +230,7 @@ const CLUE_DB: Dictionary = {
 	"library_ledger": {
 		"title": "The Library Lending Ledger",
 		"text": "De Medicina (Celsus) -- 'E.V.', returned stained. Book of Hours -- a cross. On Anatomy -- a cross, NOT RETURNED. The Herbal -- a leaf. A Treatise on the Pestilence -- a sheaf of wheat. The Salernitan Rule of Health -- a sheaf of wheat, borrowed three times this winter.",
-		"kind": Kind.BOOK, "about": ["edgar", "aldric", "mira"],
+		"kind": Kind.BOOK, "about": ["edgar", "aldric", "mira", "beatrice"],
 	},
 }
 
@@ -278,6 +278,17 @@ func get_discovered_about(suspect_id: String) -> Array[String]:
 		if CLUE_DB[id].get("about", []).has(suspect_id):
 			result.append(id)
 	return result
+
+
+## Clues a player may present against this villager: those that mention
+## them, plus general background that isn't about anyone in particular.
+func get_discovered_pertinent_to(suspect_id: String) -> Array[String]:
+	var out: Array[String] = []
+	for id in discovered:
+		var about: Array = CLUE_DB[id].get("about", [])
+		if about.is_empty() or about.has(suspect_id):
+			out.append(id)
+	return out
 
 
 func get_clue_data(clue_id: String) -> Dictionary:

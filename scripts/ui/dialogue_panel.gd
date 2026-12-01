@@ -155,24 +155,36 @@ func _show_confront_round() -> void:
 		_resolve_confrontation()
 		return
 
-	var ids := JournalManager.get_discovered_clue_ids()
+	var npc_id := str(_npc_ref.get("npc_id")) if _npc_ref != null else ""
+	var pertinent := JournalManager.get_discovered_pertinent_to(npc_id)
 	var header := "Accusation -- proof %d of %d" % [round_index + 1, prompts.size()]
-	var body := prompts[round_index]
-	if ids.is_empty():
-		body += "\n\nYou have nothing to show. Your journal is empty."
+	var body: String = prompts[round_index]
+	var options: Array[String] = []
+	for kind in [JournalManager.Kind.EVIDENCE, JournalManager.Kind.TESTIMONY, JournalManager.Kind.BOOK]:
+		for id in pertinent:
+			if int(JournalManager.get_clue_data(id).get("kind", 0)) == kind and not _confront_picks.has(id):
+				options.append(id)
+	if options.is_empty():
+		body += "
+
+You have nothing in your journal that bears on %s. Gather more evidence first." % _npc_display_name
 	else:
-		body += "\n\nPresent one piece of evidence from your journal:"
+		body += "
+
+Present one piece of evidence concerning %s:" % _npc_display_name
+	if round_index > 0:
+		body += "
+
+Proof so far: " + ", ".join(_confront_picks.map(func(i): return JournalManager.get_clue_data(i).get("title", i)))
 	_set_content("%s  (%s)" % [_npc_display_name, header], body)
 
 	_clear_choices()
+	for id in options:
+		var data := JournalManager.get_clue_data(id)
+		var kind_name: String = JournalManager.KIND_NAMES[int(data.get("kind", 0))]
+		var button := _add_button("[%s] %s" % [kind_name, data.get("title", id)], _on_evidence_presented.bind(id))
+		button.tooltip_text = data.get("text", "")
 	_add_button("Back down -- withdraw the accusation", _show_node.bind("start"))
-	for kind in [JournalManager.Kind.EVIDENCE, JournalManager.Kind.TESTIMONY, JournalManager.Kind.BOOK]:
-		for id in JournalManager.get_discovered_of_kind(kind):
-			if _confront_picks.has(id):
-				continue
-			var data := JournalManager.get_clue_data(id)
-			var label := "[%s] %s" % [JournalManager.KIND_NAMES[kind], data.get("title", id)]
-			_add_button(label, _on_evidence_presented.bind(id))
 
 
 func _on_evidence_presented(clue_id: String) -> void:

@@ -19,6 +19,7 @@ const NIGHT_CARDS: Dictionary = {
 @onready var dialogue_panel: Control = $CanvasLayer/DialoguePanel
 @onready var end_screen: Control = $CanvasLayer/EndScreen
 
+var map_panel: Control
 var _journal_open: bool = false
 var _resting: bool = false
 var _rest_tween: Tween
@@ -28,6 +29,11 @@ func _ready() -> void:
 	journal_panel.visible = false
 	dialogue_panel.visible = false
 	end_screen.visible = false
+	map_panel = preload("res://scripts/ui/map_panel.gd").new()
+	map_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_panel.visible = false
+	$CanvasLayer.add_child(map_panel)
+	$CanvasLayer.move_child(map_panel, journal_panel.get_index())
 
 	GameManager.time_changed.connect(hud.update_time)
 	GameManager.day_changed.connect(_on_day_changed)
@@ -43,10 +49,16 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if end_screen.visible or _resting:
 		return
-	if event.is_action_pressed("toggle_journal") and not dialogue_panel.visible:
+	if event.is_action_pressed("toggle_map") and not dialogue_panel.visible and not journal_panel.visible:
+		map_panel.visible = not map_panel.visible
+		_update_lock()
+	elif event.is_action_pressed("toggle_journal") and not dialogue_panel.visible and not map_panel.visible:
 		_toggle_journal()
 	elif event.is_action_pressed("ui_cancel"):
-		if dialogue_panel.visible:
+		if map_panel.visible:
+			map_panel.visible = false
+			_update_lock()
+		elif dialogue_panel.visible:
 			close_dialogue()
 		elif journal_panel.visible:
 			_toggle_journal()
@@ -56,7 +68,7 @@ func _show_intro() -> void:
 	hud.show_title_card("Day One",
 		"You woke with the plague fever. They say someone in this village cures the sick in secret, " +
 		"hidden behind a beaked mask. Find out who before the third night ends.\n" +
-		"[E] interact     [J] journal", 5.0)
+		"[E] interact     [J] journal     [M] map", 5.0)
 
 
 func _toggle_journal() -> void:
@@ -121,6 +133,7 @@ func reset_ui() -> void:
 	dialogue_panel.visible = false
 	dialogue_panel.close()
 	journal_panel.visible = false
+	map_panel.visible = false
 	end_screen.visible = false
 	hud.set_interact_prompt("")
 	hud.update_time()
@@ -130,7 +143,7 @@ func reset_ui() -> void:
 
 
 func _update_lock() -> void:
-	var menu_open := dialogue_panel.visible or journal_panel.visible or end_screen.visible
+	var menu_open := dialogue_panel.visible or journal_panel.visible or map_panel.visible or end_screen.visible
 	GameManager.set_input_locked(menu_open or _resting)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if menu_open else Input.MOUSE_MODE_CAPTURED
 
@@ -164,6 +177,7 @@ func _on_game_lost() -> void:
 func _show_end(won: bool) -> void:
 	dialogue_panel.visible = false
 	journal_panel.visible = false
+	map_panel.visible = false
 	hud.hide_title_card()
 	end_screen.visible = true
 	end_screen.show_result(won)

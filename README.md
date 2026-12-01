@@ -16,6 +16,7 @@ before dawn of the fourth day.
 | Look | Mouse |
 | Interact / talk / read | `E` |
 | Journal | `J` |
+| Map | `M` |
 | Close menu | `Esc` |
 
 ## Running it
@@ -80,7 +81,7 @@ never scores suspicion for you.
 
 ### Accusing someone
 
-Choose *Accuse* in a conversation and they challenge you three times. Each
+Choose *Accuse* in a conversation and they challenge you three times. Only journal entries that concern the accused are offered. Each
 time you present one clue from your journal as proof of:
 
 1. their **medical learning**,
