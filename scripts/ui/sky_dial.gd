@@ -1,6 +1,7 @@
 extends Control
-## A tiny half-circle "sky" in the HUD: the sun arcs across it from 06:00
-## to 18:00, the moon from 18:00 to 06:00. Pure drawing, no textures.
+## A tiny half-circle "sky" in the HUD: the sun arcs across it from sunrise
+## to sunset, the moon through the night -- matching the 3D sky. Pure
+## drawing, no textures.
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(150, 46)
@@ -19,9 +20,9 @@ func _draw() -> void:
 	draw_arc(center, radius, PI, TAU, 40, sky_col, 2.0, true)
 	draw_line(center - Vector2(radius + 6.0, 0.0), center + Vector2(radius + 6.0, 0.0), Color(1, 1, 1, 0.3), 1.0)
 
-	var t := fposmod(GameManager.get_hour_of_day() - 6.0, 24.0) / 12.0 # 0..2
-	var is_sun := t < 1.0
-	var progress := t if is_sun else t - 1.0
+	var arc := GameManager.get_sky_arc()
+	var is_sun: bool = arc.is_sun
+	var progress: float = arc.progress
 	var angle := PI + progress * PI
 	var pos := center + Vector2(cos(angle), sin(angle)) * radius
 	if is_sun:

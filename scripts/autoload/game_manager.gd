@@ -18,6 +18,11 @@ enum State { PLAYING, WON, LOST }
 const TOTAL_DAYS: int = 3
 const DAY_START_HOUR: float = 6.0
 const NIGHT_START_HOUR: float = 20.0
+## When the sun's disc crosses the horizon. Visual only -- the sky and the
+## HUD dial use these. Sunrise sits just before START_HOURS so a new game
+## opens on the sun coming up.
+const SUNRISE_HOUR: float = 6.5
+const SUNSET_HOUR: float = 19.5
 ## The player wakes on Day 1 at this hour.
 const START_HOURS: float = 7.0
 ## Dawn of the fourth day -- the plague wins.
@@ -84,6 +89,17 @@ func get_hour_of_day() -> float:
 func is_night() -> bool:
 	var h := get_hour_of_day()
 	return h >= NIGHT_START_HOUR or h < DAY_START_HOUR
+
+
+## Where the sun (or moon) is on its arc: `progress` runs 0 -> 1 from
+## rising to setting, and `is_sun` says which body is up.
+func get_sky_arc() -> Dictionary:
+	var h := get_hour_of_day()
+	var day_len := SUNSET_HOUR - SUNRISE_HOUR
+	var since_rise := fposmod(h - SUNRISE_HOUR, 24.0)
+	if since_rise < day_len:
+		return {"is_sun": true, "progress": since_rise / day_len}
+	return {"is_sun": false, "progress": (since_rise - day_len) / (24.0 - day_len)}
 
 
 ## 1-indexed. Days run dawn to dawn, so 02:00 after Day 1 is still Day 1.
