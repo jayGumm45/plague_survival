@@ -11,8 +11,8 @@ before dawn of the fourth day.
 | Action | Key |
 |---|---|
 | Move | `W A S D` |
-| Sprint | `Shift` |
-| Jump | `Space` |
+| Sprint | `Shift`, or double-tap `W` and hold |
+| Jump | `Space` (jumping while moving gives a forward burst) |
 | Look | Mouse |
 | Interact / talk / read | `E` |
 | Journal | `J` |

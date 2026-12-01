@@ -7,6 +7,14 @@ extends CharacterBody3D
 @export var jump_velocity: float = 4.5
 @export var mouse_sensitivity: float = 0.0025
 @export var interact_range: float = 2.5
+## Two presses of forward within this window (seconds) starts a sprint that
+## lasts until forward is released.
+@export var double_tap_window: float = 0.3
+## Jumping while moving launches the player forward at this multiple of
+## their current ground speed, held until they land.
+@export var jump_speed_boost: float = 1.4
+## Extra field of view while moving fast, so the speed-up is felt.
+@export var sprint_fov_bonus: float = 8.0
 
 const GRAVITY: float = 9.8
 
@@ -15,12 +23,18 @@ const GRAVITY: float = 9.8
 
 var _current_interactable: Node = null
 
+var _last_forward_tap_ms: int = -100000
+var _double_tap_sprint: bool = false
+var _air_speed: float = 0.0  # > 0 while airborne from a boosted jump
+var _base_fov: float = 75.0
+
 
 var _lantern: OmniLight3D
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_base_fov = camera.fov
 	# A hand lantern that lights itself after dark, so the night is
 	# explorable rather than pitch black.
 	_lantern = OmniLight3D.new()
@@ -41,6 +55,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		head.rotate_x(-event.relative.y * mouse_sensitivity)
 		head.rotation.x = clampf(head.rotation.x, deg_to_rad(-85), deg_to_rad(85))
+	if event.is_action_pressed("move_forward") and not event.is_echo():
+		var now := Time.get_ticks_msec()
+		if now - _last_forward_tap_ms <= int(double_tap_window * 1000.0):
+			_double_tap_sprint = true
+			_last_forward_tap_ms = -100000  # a third tap shouldn't re-trigger
+		else:
+			_last_forward_tap_ms = now
 	if event.is_action_pressed("interact"):
 		_try_interact()
 
@@ -52,14 +73,30 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	if not is_on_floor():
+	# Double-tap sprint lasts only while forward stays held.
+	if _double_tap_sprint and not Input.is_action_pressed("move_forward"):
+		_double_tap_sprint = false
+
+	if is_on_floor():
+		_air_speed = 0.0
+	else:
 		velocity.y -= GRAVITY * delta
-	if Input.is_action_just_pressed("jump") and is_on_floor():
-		velocity.y = jump_velocity
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var sprinting := Input.is_action_pressed("sprint") or _double_tap_sprint
+	var speed := sprint_speed if sprinting else walk_speed
+
+	if Input.is_action_just_pressed("jump") and is_on_floor():
+		velocity.y = jump_velocity
+		if direction:
+			_air_speed = speed * jump_speed_boost
+	if _air_speed > 0.0:
+		speed = _air_speed
+
+	var fast := direction != Vector3.ZERO and (sprinting or _air_speed > 0.0)
+	var target_fov := _base_fov + (sprint_fov_bonus if fast else 0.0)
+	camera.fov = lerpf(camera.fov, target_fov, clampf(8.0 * delta, 0.0, 1.0))
 
 	if direction:
 		velocity.x = direction.x * speed
