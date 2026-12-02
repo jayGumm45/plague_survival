@@ -58,6 +58,27 @@ the journal and the map are free, and so are the cot and the pew. With
 nothing left you can't start new conversations or examine anything until
 you rest. A rest of four hours or more restores you completely.
 
+## Finding your way around
+
+The village is built so you can tell places apart and find them again:
+
+- **Every building looks different**: a gothic stone church (buttresses,
+  lancet windows with coloured glass, a rose window, an apse and a belfry
+  tower with a spire), a jettied half-timbered tavern, a bakery with a
+  striped awning and a brick oven, a stone library, a crenellated manor, a
+  smithy under an open porch, stables with horses, a great barn, a
+  watermill with a turning wheel, and seven different homes (a sod-roofed
+  hovel, a thatched cottage, a cruck house, a stone cottage, a boarded-up
+  plague house, a jettied townhouse and a plank shack). All of them are
+  furnished inside.
+- **Signs**: each named building has a painted board over its door and a
+  swinging hanging sign with an emblem (a loaf, a mug, an anvil...).
+- **Trails** link every building, and the market square is cobbled.
+- **Signposts** with arrow boards stand at the square and the crossroads,
+  pointing to each place. `M` opens the map.
+- **Rats** scuttle along the trails and nose around the food buildings.
+  They scatter if you come near, and more come out after dark.
+
 ## How the mystery works
 
 Seven villagers can be accused:
@@ -150,15 +171,33 @@ scripts/
     dialogue_database.gd # every NPC tree + "object" trees (books, oven...) + doctor proof
   player/player.gd       # FPS movement, mouse look, interact raycast, night lantern
   npc/npc.gd             # villager: dialogue, day/night position & presence, lantern
+  npc/character_rig.gd   # procedural villager body, faces, idle animations
+  npc/npc_looks.gd       # each villager's look and personality
   interactables/
     clue_item.gd         # a one-time pickup (the ring)
     inspectable.gd       # anything you examine/read; builds its own collider
   world/
-    village_decor.gd     # procedural set dressing (buildings, library, interiors)
+    village_decor.gd     # lays the village out; signs, graveyard, lamps, trees
+    architecture.gd      # builds a walkable building: shell, roof, windows, doors
+    story_buildings.gd   # church, shed, herb hut, bakery, apothecary, library, tavern, manor
+    farm_buildings.gd    # smithy, stables, barn, mill and the seven cottages
+    furnish.gd / prims.gd# furniture, props and mesh helpers
+    surf.gd              # material presets for shaders/surface.gdshader
+    trails.gd            # trail network, cobbled square, signposts
+    rat.gd / rat_manager.gd
     day_night.gd         # sun/moon/sky/fog/street lamps driven by the clock
   ui/                    # HUD + sky dial, journal tabs, dialogue/confrontation, end screen
-tests/test_mystery.tscn  # headless smoke test of the mystery logic
+shaders/
+  surface.gdshader       # procedural stone/plank/thatch/tile/cobble/grass... materials
+  trail.gdshader         # dirt trails and the cobbled square
+tests/test_mystery.tscn  # headless smoke test of the mystery logic and the world
+tests/preview_shots.tscn # dev tool: screenshots of villagers, buildings, trails
+tests/perf_probe.tscn    # dev tool: draw calls and frame time from a few viewpoints
 ```
+
+The look of the world needs no image files: walls, roofs, floors and ground
+use one procedural shader (`surface.gdshader`) that projects patterns in
+metres, so a stone wall has the same block size on any building.
 
 Three autoloads drive everything:
 - **GameManager**: the clock and win/lose state. Nothing else owns time.

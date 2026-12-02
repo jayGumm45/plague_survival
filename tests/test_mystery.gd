@@ -170,8 +170,75 @@ func _test_clock_and_stamina(village: Node) -> void:
 	for npc in get_tree().get_nodes_in_group("npc"):
 		check(npc.get_node_or_null("Rig") != null, "character rig for " + npc.npc_id)
 	var decor = village.get_node("Decor")
-	check(decor._float_labels.size() >= 21 and decor._swingers.size() >= 12, "floating labels and swinging signs built (%d / %d)" % [decor._float_labels.size(), decor._swingers.size()])
+	# No floating labels over the buildings any more -- just the graveyard and the square.
+	check(decor._float_labels.size() == 1, "only the graveyard keeps a floating label (%d)" % decor._float_labels.size())
+	check(decor._swingers.size() >= 12, "every named building has a swinging hanging sign (%d)" % decor._swingers.size())
 	for b in ["Church", "Bakery", "Tavern", "Library", "Smithy"]:
-		check(decor.get_node(b).find_children("*", "Label3D", true, false).size() >= 4, "%s has lintel, sign and label text" % b)
+		check(decor.get_node(b).find_children("*", "Label3D", true, false).size() >= 3, "%s has a lintel board and a hanging sign with lettering" % b)
+
+	# --- buildings are individual: varied materials, plenty of detail, interiors ---
+	var walls := {}
+	var roofs := {}
+	for h in decor.get_children():
+		if h.name.begins_with("House_") or h.name in ["Church", "Bakery", "Tavern", "Library", "Smithy", "Mill", "Stables", "GreatBarn", "ManorHouse", "ApothecaryHouse", "HerbalistHut", "GravediggerShed"] or h.name.begins_with("Cottage_"):
+			var wall = h.get_node_or_null("Wall")
+			if wall:
+				walls[str(wall.material.get_shader_parameter("color_a"))] = true
+			check(h.get_child_count() >= 20, "%s is detailed (%d parts)" % [h.name, h.get_child_count()])
+	check(walls.size() >= 10, "buildings use at least 10 different wall looks (%d)" % walls.size())
+	check(decor.get_node("Church").get_node_or_null("Apse") != null and decor.get_node("Church").get_node_or_null("Tower") != null, "church has an apse and a bell tower")
+	for i in range(7):
+		check(decor.get_node_or_null("Cottage_%d" % i) != null, "cottage %d built" % i)
+
+	# --- the player can actually walk in through every door ---------------------
+	var space: PhysicsDirectSpaceState3D = village.get_world_3d().direct_space_state
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.4
+	capsule.height = 1.8
+	var npc_rids: Array[RID] = []
+	for npc in get_tree().get_nodes_in_group("npc"):
+		npc_rids.append(npc.get_rid())
+	for b in decor._buildings:
+		var broot: Node3D = null
+		for c in decor.get_children():
+			if c is Node3D and c.has_meta("door_w") and c.position.distance_to(b["origin"]) < 0.01:
+				broot = c
+				break
+		if broot == null:
+			continue
+		var hz: float = b["size"].z * 0.5
+		var pad: float = broot.get_meta("front_pad", 0.0)
+		var from: Vector3 = broot.to_global(Vector3(0, 0.95, hz + 2.5 + pad))
+		var to: Vector3 = broot.to_global(Vector3(0, 0.95, hz - 1.2))
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = capsule
+		q.transform = Transform3D(Basis(), from)
+		q.motion = to - from
+		q.exclude = npc_rids
+		var res := space.cast_motion(q)
+		check(res.size() >= 2 and res[0] >= 0.999, "walk through the door of %s (clear to %.0f%%)" % [broot.name, (res[0] if res.size() >= 1 else 0.0) * 100.0])
+
+	# --- trails link every building; nothing is left stranded ------------------
+	var td: Dictionary = decor.trail_data
+	check(td.has("edges") and td["edges"].size() >= decor._buildings.size(), "trail network built (%d links)" % td.get("edges", []).size())
+	var seen := {0: true}
+	var changed := true
+	while changed:
+		changed = false
+		for e in td["edges"]:
+			if seen.has(e["a"]) != seen.has(e["b"]):
+				seen[e["a"]] = true
+				seen[e["b"]] = true
+				changed = true
+	check(seen.size() == td["nodes"].size(), "every doorstep is reachable by trail (%d of %d)" % [seen.size(), td["nodes"].size()])
+
+	# --- rats run around, and scatter from the player --------------------------------
+	var rats: Node = decor.get_node("Rats")
+	check(rats.get_child_count() >= 10, "rats are about (%d)" % rats.get_child_count())
+	var r0: Node3D = rats.get_child(0)
+	var p0: Vector3 = r0.global_position
+	for i in 90:
+		await get_tree().physics_frame
+	check(r0.global_position.distance_to(p0) > 0.1 or r0._state == "sniff", "a rat scurries")
 
 	GameManager.reset(); UIManager.reset_ui()

@@ -39,6 +39,15 @@ extends Node3D
 ## daub and thatch, which is why only the church/manor/mill/smithy skip
 ## the half-timber accents that the common houses get.
 
+const Surf := preload("res://scripts/world/surf.gd")
+const Prims := preload("res://scripts/world/prims.gd")
+const Furnish := preload("res://scripts/world/furnish.gd")
+const Architecture := preload("res://scripts/world/architecture.gd")
+const StoryBuildings := preload("res://scripts/world/story_buildings.gd")
+const FarmBuildings := preload("res://scripts/world/farm_buildings.gd")
+const Trails := preload("res://scripts/world/trails.gd")
+const RatManager := preload("res://scripts/world/rat_manager.gd")
+
 const RNG_SEED: int = 1300
 const WALL_THICKNESS: float = 0.3
 const DOOR_WIDTH: float = 1.3
@@ -48,6 +57,9 @@ var _rng := RandomNumberGenerator.new()
 var _mat_cache: Dictionary = {}
 var _house_counter: int = 0
 var _mill_wheel: Node3D = null
+## Every building's footprint and doorstep, for the trail network and rats.
+var _buildings: Array = []
+var trail_data: Dictionary = {}
 var _sign_font_cache: Font = null
 var _float_labels: Array = []   # {node, scale, max_dist, parts:[{mat|label, base}]}
 var _swingers: Array = []       # {node, phase}
@@ -64,30 +76,77 @@ const EMBLEMS: Dictionary = {
 
 func _ready() -> void:
 	_rng.seed = RNG_SEED
+	_style_ground()
 	_build_market_stalls()
 	_build_story_buildings()
 	_build_library()
 	_build_manor_house()
 	_build_tavern()
-	_build_interiors()
-	_build_smithy()
+	FarmBuildings.smithy(self)
 	_build_stables()
-	_build_barn()
-	_build_mill()
+	FarmBuildings.barn(self)
+	FarmBuildings.mill(self)
 	_build_graveyard()
 	_build_cottages()
 	_build_farmland()
 	_build_street_lamps()
 	_build_tree_line()
+	_build_well_cover()
+	_build_trails_and_signs()
+	_build_rats()
+	_cull_small_details()
+
+
+## Small detail meshes (mugs, jars, candles, door studs...) are invisible from
+## far away, so stop drawing them past a distance. Keeps the draw-call count
+## sane with this much detail in the village.
+func _cull_small_details() -> void:
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or mi.visibility_range_end > 0.0:
+			continue
+		var s := mi.global_transform.basis.get_scale()
+		var diag := (mi.mesh.get_aabb().size * s).length()
+		if diag < 0.8:
+			mi.visibility_range_end = 38.0
+			mi.visibility_range_end_margin = 6.0
+		elif diag < 2.2:
+			mi.visibility_range_end = 80.0
+			mi.visibility_range_end_margin = 10.0
 
 
 func _process(delta: float) -> void:
 	if _mill_wheel:
-		_mill_wheel.rotate_z(delta * 0.3)
+		_mill_wheel.rotate_object_local(Vector3.RIGHT, delta * 0.35)
 	_time += delta
 	for sw in _swingers:
 		sw["node"].rotation.z = sin(_time * 1.15 + sw["phase"]) * 0.05
 	_update_floating_labels()
+
+
+## Textured grass for the ground (the village scene gives it a flat colour).
+func _style_ground() -> void:
+	var ground := get_parent().get_node_or_null("Ground") if get_parent() else null
+	if ground:
+		ground.material = Surf.p("grass")
+
+
+## The one entry point every building goes through: builds the shell via
+## Architecture, hangs its signs, and records it for trails and rats.
+func house(origin: Vector3, yaw_deg: float, size: Vector3, opts: Dictionary,
+		sign_text: String = "", label_text: String = "") -> Node3D:
+	var root := Architecture.build(self, origin, yaw_deg, size, opts)
+	root.name = "House_%d" % _house_counter
+	_house_counter += 1
+	if label_text != "":
+		_add_sign(root, size, sign_text if sign_text != "" else label_text, label_text)
+	var pad: float = root.get_meta("front_pad", 0.0)
+	_buildings.append({
+		"name": label_text if label_text != "" else root.name,
+		"origin": origin, "yaw": yaw_deg, "size": size,
+		"stoop": root.to_global(Vector3(0, 0, size.z * 0.5 + pad + 1.6)),
+	})
+	return root
 
 
 # ---------------------------------------------------------------------
@@ -103,144 +162,6 @@ func _get_mat(color: Color, rough: float = 0.9) -> StandardMaterial3D:
 	mat.roughness = rough
 	_mat_cache[key] = mat
 	return mat
-
-
-## Builds one building as a hollow, walkable shell with a real doorway,
-## a gable roof that actually sits on top of the walls (not clipped into
-## them), and optional windows / timber accents / chimney / plague cross
-## / hanging sign / floating name label. Returns the building's root
-## node so callers can attach extra bits (a tower, a garden, etc). The
-## wall itself is named "Wall" and reachable via root.get_node("Wall")
-## if a caller needs to carve another opening into it.
-func _build_house(parent: Node3D, origin: Vector3, yaw_deg: float, size: Vector3,
-		wall_color: Color, roof_color: Color, timber: bool = true, chimney: bool = false,
-		plague_cross: bool = false, sign_text: String = "", label_text: String = "",
-		windows: bool = true) -> Node3D:
-	var root := Node3D.new()
-	root.name = "House_%d" % _house_counter
-	_house_counter += 1
-	parent.add_child(root)
-	root.position = origin
-	root.rotation_degrees = Vector3(0, yaw_deg, 0)
-
-	var wall := CSGBox3D.new()
-	wall.name = "Wall"
-	wall.size = size
-	wall.position = Vector3(0, size.y * 0.5, 0)
-	wall.use_collision = true
-	wall.material = _get_mat(wall_color)
-	root.add_child(wall)
-
-	# Hollow the inside out, leaving a shell. The floor of the cavity
-	# sits essentially at true ground level (y=0 in the house's own
-	# frame) so there's no lip at the door -- the real Ground mesh
-	# serves as the interior floor.
-	var hollow := CSGBox3D.new()
-	hollow.name = "Hollow"
-	hollow.operation = CSGShape3D.OPERATION_SUBTRACTION
-	var hollow_h: float = size.y - WALL_THICKNESS - 0.05
-	hollow.size = Vector3(size.x - WALL_THICKNESS * 2.0, hollow_h, size.z - WALL_THICKNESS * 2.0)
-	hollow.position = Vector3(0, (0.05 + size.y - WALL_THICKNESS) * 0.5 - size.y * 0.5, 0)
-	wall.add_child(hollow)
-
-	# Cut a doorway through the front (+Z) wall, from just below ground
-	# (so there's never a step) up to just past head height, and from
-	# outside the wall through into the hollow.
-	var door := CSGBox3D.new()
-	door.name = "Door"
-	door.operation = CSGShape3D.OPERATION_SUBTRACTION
-	var door_bottom := -0.15
-	var door_top := DOOR_HEIGHT
-	var door_outer_z: float = size.z * 0.5 + 0.6
-	var door_inner_z: float = size.z * 0.5 - WALL_THICKNESS - 0.4
-	door.size = Vector3(DOOR_WIDTH, door_top - door_bottom, door_outer_z - door_inner_z)
-	door.position = Vector3(0, (door_bottom + door_top) * 0.5 - size.y * 0.5, (door_outer_z + door_inner_z) * 0.5)
-	wall.add_child(door)
-
-	if windows and size.x >= 5.0:
-		for x_off in [-size.x * 0.28, size.x * 0.28]:
-			var win := CSGBox3D.new()
-			win.operation = CSGShape3D.OPERATION_SUBTRACTION
-			win.size = Vector3(0.65, 0.75, door_outer_z - door_inner_z)
-			win.position = Vector3(x_off, 1.5 - size.y * 0.5, (door_outer_z + door_inner_z) * 0.5)
-			wall.add_child(win)
-
-	if timber:
-		_add_timber_accents(root, size)
-
-	var roof := MeshInstance3D.new()
-	var prism := PrismMesh.new()
-	var roof_height: float = max(size.x, size.z) * 0.38
-	if size.z >= size.x:
-		prism.size = Vector3(size.x + 0.6, roof_height, size.z + 0.6)
-	else:
-		prism.size = Vector3(size.z + 0.6, roof_height, size.x + 0.6)
-		roof.rotation_degrees = Vector3(0, 90, 0)
-	roof.mesh = prism
-	# The roof's own pivot is centered, so its base (full-width cross
-	# section) must sit exactly at the wall top -- not its center --
-	# or the box's flat top face pokes out above the roof's slopes.
-	roof.position = Vector3(0, size.y + roof_height * 0.5, 0)
-	roof.material_override = _get_mat(roof_color, 0.95)
-	root.add_child(roof)
-
-	if chimney:
-		var chim := CSGBox3D.new()
-		chim.size = Vector3(0.55, 1.4, 0.55)
-		chim.position = Vector3(size.x * 0.28, size.y + roof_height - 0.3, size.z * 0.15)
-		chim.material = _get_mat(Color(0.35, 0.32, 0.3))
-		root.add_child(chim)
-
-	if plague_cross:
-		_add_plague_cross(root, size)
-
-	if label_text != "":
-		_add_sign(root, size, sign_text if sign_text != "" else label_text, label_text)
-		_add_name_label(root, size, roof_height, label_text, sign_text)
-
-	return root
-
-
-func _add_timber_accents(root: Node3D, size: Vector3) -> void:
-	var mat := _get_mat(Color(0.22, 0.15, 0.1))
-	var t := 0.08
-	for x_off in [-size.x * 0.35, size.x * 0.35]:
-		var post := CSGBox3D.new()
-		post.size = Vector3(t, size.y, t)
-		post.position = Vector3(x_off, size.y * 0.5, size.z * 0.5 + 0.01)
-		post.material = mat
-		root.add_child(post)
-
-	var beam := CSGBox3D.new()
-	beam.size = Vector3(size.x * 0.8, t, t)
-	beam.position = Vector3(0, size.y * 0.62, size.z * 0.5 + 0.01)
-	beam.material = mat
-	root.add_child(beam)
-
-	var brace_len: float = sqrt(pow(size.x * 0.35, 2) + pow(size.y * 0.5, 2))
-	var angle_deg: float = rad_to_deg(atan2(size.x * 0.35, size.y * 0.5))
-	for sign_x in [-1.0, 1.0]:
-		var brace := CSGBox3D.new()
-		brace.size = Vector3(t, brace_len, t)
-		brace.position = Vector3(sign_x * size.x * 0.17, size.y * 0.5, size.z * 0.5 + 0.01)
-		brace.rotation_degrees = Vector3(0, 0, sign_x * angle_deg)
-		brace.material = mat
-		root.add_child(brace)
-
-
-## A plague cross painted beside the door (not on it -- the door is a
-## real walkable opening on every building now) marking a quarantined
-## house.
-func _add_plague_cross(root: Node3D, size: Vector3) -> void:
-	var mat := _get_mat(Color(0.55, 0.05, 0.05), 0.6)
-	var x_off := size.x * 0.3
-	for ang in [45.0, -45.0]:
-		var bar := CSGBox3D.new()
-		bar.size = Vector3(0.06, 0.8, 0.03)
-		bar.position = Vector3(x_off, 1.3, size.z * 0.5 + 0.02)
-		bar.rotation_degrees = Vector3(0, 0, ang)
-		bar.material = mat
-		root.add_child(bar)
 
 
 # ---------------------------------------------------------------------
@@ -413,7 +334,12 @@ func _add_sign(root: Node3D, size: Vector3, title: String, plain: String) -> voi
 	var dark := Color(0.2, 0.13, 0.08)
 	var iron := Color(0.16, 0.15, 0.15)
 	var paint := Color(0.94, 0.86, 0.62)
-	var front := size.z * 0.5
+	var door_w: float = root.get_meta("door_w", DOOR_WIDTH)
+	var door_h: float = root.get_meta("door_h", DOOR_HEIGHT)
+	var split: float = root.get_meta("jetty_split", 0.0)
+	var pad: float = root.get_meta("front_pad", 0.0)
+	var front := size.z * 0.5 + pad
+	var wall_top := split if split > 0.0 else size.y
 
 	# --- lintel board over the door --------------------------------------
 	var k := clampf(size.x / 7.0, 0.95, 1.5)
@@ -421,7 +347,7 @@ func _add_sign(root: Node3D, size: Vector3, title: String, plain: String) -> voi
 	var tw := _text_px(title, 64)
 	var ps := minf(plank_h * 0.5 / 45.0, (size.x - 1.0) / tw)
 	var plank_w := tw * ps + 0.55
-	var py := minf(DOOR_HEIGHT + 0.35 + plank_h * 0.5, size.y - plank_h * 0.5 - 0.1)
+	var py := minf(door_h + 0.35 + plank_h * 0.5, wall_top - plank_h * 0.5 - 0.1)
 	var plank := Node3D.new()
 	plank.position = Vector3(0, py, front + 0.04)
 	root.add_child(plank)
@@ -434,8 +360,8 @@ func _add_sign(root: Node3D, size: Vector3, title: String, plain: String) -> voi
 	plank.add_child(_sign_text(title, 64, ps, Vector3(0, 0, 0.041), 0.0, paint))
 
 	# --- hanging sign on an iron bracket -----------------------------------
-	var sx := -(DOOR_WIDTH * 0.5 + 0.95)
-	var arm_y := minf(size.y - 0.28, 3.1)
+	var sx := -(door_w * 0.5 + 0.95)
+	var arm_y := minf(wall_top - 0.28, 3.1)
 	var board_w := 1.25
 	var board_h := 0.85 if arm_y >= 3.0 else 0.72  # keep low signs above head height
 	var reach := 1.3  # how far the bracket sticks out from the wall
@@ -483,12 +409,6 @@ func _add_sign(root: Node3D, size: Vector3, title: String, plain: String) -> voi
 			em.scale = Vector3.ONE * em_scale
 			swing.add_child(em)
 		swing.add_child(_sign_text(lines, 56, lps, Vector3(d * 0.042, board_y + text_mid, 0), yaw, paint))
-
-
-## The parchment banner floating above a building's roof.
-func _add_name_label(root: Node3D, size: Vector3, roof_height: float, text: String, flavor: String = "") -> void:
-	var sub := flavor if flavor != "" and flavor != text else ""
-	_add_floating_label(root, Vector3(0, size.y + roof_height + 0.5, 0), text, sub, 1.0, 400.0)
 
 
 ## A parchment label that always faces the camera and grows with distance
@@ -688,7 +608,7 @@ func _build_fence_run(a: Vector3, b: Vector3) -> void:
 	var dir := (b - a).normalized()
 	var post_spacing := 3.2
 	var steps := maxi(1, int(dist / post_spacing))
-	var mat := _get_mat(Color(0.3, 0.24, 0.16))
+	var mat := Surf.p("plank_weathered")
 	for i in range(steps + 1):
 		var p := a + dir * (dist * float(i) / float(steps))
 		var post := CSGBox3D.new()
@@ -756,7 +676,7 @@ func _build_stone_wall_run(a: Vector3, b: Vector3) -> void:
 	wall.position = mid + Vector3(0, 0.45, 0)
 	wall.rotation_degrees = Vector3(0, yaw, 0)
 	wall.use_collision = true
-	wall.material = _get_mat(Color(0.45, 0.44, 0.42))
+	wall.material = Surf.p("rubble")
 	add_child(wall)
 
 
@@ -766,7 +686,7 @@ func _build_gate_posts(a: Vector3, b: Vector3) -> void:
 		post.size = Vector3(0.4, 1.4, 0.4)
 		post.position = p + Vector3(0, 0.7, 0)
 		post.use_collision = true
-		post.material = _get_mat(Color(0.42, 0.41, 0.4))
+		post.material = Surf.p("ashlar_grey")
 		add_child(post)
 
 
@@ -790,7 +710,7 @@ func _build_herb_garden(pos: Vector3) -> void:
 	var bed := CSGBox3D.new()
 	bed.size = Vector3(3.0, 0.15, 2.0)
 	bed.position = pos + Vector3(0, 0.075, 0)
-	bed.material = _get_mat(Color(0.2, 0.26, 0.14))
+	bed.material = Surf.p("earth_floor")
 	add_child(bed)
 	for i in range(5):
 		var plant := CSGCylinder3D.new()
@@ -817,7 +737,7 @@ func _build_oven(pos: Vector3, yaw_deg: float) -> void:
 	dome.cone = true
 	dome.rotation_degrees = Vector3(180, 0, 0)
 	dome.position = Vector3(0, 0.9, 0)
-	dome.material = _get_mat(Color(0.5, 0.25, 0.16))
+	dome.material = Surf.p("brick_red")
 	root.add_child(dome)
 
 	var mouth := CSGBox3D.new()
@@ -839,7 +759,6 @@ func _build_oven(pos: Vector3, yaw_deg: float) -> void:
 # ---------------------------------------------------------------------
 
 func _build_market_stalls() -> void:
-	_add_floating_label(self, Vector3(0, 3.0, 0), "Market Square & Well", "", 0.9, 400.0)
 	var stalls := [
 		{"pos": Vector3(-7, 0, -7), "yaw": 45.0, "color": Color(0.55, 0.15, 0.15)},
 		{"pos": Vector3(7, 0, -7), "yaw": -45.0, "color": Color(0.2, 0.32, 0.5)},
@@ -881,92 +800,19 @@ func _build_stall(pos: Vector3, yaw_deg: float, awning_color: Color) -> void:
 
 
 # ---------------------------------------------------------------------
-# The five mystery buildings (church, herbalist hut, gravedigger's shed,
-# bakery, apothecary house). The NPCs and clue pickups that go with them
-# are placed separately in Village.tscn, just inside each door.
+# Buildings. The shells, signs and furnishings are built in
+# story_buildings.gd and farm_buildings.gd; this file lays the village out
+# and adds the world-space extras around them.
 # ---------------------------------------------------------------------
 
 func _build_story_buildings() -> void:
-	# Church -- the biggest, tallest silhouette in the village, with a
-	# bell tower set at one corner of the facade (not perched on the
-	# roof) topped with a pyramidal cap and a cross.
-	var church := _build_house(self, Vector3(2, 0, -32), 0.0, Vector3(10, 7, 16),
-			Color(0.58, 0.58, 0.6), Color(0.22, 0.22, 0.25), false, false, false, "", "Church")
-	church.name = "Church"
-
-	var tower := CSGBox3D.new()
-	tower.size = Vector3(3.2, 11.0, 3.2)
-	tower.position = Vector3(3.8, 5.5, 8.8)
-	tower.use_collision = true
-	tower.material = _get_mat(Color(0.52, 0.52, 0.55))
-	church.add_child(tower)
-
-	var tower_cap := MeshInstance3D.new()
-	var cap_cone := CylinderMesh.new()
-	cap_cone.top_radius = 0.0
-	cap_cone.bottom_radius = 2.4
-	cap_cone.height = 3.0
-	tower_cap.mesh = cap_cone
-	tower_cap.position = Vector3(3.8, 12.5, 8.8)
-	tower_cap.material_override = _get_mat(Color(0.18, 0.18, 0.2), 0.95)
-	church.add_child(tower_cap)
-
-	var cross_v := CSGBox3D.new()
-	cross_v.size = Vector3(0.12, 0.8, 0.12)
-	cross_v.position = Vector3(3.8, 14.4, 8.8)
-	cross_v.material = _get_mat(Color(0.15, 0.15, 0.16))
-	church.add_child(cross_v)
-	var cross_h := CSGBox3D.new()
-	cross_h.size = Vector3(0.55, 0.1, 0.1)
-	cross_h.position = Vector3(3.8, 14.6, 8.8)
-	cross_h.material = _get_mat(Color(0.15, 0.15, 0.16))
-	church.add_child(cross_h)
-	# Lift the name above the bell tower so the tower never hides it.
-	var church_label: Node3D = _float_labels.back()["node"]
-	church_label.position = Vector3(3.8, 15.6, 8.8)
-
-	var hearth_light := OmniLight3D.new()
-	hearth_light.position = Vector3(2, 1.8, -32)
-	hearth_light.light_color = Color(0.8, 0.65, 0.5)
-	hearth_light.light_energy = 0.5
-	hearth_light.omni_range = 8.0
-	add_child(hearth_light)
-
-	var shed := _build_house(self, Vector3(18, 0, -38), -20.0, Vector3(5, 3.0, 4.5),
-			Color(0.32, 0.3, 0.28), Color(0.22, 0.19, 0.15), true, false, false, "", "Gravedigger's Shed")
-	shed.name = "GravediggerShed"
-
-	var herbhut := _build_house(self, Vector3(-22, 0, 8), 20.0, Vector3(6, 3.4, 5.5),
-			Color(0.52, 0.42, 0.28), Color(0.3, 0.24, 0.17), true, true, false, "", "Herbalist's Hut")
-	herbhut.name = "HerbalistHut"
+	StoryBuildings.church(self)
+	StoryBuildings.shed(self)
+	StoryBuildings.herb_hut(self)
 	_build_herb_garden(Vector3(-22, 0, 12.5))
-	var herb_light := OmniLight3D.new()
-	herb_light.position = Vector3(-22, 1.8, 8)
-	herb_light.light_color = Color(0.85, 0.7, 0.5)
-	herb_light.light_energy = 0.5
-	herb_light.omni_range = 6.0
-	add_child(herb_light)
-
-	var bakery := _build_house(self, Vector3(-12, 0, -8), -10.0, Vector3(6.5, 3.6, 5.5),
-			Color(0.62, 0.48, 0.3), Color(0.32, 0.22, 0.15), true, true, false, "The Wheat Sheaf", "Bakery")
-	bakery.name = "Bakery"
+	StoryBuildings.bakery(self)
 	_build_oven(Vector3(-9.0, 0, -5.3), -10.0)
-	var bakery_light := OmniLight3D.new()
-	bakery_light.position = Vector3(-12, 1.8, -8)
-	bakery_light.light_color = Color(0.9, 0.7, 0.45)
-	bakery_light.light_energy = 0.5
-	bakery_light.omni_range = 6.0
-	add_child(bakery_light)
-
-	var apoth := _build_house(self, Vector3(-46, 0, -34), 35.0, Vector3(6.5, 3.8, 6),
-			Color(0.24, 0.32, 0.29), Color(0.16, 0.2, 0.18), true, true, false, "", "Apothecary")
-	apoth.name = "ApothecaryHouse"
-	var apoth_light := OmniLight3D.new()
-	apoth_light.position = Vector3(-46, 1.8, -34)
-	apoth_light.light_color = Color(0.55, 0.75, 0.6)
-	apoth_light.light_energy = 0.4
-	apoth_light.omni_range = 6.0
-	add_child(apoth_light)
+	StoryBuildings.apothecary(self)
 
 
 ## The village library, where Brother Anselm keeps the books the mystery
@@ -975,14 +821,12 @@ func _build_story_buildings() -> void:
 ## placed against these shelves. World-space footprint: x 18..26,
 ## z -21..-11, door in the west wall at (18, -16).
 func _build_library() -> void:
-	var lib := _build_house(self, Vector3(22, 0, -16), -90.0, Vector3(10, 5.0, 8),
-			Color(0.55, 0.5, 0.44), Color(0.25, 0.22, 0.24), true, true, false, "", "Library")
-	lib.name = "Library"
+	StoryBuildings.library(self)
 
 	# Own RNG so adding the library doesn't reshuffle the rest of the village.
 	var spine_rng := RandomNumberGenerator.new()
 	spine_rng.seed = 77
-	var shelf_mat := _get_mat(Color(0.3, 0.2, 0.12))
+	var shelf_mat := Surf.p("oak")
 	var shelves := [
 		{"pos": Vector3(25.35, 1.2, -16.0), "size": Vector3(0.6, 2.4, 7.0)},   # east wall
 		{"pos": Vector3(22.0, 1.2, -20.35), "size": Vector3(5.5, 2.4, 0.6)},   # north wall
@@ -995,9 +839,19 @@ func _build_library() -> void:
 		shelf.use_collision = true
 		shelf.material = shelf_mat
 		add_child(shelf)
-		# Rows of decorative book spines along the shelf face.
+		# Rows of decorative book spines along the shelf face, with a board
+		# between each row.
 		var along_z: bool = sh["size"].z > sh["size"].x
 		var length: float = sh["size"].z if along_z else sh["size"].x
+		for row_y in [0.5, 1.1, 1.7]:
+			var board := MeshInstance3D.new()
+			var bb := BoxMesh.new()
+			bb.size = Vector3(0.1, 0.05, length) if along_z else Vector3(length, 0.05, 0.1)
+			board.mesh = bb
+			board.material_override = Surf.p("oak_light")
+			var f_off := -0.3 if along_z else (0.3 if sh["pos"].z < -16.0 else -0.3)
+			board.position = sh["pos"] + (Vector3(f_off, row_y - 1.2 - 0.02, 0) if along_z else Vector3(0, row_y - 1.2 - 0.02, f_off))
+			add_child(board)
 		for row_y in [0.55, 1.15, 1.75]:
 			var x := -length * 0.5 + 0.15
 			while x < length * 0.5 - 0.15:
@@ -1016,16 +870,11 @@ func _build_library() -> void:
 				spine.mesh = box
 				var hue := spine_rng.randf()
 				spine.material_override = _get_mat(Color.from_hsv(hue, 0.45, spine_rng.randf_range(0.22, 0.4)))
+				spine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(spine)
 				x += w + 0.02
 
-	var table := CSGBox3D.new()
-	table.size = Vector3(1.2, 0.8, 2.2)
-	table.position = Vector3(20.2, 0.4, -18.2)
-	table.use_collision = true
-	table.material = shelf_mat
-	add_child(table)
-
+	Furnish.table(self, Vector3(20.2, 0, -18.2), 0.0, Vector2(1.2, 2.2), 0.8, Surf.p("oak"))
 	var light := OmniLight3D.new()
 	light.position = Vector3(22, 3.2, -16)
 	light.light_color = Color(0.95, 0.78, 0.55)
@@ -1035,168 +884,135 @@ func _build_library() -> void:
 	_build_lamp(Vector3(15.5, 0, -16))
 
 
-## Interior props for the story buildings (tavern, church). Purely visual.
-func _build_interiors() -> void:
-	var wood := _get_mat(Color(0.32, 0.22, 0.14))
-	# Tavern: a bar counter and a couple of tables, plus a hearth glow.
-	var bar := CSGBox3D.new()
-	bar.size = Vector3(3.0, 1.05, 0.6)
-	bar.position = Vector3(-29.4, 0.52, -10.0)
-	bar.rotation_degrees = Vector3(0, 10, 0)
-	bar.use_collision = true
-	bar.material = wood
-	add_child(bar)
-	for p in [Vector3(-27.4, 0, -6.9), Vector3(-31.8, 0, -8.6)]:
-		var table := CSGCylinder3D.new()
-		table.radius = 0.55
-		table.height = 0.8
-		table.position = p + Vector3(0, 0.4, 0)
-		table.use_collision = true
-		table.material = wood
-		add_child(table)
-	var hearth := OmniLight3D.new()
-	hearth.position = Vector3(-30.0, 1.2, -9.5)
-	hearth.light_color = Color(1.0, 0.6, 0.3)
-	hearth.light_energy = 1.1
-	hearth.omni_range = 6.5
-	add_child(hearth)
-
-	# Church: rows of pews either side of the aisle (no collision, so they
-	# never trap the player) and candles at the altar.
-	for row in range(5):
-		for side in [-1.0, 1.0]:
-			var pew := CSGBox3D.new()
-			pew.size = Vector3(3.0, 0.5, 0.5)
-			pew.position = Vector3(2.0 + side * 2.4, 0.25, -27.5 - row * 1.7)
-			pew.material = wood
-			add_child(pew)
-	var altar := CSGBox3D.new()
-	altar.size = Vector3(2.4, 1.0, 1.0)
-	altar.position = Vector3(2.0, 0.5, -38.2)
-	altar.use_collision = true
-	altar.material = _get_mat(Color(0.6, 0.58, 0.55))
-	add_child(altar)
-	var candles := OmniLight3D.new()
-	candles.position = Vector3(2.0, 1.6, -37.6)
-	candles.light_color = Color(1.0, 0.75, 0.45)
-	candles.light_energy = 0.8
-	candles.omni_range = 6.0
-	add_child(candles)
-
-
-# ---------------------------------------------------------------------
-# Feature buildings
-# ---------------------------------------------------------------------
-
 func _build_manor_house() -> void:
-	var manor := _build_house(self, Vector3(46, 0, -2), -90.0, Vector3(15, 6.5, 11),
-			Color(0.5, 0.49, 0.47), Color(0.22, 0.22, 0.24), false, true, false, "", "Manor House")
-	manor.name = "ManorHouse"
-	var tower := CSGBox3D.new()
-	tower.size = Vector3(5, 10, 5)
-	tower.position = Vector3(6, 5, -4)
-	tower.use_collision = true
-	tower.material = _get_mat(Color(0.46, 0.45, 0.43))
-	manor.add_child(tower)
-	var tower_roof := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 3.6
-	cone.height = 3.2
-	tower_roof.mesh = cone
-	tower_roof.position = Vector3(6, 11.6, -4)
-	tower_roof.material_override = _get_mat(Color(0.2, 0.2, 0.22), 0.9)
-	manor.add_child(tower_roof)
-
+	StoryBuildings.manor(self)
 	_build_stone_wall_rect(Vector3(46, 0, -2), Vector2(26, 20), "west", 4.0)
 	_build_banner(Vector3(35.5, 0, -6), 0.0, Color(0.5, 0.08, 0.1))
 	_build_banner(Vector3(35.5, 0, 2), 0.0, Color(0.5, 0.08, 0.1))
 	_build_lamp(Vector3(37, 0, -2))
 
-	var hearth_light := OmniLight3D.new()
-	hearth_light.position = Vector3(46, 1.8, -2)
-	hearth_light.light_color = Color(0.85, 0.65, 0.45)
-	hearth_light.light_energy = 0.5
-	hearth_light.omni_range = 8.0
-	add_child(hearth_light)
-
 
 func _build_tavern() -> void:
-	var tavern := _build_house(self, Vector3(-30, 0, -8), 10.0, Vector3(9, 4.4, 7),
-			Color(0.56, 0.47, 0.34), Color(0.3, 0.24, 0.18), true, true, false,
-			"The Crossed Bones", "Tavern")
-	tavern.name = "Tavern"
-	var window_light := OmniLight3D.new()
-	window_light.position = Vector3(-30, 2.2, -4.5)
-	window_light.light_color = Color(1.0, 0.75, 0.45)
-	window_light.light_energy = 1.0
-	window_light.omni_range = 4.0
-	add_child(window_light)
-
-
-func _build_smithy() -> void:
-	var smithy := _build_house(self, Vector3(14, 0, 28), -15.0, Vector3(7, 3.6, 6),
-			Color(0.4, 0.34, 0.28), Color(0.24, 0.2, 0.17), true, true, false, "", "Smithy")
-	smithy.name = "Smithy"
-	var forge_light := OmniLight3D.new()
-	forge_light.position = Vector3(14, 1.0, 25)
-	forge_light.light_color = Color(1.0, 0.45, 0.15)
-	forge_light.light_energy = 1.8
-	forge_light.omni_range = 5.0
-	add_child(forge_light)
-	var anvil := CSGBox3D.new()
-	anvil.size = Vector3(0.5, 0.5, 0.9)
-	anvil.position = Vector3(14, 0.25, 25)
-	anvil.material = _get_mat(Color(0.12, 0.12, 0.13), 0.4)
-	add_child(anvil)
+	StoryBuildings.tavern(self)
 
 
 func _build_stables() -> void:
-	var stable := _build_house(self, Vector3(-18, 0, 30), 0.0, Vector3(10, 4.0, 6),
-			Color(0.42, 0.33, 0.22), Color(0.3, 0.26, 0.2), true, false, false, "", "Stables")
-	stable.name = "Stables"
+	FarmBuildings.stables(self)
 	_build_fence_rect(Vector3(-18, 0, 38), Vector2(14, 8))
 
 
-func _build_barn() -> void:
-	var barn := _build_house(self, Vector3(24, 0, 40), 20.0, Vector3(13, 6.0, 9),
-			Color(0.5, 0.33, 0.22), Color(0.28, 0.22, 0.16), false, false, false, "", "Great Barn")
-	barn.name = "GreatBarn"
-	for i in range(3):
-		var bale := CSGCylinder3D.new()
-		bale.radius = 0.7
-		bale.height = 1.2
-		bale.rotation_degrees = Vector3(90, 0, 0)
-		bale.position = Vector3(24 + i * 1.8 - 1.8, 0.7, 45)
-		bale.use_collision = true
-		bale.material = _get_mat(Color(0.62, 0.52, 0.22))
-		add_child(bale)
+## A roof over the village well, with a windlass, rope and bucket, and a
+## stone rim round the water.
+func _build_well_cover() -> void:
+	var w := Node3D.new()
+	w.name = "WellCover"
+	add_child(w)
+	var stone := Surf.p("rubble")
+	Prims.torus(w, 0.72, 1.05, stone, Vector3(0, 0.82, 0), Vector3.ZERO, true)
+	Prims.cyl(w, 0.78, 0.78, 0.02, Surf.color(Color(0.1, 0.18, 0.2, 0.95), 0.05), Vector3(0, 0.8, 0), Vector3.ZERO, 16)
+	for sx in [-1.0, 1.0]:
+		Prims.box(w, Vector3(0.14, 2.3, 0.14), Surf.p("oak"), Vector3(sx * 0.95, 1.15, 0), Vector3.ZERO, true, true)
+	Prims.box(w, Vector3(2.2, 0.14, 0.14), Surf.p("oak"), Vector3(0, 2.3, 0), Vector3.ZERO, true)
+	Prims.prism(w, Vector3(2.5, 0.8, 1.9), Surf.p("shingle"), Vector3(0, 2.7, 0), Vector3(0, 90, 0), true)
+	Prims.cyl(w, 0.07, 0.07, 1.9, Surf.p("oak"), Vector3(0, 1.75, 0), Vector3(0, 0, 90), 8, true)
+	Prims.box(w, Vector3(0.05, 0.05, 0.4), Surf.p("oak"), Vector3(1.0, 1.75, 0.2))
+	Prims.cyl(w, 0.012, 0.012, 0.9, Surf.color(Color(0.5, 0.42, 0.28)), Vector3(0, 1.3, 0), Vector3.ZERO, 4)
+	Prims.cyl(w, 0.14, 0.11, 0.2, Surf.p("plank_weathered"), Vector3(0, 0.82, 0), Vector3.ZERO, 10)
 
 
-func _build_mill() -> void:
-	var mill := _build_house(self, Vector3(-30, 0, 46), -20.0, Vector3(9, 6.5, 8),
-			Color(0.46, 0.4, 0.34), Color(0.26, 0.22, 0.18), true, true, false, "", "Mill")
-	mill.name = "Mill"
-	var wheel := CSGCylinder3D.new()
-	wheel.radius = 2.4
-	wheel.height = 0.5
-	wheel.sides = 10
-	wheel.rotation_degrees = Vector3(0, 0, 90)
-	wheel.position = Vector3(-34.5, 2.4, 46)
-	wheel.material = _get_mat(Color(0.3, 0.24, 0.17))
-	add_child(wheel)
-	_mill_wheel = wheel
+# ---------------------------------------------------------------------
+# Trails, signposts and rats
+# ---------------------------------------------------------------------
 
-	var stream := CSGBox3D.new()
-	stream.size = Vector3(3.5, 0.08, 18)
-	stream.position = Vector3(-34.5, 0.04, 54)
-	stream.material = _get_mat(Color(0.18, 0.28, 0.33), 0.2)
-	add_child(stream)
+func _door_of(label: String) -> Vector3:
+	for b in _buildings:
+		if b["name"] == label:
+			return b["stoop"]
+	return Vector3.ZERO
+
+
+## Moves a point out of any building footprint (signposts must not end up inside one).
+func _nudge_out(p: Vector3) -> Vector3:
+	for attempt in range(8):
+		var hit := false
+		for b in _buildings:
+			var half := Vector2(b["size"].x * 0.5 + 1.0, b["size"].z * 0.5 + 1.0)
+			if Trails._segment_hits_rect(Vector2(p.x, p.z), Vector2(p.x, p.z), Vector2(b["origin"].x, b["origin"].z), b["yaw"], half):
+				var away := Vector3(p.x - b["origin"].x, 0, p.z - b["origin"].z).normalized()
+				p += away * 2.0
+				hit = true
+		if not hit:
+			break
+	return p
+
+
+func _build_trails_and_signs() -> void:
+	var obstacles: Array = []
+	obstacles.append({"center": Vector2(0, -46), "yaw": 0.0, "half": Vector2(11.8, 8.8)})   # graveyard walls
+	for st in [Vector3(-7, 0, -7), Vector3(7, 0, -7), Vector3(-7, 0, 7), Vector3(7, 0, 7)]:
+		obstacles.append({"center": Vector2(st.x, st.z), "yaw": 0.0, "half": Vector2(2.0, 2.0)})
+	var church := get_node_or_null("Church")
+	if church:
+		var t: Vector3 = church.to_global(Vector3(3.8, 0, 8.8))
+		obstacles.append({"center": Vector2(t.x, t.z), "yaw": church.rotation_degrees.y, "half": Vector2(2.6, 2.6)})
+		var a: Vector3 = church.to_global(Vector3(0, 0, -9.0))
+		obstacles.append({"center": Vector2(a.x, a.z), "yaw": church.rotation_degrees.y, "half": Vector2(3.6, 3.6)})
+	var manor := get_node_or_null("ManorHouse")
+	if manor:
+		var mt: Vector3 = manor.to_global(Vector3(9.0, 0, -5.5))
+		obstacles.append({"center": Vector2(mt.x, mt.z), "yaw": manor.rotation_degrees.y, "half": Vector2(2.6, 2.6)})
+	obstacles.append({"center": Vector2(-35.0, 55.0), "yaw": 0.0, "half": Vector2(2.4, 12.0)})   # the mill stream
+
+	trail_data = Trails.build(self, _buildings, obstacles, [Vector3(-13.0, 0, -46.0)])
+
+	# --- signposts at the square and the crossroads ---------------------------
+	var sf := _sign_font()
+	var entries_square: Array = []
+	for nm in ["Church", "Library", "Manor House", "Tavern", "Bakery", "Smithy", "Stables", "Great Barn", "Mill", "Herbalist's Hut"]:
+		entries_square.append({"text": nm, "target": _door_of(nm)})
+	Trails.signpost(self, _nudge_out(Vector3(3.0, 0, 4.4)), entries_square, sf)
+	var west: Array = []
+	for nm in ["Tavern", "Herbalist's Hut", "Apothecary", "Mill", "Bakery"]:
+		west.append({"text": nm, "target": _door_of(nm)})
+	Trails.signpost(self, _nudge_out(Vector3(-19.0, 0, -2.6)), west, sf)
+	var south: Array = []
+	for nm in ["Smithy", "Stables", "Great Barn", "Mill"]:
+		south.append({"text": nm, "target": _door_of(nm)})
+	south.append({"text": "Crossed House", "target": Vector3(-4, 0, 26)})
+	Trails.signpost(self, _nudge_out(Vector3(3.5, 0, 15.5)), south, sf)
+	var north: Array = []
+	for nm in ["Church", "Gravedigger's Shed"]:
+		north.append({"text": nm, "target": _door_of(nm)})
+	north.append({"text": "Graveyard", "target": Vector3(-13, 0, -46)})
+	north.append({"text": "Library", "target": _door_of("Library")})
+	Trails.signpost(self, _nudge_out(Vector3(-4.8, 0, -19.5)), north, sf)
+	var east: Array = []
+	for nm in ["Manor House", "Library", "Great Barn", "Smithy"]:
+		east.append({"text": nm, "target": _door_of(nm)})
+	Trails.signpost(self, _nudge_out(Vector3(27.0, 0, -6.5)), east, sf)
+
+
+func _build_rats() -> void:
+	var rm := RatManager.new()
+	rm.name = "Rats"
+	add_child(rm)
+	var pts: Array = trail_data.get("points", []).duplicate()
+	# a few more spots round the graveyard and market, where rats would gather
+	for gp in [Vector3(-6, 0, -46), Vector3(6, 0, -48), Vector3(0, 0, -50), Vector3(-6, 0, 6), Vector3(6, 0, -6)]:
+		pts.append(gp)
+	var indoor: Array = []
+	for pair in [["Bakery", Vector3(-1.0, 0.1, -1.0)], ["Tavern", Vector3(-1.5, 0.1, -2.2)], ["GreatBarn", Vector3(1.0, 0.1, -1.0)],
+			["Mill", Vector3(-1.5, 0.1, 0.5)], ["Stables", Vector3(0.0, 0.1, -0.5)]]:
+		var b := get_node_or_null(pair[0])
+		if b:
+			indoor.append({"pos": b.to_global(pair[1]), "radius": 2.5})
+	rm.setup(pts, indoor)
 
 
 func _build_graveyard() -> void:
 	var center := Vector3(0, 0, -46)
-	_build_stone_wall_rect(center, Vector2(22, 16), "south", 3.0)
+	# The gate is on the west side: the church's apse fills the old south one.
+	_build_stone_wall_rect(center, Vector2(22, 16), "west", 3.0)
 	_add_floating_label(self, center + Vector3(0, 1.8, 0), "Graveyard", "", 1.0, 400.0)
 
 	_build_dead_tree(center + Vector3(-8.5, 0, -5.5))
@@ -1207,12 +1023,35 @@ func _build_graveyard() -> void:
 		for c in range(cols):
 			var gx: float = center.x - 8.0 + c * 4.0 + _rng.randf_range(-0.4, 0.4)
 			var gz: float = center.z - 5.0 + r * 4.0 + _rng.randf_range(-0.4, 0.4)
-			var grave := CSGBox3D.new()
-			grave.size = Vector3(0.5, 0.9, 0.12)
-			grave.position = Vector3(gx, 0.45, gz)
-			grave.rotation_degrees = Vector3(0, _rng.randf_range(-8.0, 8.0), 0)
-			grave.material = _get_mat(Color(0.42, 0.42, 0.44))
-			add_child(grave)
+			var gyaw: float = _rng.randf_range(-8.0, 8.0)
+			if Vector2(gx, gz).distance_to(Vector2(0, -39.9)) < 3.6:
+				continue    # that's under the church's apse
+			_build_grave(Vector3(gx, 0, gz), gyaw, r * cols + c)
+	# a wooden cross by the gate and a few scattered stones
+	_build_grave(Vector3(-9.5, 0, -43.0), 10.0, 1)
+	_build_grave(Vector3(7.5, 0, -52.0), -12.0, 2)
+
+
+## One grave: a headstone (slab, rounded, or a cross), and a mound of earth.
+func _build_grave(pos: Vector3, yaw: float, k: int) -> void:
+	var h := Node3D.new()
+	h.position = pos
+	h.rotation_degrees = Vector3(0, yaw, 0)
+	add_child(h)
+	var stone := Surf.p("ashlar_grey")
+	match k % 4:
+		0:   # plain slab
+			Prims.box(h, Vector3(0.55, 0.9, 0.12), stone, Vector3(0, 0.45, 0), Vector3.ZERO, true, true)
+		1:   # round-topped
+			Prims.box(h, Vector3(0.55, 0.7, 0.12), stone, Vector3(0, 0.35, 0), Vector3.ZERO, true, true)
+			Prims.cyl(h, 0.275, 0.275, 0.12, stone, Vector3(0, 0.7, 0), Vector3(90, 0, 0), 12, true)
+		2:   # stone cross
+			Prims.box(h, Vector3(0.16, 1.0, 0.12), stone, Vector3(0, 0.5, 0), Vector3.ZERO, true, true)
+			Prims.box(h, Vector3(0.55, 0.15, 0.12), stone, Vector3(0, 0.75, 0), Vector3.ZERO, true)
+		_:   # a leaning wooden cross
+			Prims.box(h, Vector3(0.1, 0.95, 0.1), Surf.p("plank_weathered"), Vector3(0, 0.47, 0), Vector3(0, 0, 8), true, true)
+			Prims.box(h, Vector3(0.5, 0.09, 0.09), Surf.p("plank_weathered"), Vector3(0.04, 0.72, 0), Vector3(0, 0, 8), true)
+	Prims.sph(h, 0.5, Surf.p("earth_floor"), Vector3(0, 0.04, 0.85), Vector3(0.8, 0.25, 1.6))
 
 
 func _build_cottages() -> void:
@@ -1225,21 +1064,13 @@ func _build_cottages() -> void:
 		{"pos": Vector3(20, 0, 14), "yaw": 40.0, "cross": false},
 		{"pos": Vector3(32, 0, 20), "yaw": -20.0, "cross": false},
 	]
-	var palette := [
-		Color(0.72, 0.68, 0.58), Color(0.66, 0.6, 0.5),
-		Color(0.75, 0.7, 0.62), Color(0.6, 0.56, 0.46),
-	]
 	for i in range(specs.size()):
 		var s = specs[i]
-		var wall_color: Color = palette[i % palette.size()]
+		# The footprint draws come from the shared RNG, exactly as before, so
+		# the rest of the village (trees, graves) stays where it was.
 		var size := Vector3(_rng.randf_range(4.5, 5.5), _rng.randf_range(2.8, 3.3), _rng.randf_range(4.0, 5.0))
-		var cottage := _build_house(self, s["pos"], s["yaw"], size, wall_color,
-				Color(0.26, 0.21, 0.15), true, _rng.randf() > 0.5, s["cross"])
-		cottage.name = "Cottage_%d" % i
-		# Small label, only visible within sight of the lane. The painted
-		# cross marks the quarantined "crossed houses" on the map.
-		_add_floating_label(cottage, Vector3(0, size.y + _roof_height(size) + 0.4, 0),
-				"Crossed House" if s["cross"] else "Cottage", "", 0.6, 55.0)
+		_rng.randf()
+		FarmBuildings.cottage(self, i, s["pos"], s["yaw"], size, s["cross"])
 
 
 func _build_farmland() -> void:
