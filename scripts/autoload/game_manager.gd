@@ -150,6 +150,12 @@ func get_hours_remaining() -> float:
 	return maxf(END_HOURS - game_hours, 0.0)
 
 
+## 0.0 (just woke) -> 1.0 (death). Drives the fever's look and sound.
+func get_fever() -> float:
+	var t := clampf((game_hours - START_HOURS) / (END_HOURS - START_HOURS), 0.0, 1.0)
+	return pow(t, 1.3)
+
+
 func get_clock_string() -> String:
 	var h := get_hour_of_day()
 	var hour := int(h)

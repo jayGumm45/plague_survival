@@ -19,6 +19,31 @@ before dawn of the fourth day.
 | Map | `M` |
 | Close menu | `Esc` |
 
+## Sound and feel
+
+- Footsteps change with the ground: cobbles, dirt trails, grass, boards and
+  church flagstones.
+- Talking eases the camera in on the speaker.
+- Evidence opens in a close-up. Click the ringed details to examine them;
+  only the telling detail writes a clue into the journal.
+- Music follows the hour (lute by day, a drone at night, dread on the last
+  day). **N** turns it off.
+
+- The game opens on four leaves of an illuminated chronicle (click or
+  `Space` to turn, `Esc` to skip), and winning unrolls a final one. The
+  text lives in `scripts/ui/intro_screen.gd`.
+
+- Dialogue types itself out with a voice pitched per villager. **Click, `E`
+  or `Space`** shows the whole line at once.
+- New clues arrive as a journal card stamped with a wax seal.
+- Accusations get their own staging: a heartbeat, evidence slamming down,
+  and a held silence before the verdict.
+- The fever worsens over the three days: darkening edges, camera sway,
+  coughing and muffled ambience. Set `fever_sway` to 0 on the Player node
+  if the sway causes motion sickness.
+- All sounds are generated in code. To replace one, drop a file into
+  `audio/` (see `audio/README.txt` for the names).
+
 ## Running it
 
 Open the project in Godot 4.7+ and press Play. `Village.tscn` is the main
@@ -107,6 +132,9 @@ Clues come in three kinds, and the journal (`J`) sorts them into tabs:
 - **Books & Records**: the **Library** (east of the square) has a lending
   ledger and four books. They give you the background you need to read
   the other clues correctly.
+
+The journal is an open book: pick a ribbon bookmark (or use the left and right
+arrow keys), then an entry. Unread entries are marked in red.
 
 The **Suspects** tab lists every clue that mentions each villager. You can
 mark each one *Undecided / Suspicious / Prime suspect / Cleared*. The game

@@ -8,11 +8,101 @@ extends Control
 @onready var scroll: ScrollContainer = $Center/Panel/Margin/VBox/Scroll
 @onready var choices_box: VBoxContainer = $Center/Panel/Margin/VBox/Scroll/ChoicesBox
 
+const ConfrontFx := preload("res://scripts/ui/confront_fx.gd")
+
+const CHARS_PER_SECOND := 55.0
+const CHARS_PER_BLIP := 3
+## Height of the choice list: shorter during an accusation, to leave room
+## above the box for the evidence card.
+const CHOICES_HEIGHT := 190.0
+const CHOICES_HEIGHT_CONFRONT := 130.0
+## Voice pitch per villager; anything not listed (books, objects) is silent.
+const VOICE_PITCH: Dictionary = {
+	"aldric": 0.72, "mira": 1.45, "tomas": 0.6, "beatrice": 1.28, "edgar": 0.95,
+	"anselm": 0.82, "hal": 1.08, "agnes": 1.6, "masked_figure": 0.45,
+}
+## Reactions after each proof. Chosen by round only, so they never hint at
+## whether the pick was a good one.
+const REACTIONS: Array[String] = [
+	"Their eyes rest on it a long moment. Their face gives nothing away.",
+	"A murmur runs through the onlookers. They fold their arms and wait.",
+]
+
+## Seconds of silence before the verdict. 0 resolves instantly (tests).
+var verdict_delay: float = 2.4
+
+var _confront_fx: Control
+var _verdict_tween: Tween
+var _awaiting_verdict: bool = false
+var _reaction: String = ""
+var _reveal: float = 0.0
+var _typing: bool = false
+var _last_blip: int = 0
+var _shake: float = 0.0
+
 var _tree: Dictionary = {}
 var _npc_ref: Node = null
 var _npc_display_name: String = ""
 var _start_node: String = "start"
 var _confront_picks: Array[String] = []
+
+
+func _ready() -> void:
+	text_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	_confront_fx = ConfrontFx.new()
+	add_child(_confront_fx)
+	move_child(_confront_fx, $Center.get_index())
+
+
+func _process(delta: float) -> void:
+	# The box hugs the bottom of the screen, leaving the speaker's face clear.
+	# The choice list is only as tall as it needs to be, up to a limit.
+	var limit := CHOICES_HEIGHT_CONFRONT if _confront_fx.visible else CHOICES_HEIGHT
+	scroll.custom_minimum_size.y = minf(choices_box.get_combined_minimum_size().y, limit)
+	$Center/Panel.reset_size()
+	$Center.offset_top = -($Center/Panel.size.y + 16.0)
+	var talking_to_person: bool = _npc_ref != null and _npc_ref.has_method("get_face_position")
+	$Backdrop.color.a = 0.18 if talking_to_person else 0.45
+	if _shake > 0.0:
+		_shake = maxf(_shake - delta * 2.5, 0.0)
+		$Center.position.x = randf_range(-14.0, 14.0) * _shake
+	if not _typing or not visible:
+		return
+	_reveal += delta * CHARS_PER_SECOND
+	var total := text_label.get_total_character_count()
+	var shown := mini(int(_reveal), total)
+	text_label.visible_characters = shown
+	if shown - _last_blip >= CHARS_PER_BLIP:
+		_last_blip = shown
+		var pitch := _voice_pitch()
+		if pitch > 0.0:
+			AudioManager.play("blip", pitch * randf_range(0.94, 1.06), -9.0)
+	if shown >= total:
+		_finish_typing()
+
+
+## A click, E or Space shows the whole line at once.
+func _input(event: InputEvent) -> void:
+	if not _typing or not is_visible_in_tree():
+		return
+	var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	if click or event.is_action_pressed("interact") or event.is_action_pressed("jump"):
+		_finish_typing()
+
+
+func _finish_typing() -> void:
+	_typing = false
+	text_label.visible_characters = -1
+
+
+func _voice_pitch() -> float:
+	if _npc_ref == null or _npc_ref.get("npc_id") == null:
+		return 0.0
+	return VOICE_PITCH.get(str(_npc_ref.get("npc_id")), 1.0)
+
+
+func is_awaiting_verdict() -> bool:
+	return _awaiting_verdict
 
 
 func open(npc_name: String, tree: Dictionary, npc_ref: Node) -> void:
@@ -28,6 +118,8 @@ func get_npc_ref() -> Node:
 
 
 func close() -> void:
+	_end_confrontation()
+	_finish_typing()
 	_tree = {}
 	_npc_ref = null
 	_confront_picks.clear()
@@ -61,6 +153,10 @@ func _show_node(node_id: String) -> void:
 func _set_content(speaker: String, text: String) -> void:
 	name_label.text = speaker
 	text_label.text = text
+	text_label.visible_characters = 0
+	_reveal = 0.0
+	_last_blip = 0
+	_typing = true
 	scroll.scroll_vertical = 0
 
 
@@ -154,20 +250,44 @@ func _on_choice_selected(choice: Dictionary) -> void:
 
 func _start_confrontation() -> void:
 	_confront_picks.clear()
+	_reaction = ""
+	_confront_fx.begin(_npc_display_name)
+	AudioManager.start_heartbeat(0)
 	_show_confront_round()
+
+
+func _withdraw() -> void:
+	_end_confrontation()
+	_confront_picks.clear()
+	_show_node("start")
+
+
+func _end_confrontation() -> void:
+	if _verdict_tween:
+		_verdict_tween.kill()
+		_verdict_tween = null
+	if _awaiting_verdict:
+		_awaiting_verdict = false
+		GameManager.clock_paused = false
+	_confront_fx.end()
+	AudioManager.stop_heartbeat()
+	_shake = 0.0
+	$Center.position.x = 0.0
 
 
 func _show_confront_round() -> void:
 	var round_index := _confront_picks.size()
 	var prompts := DialogueDatabase.CONFRONT_PROMPTS
 	if round_index >= prompts.size():
-		_resolve_confrontation()
+		_await_verdict()
 		return
 
 	var npc_id := str(_npc_ref.get("npc_id")) if _npc_ref != null else ""
 	var pertinent := JournalManager.get_discovered_pertinent_to(npc_id)
 	var header := "Accusation -- proof %d of %d" % [round_index + 1, prompts.size()]
 	var body: String = prompts[round_index]
+	if _reaction != "":
+		body = _reaction + "\n\n" + body
 	var options: Array[String] = []
 	for kind in [JournalManager.Kind.EVIDENCE, JournalManager.Kind.TESTIMONY, JournalManager.Kind.BOOK]:
 		for id in pertinent:
@@ -193,12 +313,41 @@ Proof so far: " + ", ".join(_confront_picks.map(func(i): return JournalManager.g
 		var kind_name: String = JournalManager.KIND_NAMES[int(data.get("kind", 0))]
 		var button := _add_button("[%s] %s" % [kind_name, data.get("title", id)], _on_evidence_presented.bind(id))
 		button.tooltip_text = data.get("text", "")
-	_add_button("Back down -- withdraw the accusation", _show_node.bind("start"))
+	_add_button("Back down -- withdraw the accusation", _withdraw)
 
 
 func _on_evidence_presented(clue_id: String) -> void:
 	_confront_picks.append(clue_id)
+	var count := _confront_picks.size()
+	_reaction = REACTIONS[count - 1] if count <= REACTIONS.size() else ""
+	_confront_fx.set_proofs(count)
+	_confront_fx.slam(JournalManager.get_clue_data(clue_id).get("title", clue_id), _on_slam_impact)
+	AudioManager.start_heartbeat(mini(count, 2))
 	_show_confront_round()
+
+
+func _on_slam_impact() -> void:
+	_shake = 1.0
+	AudioManager.play("slam", 1.0, -11.0)
+
+
+## The held breath between the third proof and the verdict. The clock is
+## held too, and the accusation can no longer be backed out of.
+func _await_verdict() -> void:
+	if verdict_delay <= 0.0:
+		_resolve_confrontation()
+		return
+	_awaiting_verdict = true
+	GameManager.clock_paused = true
+	_set_content(_npc_display_name, "...")
+	_clear_choices()
+	_verdict_tween = create_tween()
+	_verdict_tween.tween_interval(0.9)
+	_verdict_tween.tween_callback(func():
+		AudioManager.stop_heartbeat()
+		_confront_fx.silence())
+	_verdict_tween.tween_interval(verdict_delay)
+	_verdict_tween.tween_callback(_resolve_confrontation)
 
 
 func _resolve_confrontation() -> void:
@@ -211,9 +360,13 @@ func _resolve_confrontation() -> void:
 				success = false
 				break
 
+	_end_confrontation()
 	if success:
+		# No fanfare here: the music belongs to the victory screen, after
+		# the confession has been heard out.
 		_show_node("confess")
 		return
+	AudioManager.play("bell", 0.75, -3.0)
 
 	if _npc_ref != null:
 		JournalManager.record_failed_accusation(str(_npc_ref.get("npc_id")))

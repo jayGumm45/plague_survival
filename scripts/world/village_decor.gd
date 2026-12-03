@@ -60,6 +60,25 @@ var _mill_wheel: Node3D = null
 ## Every building's footprint and doorstep, for the trail network and rats.
 var _buildings: Array = []
 var trail_data: Dictionary = {}
+
+## Buildings with flagstone floors; every other interior is boards.
+const STONE_FLOORS: Array[String] = ["Church", "ManorHouse"]
+
+
+## What is underfoot at `pos`: "stone", "wood", "cobble", "dirt" or "grass".
+## Used for the player's footsteps.
+func surface_at(pos: Vector3) -> String:
+	for b in _buildings:
+		var local: Vector3 = Basis(Vector3.UP, deg_to_rad(b["yaw"])).inverse() * (pos - b["origin"])
+		if absf(local.x) < b["size"].x * 0.5 and absf(local.z) < b["size"].z * 0.5:
+			return "stone" if String(b["name"]) in STONE_FLOORS else "wood"
+	var flat := Vector2(pos.x, pos.z)
+	if flat.length() < Trails.SQUARE_RADIUS:
+		return "cobble"
+	for point in trail_data.get("points", []):
+		if flat.distance_squared_to(Vector2(point.x, point.z)) < 2.6:
+			return "dirt"
+	return "grass"
 var _sign_font_cache: Font = null
 var _float_labels: Array = []   # {node, scale, max_dist, parts:[{mat|label, base}]}
 var _swingers: Array = []       # {node, phase}
@@ -75,6 +94,7 @@ const EMBLEMS: Dictionary = {
 
 
 func _ready() -> void:
+	add_to_group("village_decor")
 	_rng.seed = RNG_SEED
 	_style_ground()
 	_build_market_stalls()

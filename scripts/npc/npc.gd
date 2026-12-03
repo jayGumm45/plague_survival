@@ -69,6 +69,11 @@ func _process(_delta: float) -> void:
 	_rig.talking = _present and UIManager.is_talking_with(self)
 
 
+## Where the camera should look while talking to them.
+func get_face_position() -> Vector3:
+	return _rig.get_face_position()
+
+
 func get_interact_prompt() -> String:
 	return "Talk to %s" % display_name
 

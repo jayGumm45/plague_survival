@@ -15,6 +15,8 @@ extends CharacterBody3D
 @export var jump_speed_boost: float = 1.4
 ## Extra field of view while moving fast, so the speed-up is felt.
 @export var sprint_fov_bonus: float = 8.0
+## Strength of the fever's camera sway. Set to 0 if it causes motion sickness.
+@export var fever_sway: float = 1.0
 
 const GRAVITY: float = 9.8
 
@@ -27,12 +29,27 @@ var _last_forward_tap_ms: int = -100000
 var _double_tap_sprint: bool = false
 var _air_speed: float = 0.0  # > 0 while airborne from a boosted jump
 var _base_fov: float = 75.0
+var _cough_kick: float = 0.0
+## Ground covered since the last footfall.
+var _stride: float = 0.0
+var _was_airborne: bool = false
+# Conversation framing: while `_focused`, the view eases onto `_focus_point`.
+var _focused: bool = false
+var _focus_point: Vector3
+var _pitch_before: float = 0.0
+var _restoring: float = 0.0
+
+const TALK_FOV: float = 52.0
+## The speaker's face sits this far above the middle of the screen (radians),
+## clear of the dialogue box.
+const TALK_FRAMING: float = 0.25
 
 
 var _lantern: OmniLight3D
 
 
 func _ready() -> void:
+	add_to_group("player")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_base_fov = camera.fov
 	# A hand lantern that lights itself after dark, so the night is
@@ -46,13 +63,83 @@ func _ready() -> void:
 	camera.add_child(_lantern)
 	_lantern.visible = GameManager.is_night()
 	GameManager.period_changed.connect(func(is_night: bool): _lantern.visible = is_night)
+	AudioManager.coughed.connect(func(): _cough_kick = 1.0)
 	# Re-render the interact prompt when stamina changes (cost hint / exhausted).
 	GameManager.stamina_changed.connect(func(_v: float, _m: float): _current_interactable = null)
+
+
+## Eases the view in on a speaker's face.
+func focus_on(point: Vector3) -> void:
+	if not _focused:
+		_pitch_before = head.rotation.x
+	_focused = true
+	_focus_point = point
+	velocity = Vector3.ZERO
+
+
+## Lets the view go again: zoom out and return to the old eye line.
+func clear_focus() -> void:
+	if _focused:
+		_focused = false
+		_restoring = 0.6
+
+
+func _update_focus(delta: float) -> void:
+	var k := 1.0 - exp(-6.0 * delta)
+	if _focused:
+		var to := _focus_point - head.global_position
+		var flat := Vector2(to.x, to.z).length()
+		rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), k)
+		head.rotation.x = lerpf(head.rotation.x, clampf(atan2(to.y, flat) - TALK_FRAMING, -1.2, 1.2), k)
+		camera.fov = lerpf(camera.fov, TALK_FOV, k)
+	elif _restoring > 0.0:
+		_restoring -= delta
+		head.rotation.x = lerpf(head.rotation.x, _pitch_before, k)
+		camera.fov = lerpf(camera.fov, _base_fov, k)
+
+
+## Footfalls paced by distance walked, voiced by the ground underfoot.
+func _update_footsteps(delta: float) -> void:
+	if not is_on_floor():
+		_was_airborne = true
+		return
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if _was_airborne:
+		_was_airborne = false
+		_footfall(3.0)
+		return
+	if speed < 0.5:
+		_stride = 0.6  # so the first step lands soon after setting off
+		return
+	_stride += speed * delta
+	if _stride >= (1.15 if speed > walk_speed + 0.5 else 0.85):
+		_stride = 0.0
+		_footfall(2.0 if speed > walk_speed + 0.5 else 0.0)
+
+
+func _footfall(extra_db: float) -> void:
+	var decor := get_tree().get_first_node_in_group("village_decor")
+	var surface: String = decor.surface_at(global_position) if decor else "dirt"
+	AudioManager.step(surface, extra_db)
+
+
+## The fever's sway and the jolt of a cough. Only tilts and offsets the
+## camera, so aiming stays under the player's control.
+func _process(delta: float) -> void:
+	_update_focus(delta)
+	_cough_kick = maxf(_cough_kick - delta * 1.4, 0.0)
+	var t := Time.get_ticks_msec() / 1000.0
+	var sick := maxf(GameManager.get_fever() - 0.2, 0.0) * fever_sway
+	camera.rotation.z = sin(t * 0.9) * 0.028 * sick
+	camera.h_offset = sin(t * 0.63) * 0.04 * sick
+	var jolt := absf(sin(_cough_kick * 14.0)) * _cough_kick * fever_sway
+	camera.v_offset = sin(t * 1.27) * 0.025 * sick - jolt * 0.07
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.input_locked:
 		return
+	_restoring = 0.0  # the player has the reins again
 	if event is InputEventMouseMotion:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		head.rotate_x(-event.relative.y * mouse_sensitivity)
@@ -108,6 +195,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, speed)
 
 	move_and_slide()
+	_update_footsteps(delta)
 	_update_interact_prompt()
 
 

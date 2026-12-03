@@ -239,6 +239,8 @@ var discovered: Array[String] = []
 var found_at: Dictionary = {}
 ## suspect_id -> index into MARK_LABELS (the player's own verdict)
 var marks: Dictionary = {}
+## clue_id -> true once the player has opened that entry
+var read: Dictionary = {}
 ## suspect_id -> number of failed accusations
 var failed_accusations: Dictionary = {}
 
@@ -291,6 +293,14 @@ func get_discovered_pertinent_to(suspect_id: String) -> Array[String]:
 	return out
 
 
+func is_unread(clue_id: String) -> bool:
+	return discovered.has(clue_id) and not read.has(clue_id)
+
+
+func mark_read(clue_id: String) -> void:
+	read[clue_id] = true
+
+
 func get_clue_data(clue_id: String) -> Dictionary:
 	return CLUE_DB.get(clue_id, {})
 
@@ -335,5 +345,6 @@ func get_total_failed_accusations() -> int:
 func reset() -> void:
 	discovered.clear()
 	found_at.clear()
+	read.clear()
 	marks.clear()
 	failed_accusations.clear()

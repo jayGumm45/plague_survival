@@ -12,6 +12,20 @@ func check(cond: bool, msg: String) -> void:
 		printerr("FAIL ", msg)
 
 func _ready() -> void:
+	# The story pages first: they hold the clock until read or skipped.
+	await get_tree().process_frame
+	check(UIManager.intro_screen.visible and GameManager.clock_paused, "story intro opens and holds the clock")
+	for i in UIManager.intro_screen.PAGES.size():
+		UIManager.intro_screen.advance()
+	await get_tree().create_timer(1.2).timeout
+	check(not UIManager.intro_screen.visible and not GameManager.clock_paused and not GameManager.input_locked, "turning every leaf starts the game")
+	UIManager.reset_ui()
+	check(UIManager.intro_screen.visible, "a new run shows the story again")
+	UIManager.skip_intro()
+	check(not UIManager.intro_screen.visible and not GameManager.clock_paused, "story can be skipped")
+	UIManager.show_story_intro = false
+	GameManager.reset()
+
 	var village: Node = load("res://scenes/levels/Village.tscn").instantiate()
 	add_child(village)
 	await get_tree().process_frame
@@ -60,6 +74,7 @@ func _ready() -> void:
 	check(edgar.position != edgar_day, "night: Edgar moved")
 
 	var panel = UIManager.dialogue_panel
+	panel.verdict_delay = 0.0
 	# Masked figure vanishes
 	UIManager.start_dialogue(masked.display_name, DialogueDatabase.get_tree("masked_figure"), masked)
 	panel._show_node("flee")
@@ -111,6 +126,101 @@ func _ready() -> void:
 
 	print("RESULT failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
+
+
+## Footsteps, music, the conversation zoom and the close-up views.
+func _test_juice(village: Node) -> void:
+	GameManager.reset(); JournalManager.reset(); UIManager.reset_ui()
+	var decor = village.get_node("Decor")
+	check(decor.surface_at(Vector3(2, 0, 2)) == "cobble", "cobbles in the market square")
+	check(decor.surface_at(Vector3(2, 0, -32)) == "stone", "flagstones in the church")
+	check(decor.surface_at(Vector3(-30, 0, -8)) == "wood", "boards in the tavern")
+	check(decor.surface_at(Vector3(70, 0, 70)) == "grass", "grass beyond the village")
+	check(AudioManager.wanted_track() == "music_day", "lute by day")
+	GameManager.advance_time(GameManager.hours_until(22.0))
+	check(AudioManager.wanted_track() == "music_night", "night music after dark")
+	GameManager.advance_time(36.0)
+	check(AudioManager.wanted_track() == "music_dread", "dread on the third day")
+	GameManager.reset(); UIManager.reset_ui()
+	await get_tree().process_frame
+
+	var player = village.get_node("Player")
+	var hal = village.get_node("NPCs/Hal")
+	var fov: float = player.camera.fov
+	hal.interact(player)
+	await get_tree().create_timer(0.6).timeout
+	check(player.camera.fov < fov - 10.0, "view closes in on a speaker")
+	UIManager.close_dialogue()
+	await get_tree().create_timer(0.8).timeout
+	check(absf(player.camera.fov - fov) < 3.0, "view eases back out")
+
+	# Every close-up grants exactly what its dialogue tree would.
+	var view = UIManager.close_up
+	for id in view.VIEWS:
+		for node_id in ["start", "night"]:
+			if node_id == "night" and not DialogueDatabase.get_object_tree(id).has("night"):
+				continue
+			GameManager.reset(); JournalManager.reset(); UIManager.reset_ui()
+			if node_id == "night":
+				GameManager.advance_time(GameManager.hours_until(23.0))
+			check(UIManager.try_close_up(id) and GameManager.input_locked, "close-up opens: %s (%s)" % [id, node_id])
+			var wanted: String = DialogueDatabase.get_object_tree(id)[node_id].get("give_clue", "")
+			check(JournalManager.get_discovered_clue_ids().is_empty(), "nothing learned just by looking: " + id)
+			for i in view.spot_count():
+				view.examine(i)
+			check(JournalManager.get_discovered_clue_ids() == ([wanted] if wanted != "" else []), "close-up clue matches: %s (%s)" % [id, node_id])
+			UIManager.close_close_up()
+	var slate = village.get_node("Clues/DeliverySlate")
+	GameManager.reset(); JournalManager.reset(); UIManager.reset_ui()
+	slate.interact(player)
+	check(view.visible and not UIManager.dialogue_panel.visible, "examining the slate opens the close-up")
+	UIManager.close_close_up()
+	check(not GameManager.input_locked, "stepping back frees the player")
+
+
+## The book: sections, unread marks, verdicts and cross-references.
+func _test_journal() -> void:
+	GameManager.reset(); JournalManager.reset(); UIManager.reset_ui()
+	var book = UIManager.journal_panel
+	book.refresh()
+	for section in 4:
+		book.show_section(section)
+	check(true, "empty journal opens on every section")
+	JournalManager.add_clue("delivery_slate")
+	JournalManager.add_clue("cold_oven")
+	check(JournalManager.is_unread("delivery_slate") and JournalManager.is_unread("cold_oven"), "new entries are unread")
+	book.show_section(0)
+	check(not JournalManager.is_unread("cold_oven") and JournalManager.is_unread("delivery_slate"), "opening shows (and reads) the newest entry")
+	book.choose("delivery_slate")
+	check(not JournalManager.is_unread("delivery_slate"), "choosing an entry reads it")
+	book.show_section(book.SUSPECTS_SECTION)
+	book.choose("beatrice")
+	book._set_mark("beatrice", 2)
+	check(JournalManager.get_mark("beatrice") == 2, "verdict recorded from the book")
+	book._open_clue("cold_oven")
+
+
+## With the dramatic pause on, the verdict arrives late, the clock holds
+## meanwhile, and Esc can't dodge it.
+func _test_verdict_pause(village: Node) -> void:
+	GameManager.reset(); JournalManager.reset(); UIManager.reset_ui()
+	var panel = UIManager.dialogue_panel
+	var edgar = village.get_node("NPCs/Edgar")
+	panel.verdict_delay = 0.2
+	UIManager.start_dialogue(edgar.display_name, DialogueDatabase.get_tree("edgar"), edgar)
+	panel._start_confrontation()
+	for i in 3: panel._on_evidence_presented("masked_figure")
+	check(panel.is_awaiting_verdict() and GameManager.clock_paused, "verdict is held back, clock held")
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	UIManager._unhandled_input(esc)
+	check(panel.visible, "Esc can't dodge a pending verdict")
+	await get_tree().create_timer(1.6).timeout
+	check(not panel.is_awaiting_verdict() and not GameManager.clock_paused, "verdict delivered, clock resumes")
+	check(JournalManager.get_failed_accusations("edgar") == 1, "delayed failure recorded")
+	UIManager.close_dialogue()
+	panel.verdict_delay = 0.0
 
 
 ## The clock keeps running during menus; stamina is spent by actions and
@@ -165,6 +275,10 @@ func _test_clock_and_stamina(village: Node) -> void:
 	check(absf((GameManager.game_hours - t0) - GameManager.MIN_REST_HOURS) < 0.05, "a short rest still skips at least four hours")
 	check(GameManager.stamina == GameManager.MAX_STAMINA, "rest restores stamina")
 	check(not GameManager.clock_paused, "clock resumes after resting")
+
+	_test_journal()
+	await _test_juice(village)
+	await _test_verdict_pause(village)
 
 	# -- every villager has a body, every building a sign + floating label
 	for npc in get_tree().get_nodes_in_group("npc"):
