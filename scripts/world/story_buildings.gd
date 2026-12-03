@@ -351,7 +351,7 @@ static func shed(d: Node3D) -> Node3D:
 	_crow(root, Vector3(-1.2, 3.2, 0.6), 40)
 	Prims.box(root, Vector3(0.05, 0.05, 0.3), Surf.iron(), Vector3(0.95, 2.2, hz + 0.15))
 	Prims.box(root, Vector3(0.14, 0.2, 0.14), Surf.iron(), Vector3(0.95, 2.0, hz + 0.3))
-	Prims.sph(root, 0.06, Surf.color(Color(1.0, 0.7, 0.3), 0.3, 0.0, 2.5), Vector3(0.95, 2.0, hz + 0.3))
+	Prims.sph(root, 0.06, Surf.color(Color(1.0, 0.7, 0.3), 0.3, 0.0, 2.5), Vector3(0.95, 2.0, hz + 0.3), Vector3(0.65, 1.6, 0.65))
 	# a fresh heap of grave earth, tools in the ground, a coffin lid leaning on the wall
 	Prims.sph(root, 1.1, Surf.p("earth_floor"), Vector3(-3.4, 0.1, 1.2), Vector3(1.4, 0.45, 1.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	Prims.box(root, Vector3(0.7, 1.9, 0.06), Surf.p("plank_dark"), Vector3(-2.6, 0.95, hz - 0.2), Vector3(-10, 0, 8))
@@ -681,7 +681,7 @@ static func tavern(d: Node3D) -> Node3D:
 	# a hanging lantern by the door and an outdoor table
 	Prims.box(root, Vector3(0.05, 0.05, 0.35), Surf.iron(), Vector3(-1.0, 2.5, hz + 0.2))
 	Prims.box(root, Vector3(0.14, 0.22, 0.14), Surf.iron(), Vector3(-1.0, 2.25, hz + 0.38))
-	Prims.sph(root, 0.06, Surf.color(Color(1.0, 0.7, 0.3), 0.3, 0.0, 2.5), Vector3(-1.0, 2.25, hz + 0.38))
+	Prims.sph(root, 0.06, Surf.color(Color(1.0, 0.7, 0.3), 0.3, 0.0, 2.5), Vector3(-1.0, 2.25, hz + 0.38), Vector3(0.65, 1.6, 0.65))
 	Furnish.table(root, Vector3(3.4, 0, hz + 1.5), 20.0, Vector2(1.5, 0.8), 0.8)
 	Furnish.bench(root, Vector3(3.4, 0, hz + 2.15), 20.0, 1.4)
 	Furnish.bench(root, Vector3(3.2, 0, hz + 0.9), 20.0, 1.4)

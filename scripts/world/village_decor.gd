@@ -546,20 +546,39 @@ func _build_lamp(pos: Vector3) -> void:
 	light.add_to_group("night_lights")
 	add_child(light)
 
-	var flame := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.12
-	sphere.height = 0.24
-	flame.mesh = sphere
-	flame.position = light.position
-	var flame_mat := StandardMaterial3D.new()
-	flame_mat.albedo_color = Color(1.0, 0.7, 0.3)
-	flame_mat.emission_enabled = true
-	flame_mat.emission = Color(1.0, 0.6, 0.2)
-	flame_mat.emission_energy_multiplier = 3.0
-	flame.material_override = flame_mat
-	flame.add_to_group("night_lights")
-	add_child(flame)
+	# A stretched, two-tone teardrop (a soft orange tongue over a brighter
+	# core) instead of a plain ball, so it actually reads as a flame.
+	var outer_sphere := SphereMesh.new()
+	outer_sphere.radius = 0.12
+	outer_sphere.height = 0.24
+	var outer_flame := MeshInstance3D.new()
+	outer_flame.mesh = outer_sphere
+	outer_flame.position = light.position
+	outer_flame.scale = Vector3(0.65, 1.7, 0.65)
+	var outer_mat := StandardMaterial3D.new()
+	outer_mat.albedo_color = Color(1.0, 0.55, 0.2)
+	outer_mat.emission_enabled = true
+	outer_mat.emission = Color(1.0, 0.45, 0.12)
+	outer_mat.emission_energy_multiplier = 2.5
+	outer_flame.material_override = outer_mat
+	outer_flame.add_to_group("night_lights")
+	add_child(outer_flame)
+
+	var inner_sphere := SphereMesh.new()
+	inner_sphere.radius = 0.065
+	inner_sphere.height = 0.13
+	var inner_flame := MeshInstance3D.new()
+	inner_flame.mesh = inner_sphere
+	inner_flame.position = light.position + Vector3(0, 0.05, 0)
+	inner_flame.scale = Vector3(0.6, 1.3, 0.6)
+	var inner_mat := StandardMaterial3D.new()
+	inner_mat.albedo_color = Color(1.0, 0.85, 0.45)
+	inner_mat.emission_enabled = true
+	inner_mat.emission = Color(1.0, 0.75, 0.35)
+	inner_mat.emission_energy_multiplier = 3.8
+	inner_flame.material_override = inner_mat
+	inner_flame.add_to_group("night_lights")
+	add_child(inner_flame)
 
 
 func _build_tree(pos: Vector3, scale_mult: float) -> void:

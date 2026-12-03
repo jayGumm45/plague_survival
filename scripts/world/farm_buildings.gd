@@ -468,7 +468,8 @@ static func _thatched(d: Node3D, pos: Vector3, yaw: float, size: Vector3) -> Nod
 	for sx in [-1.0, 1.0]:
 		Prims.box(root, Vector3(0.7, 0.14, 0.2), Surf.p("plank_warm"), Vector3(sx * size.x * 0.28, 0.9, hz + 0.12))
 		for k in range(3):
-			Prims.sph(root, 0.05, Surf.color(Color.from_hsv(0.0 + 0.2 * k + (0.1 if sx > 0 else 0.0), 0.6, 0.85), 1.0), Vector3(sx * size.x * 0.28 - 0.2 + k * 0.2, 1.0, hz + 0.12))
+			var fcolor := Color.from_hsv(0.0 + 0.2 * k + (0.1 if sx > 0 else 0.0), 0.6, 0.85)
+			Prims.flower(root, Vector3(sx * size.x * 0.28 - 0.2 + k * 0.2, 0.9, hz + 0.12), fcolor, 0.045, 0.12)
 	Furnish.rain_barrel(root, Vector3(-size.x * 0.5 + 0.3, 0, hz + 0.3))
 	# inside
 	Furnish.hearth(root, Vector3(size.x * 0.5 - 0.65, 0, 0.0), -90.0, size.y - 0.35, 1.3, Surf.p("rubble"), 0.7)
@@ -547,7 +548,8 @@ static func _stone_cottage(d: Node3D, pos: Vector3, yaw: float, size: Vector3) -
 	for sx in [-1.0, 1.0]:
 		Prims.box(root, Vector3(0.85, 0.16, 0.22), Surf.p("plank_warm"), Vector3(sx * size.x * 0.3, 0.95, hz + 0.14))
 		for k in range(4):
-			Prims.sph(root, 0.06, Surf.color(Color.from_hsv(0.95 if sx < 0 else 0.13, 0.7, 0.9), 1.0), Vector3(sx * size.x * 0.3 - 0.3 + k * 0.2, 1.08, hz + 0.14))
+			var fcolor2 := Color.from_hsv(0.95 if sx < 0 else 0.13, 0.7, 0.9)
+			Prims.flower(root, Vector3(sx * size.x * 0.3 - 0.3 + k * 0.2, 0.95, hz + 0.14), fcolor2, 0.05, 0.14)
 	Furnish.bench(root, Vector3(1.6, 0, hz + 0.5), 0.0, 1.0)
 	Furnish.woodpile(root, Vector3(hx + 0.5, 0, 0.0), 90.0, 1.4, 2)
 	# inside

@@ -122,13 +122,14 @@ static func floor_quad(parent: Node3D, size: Vector2, mat: Material, pos: Vector
 	return mesh(parent, q, mat, pos)
 
 
-## A glowing flame with a small warm light. Returns the OmniLight3D.
+## A flame-shaped glow -- a stretched, two-tone teardrop (a soft orange
+## outer tongue over a brighter, smaller core) rather than a plain ball --
+## with a small warm light. Returns the OmniLight3D.
 static func flame(parent: Node3D, pos: Vector3, energy: float = 0.8, light_range: float = 4.0,
 		radius: float = 0.04) -> OmniLight3D:
-	var f := SphereMesh.new()
-	f.radius = radius
-	f.height = radius * 2.6
-	mesh(parent, f, Surf.color(Color(1.0, 0.72, 0.3), 0.3, 0.0, 3.0), pos)
+	sph(parent, radius, Surf.color(Color(1.0, 0.5, 0.15), 0.3, 0.0, 2.2), pos, Vector3(0.7, 1.7, 0.7))
+	sph(parent, radius * 0.55, Surf.color(Color(1.0, 0.85, 0.45), 0.3, 0.0, 3.5),
+			pos + Vector3(0, radius * 0.45, 0), Vector3(0.65, 1.3, 0.65))
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.68, 0.36)
 	l.light_energy = energy
@@ -136,3 +137,15 @@ static func flame(parent: Node3D, pos: Vector3, energy: float = 0.8, light_range
 	l.position = pos
 	parent.add_child(l)
 	return l
+
+
+## A tiny stylised flower on a short stem -- a flattened petal "head" in
+## the given colour with a small contrasting centre, above a thin green
+## stem -- instead of a bare coloured dot. Used for window boxes and
+## garden beds.
+static func flower(parent: Node3D, pos: Vector3, petal_color: Color, head_r: float = 0.05,
+		stem_h: float = 0.12) -> void:
+	cyl(parent, 0.01, 0.015, stem_h, Surf.color(Color(0.25, 0.4, 0.18), 0.9), pos + Vector3(0, stem_h * 0.5, 0))
+	sph(parent, head_r, Surf.color(petal_color, 0.8), pos + Vector3(0, stem_h, 0), Vector3(1.0, 0.4, 1.0))
+	sph(parent, head_r * 0.4, Surf.color(Color(0.92, 0.78, 0.25), 0.6),
+			pos + Vector3(0, stem_h + head_r * 0.15, 0), Vector3(1.0, 0.7, 1.0))
