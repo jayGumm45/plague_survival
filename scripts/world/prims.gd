@@ -6,6 +6,7 @@ extends RefCounted
 ## walled off from the sun anyway, and it keeps the shadow pass cheap).
 
 const Surf := preload("res://scripts/world/surf.gd")
+const FireFx := preload("res://scripts/world/fire_fx.gd")
 
 
 static func mesh(parent: Node3D, m: Mesh, mat: Material, pos: Vector3 = Vector3.ZERO,
@@ -122,40 +123,161 @@ static func floor_quad(parent: Node3D, size: Vector2, mat: Material, pos: Vector
 	return mesh(parent, q, mat, pos)
 
 
-## The flame shape alone -- two tapered cones, tilted slightly apart, that
-## narrow to a point (a wide warm outer tongue and a slimmer brighter inner
-## core) instead of a round blob -- with no light. Used where the flame
-## sits inside something already lit, like a decorative hanging lantern.
-## Pass `group` to also tag the meshes for day/night toggling.
-static func flame_glow(parent: Node3D, pos: Vector3, radius: float = 0.04, group: String = "") -> void:
+## A flickering flame holder: two tapered cones, tilted slightly apart,
+## that narrow to a point (a wide warm outer tongue and a slimmer
+## brighter inner core) instead of a round blob, swaying and pulsing via
+## a FireFx controller instead of sitting dead still. No light. Used
+## where the flame sits inside something already lit, like a decorative
+## hanging lantern. Pass `group` to also tag the meshes for day/night
+## toggling. Returns the holder Node3D (already added to `parent`).
+static func flame_glow(parent: Node3D, pos: Vector3, radius: float = 0.04, group: String = "") -> Node3D:
+	var holder := FireFx.new()
+	holder.position = pos
+	parent.add_child(holder)
 	var outer_h := radius * 6.0
 	var inner_h := radius * 4.2
-	var outer := cyl(parent, radius * 0.08, radius * 1.1, outer_h,
+	var outer := cyl(holder, radius * 0.08, radius * 1.1, outer_h,
 			Surf.color(Color(1.0, 0.4, 0.1), 0.3, 0.0, 2.0),
-			pos + Vector3(radius * 0.15, outer_h * 0.5, 0), Vector3(0, 0, 5), 6)
-	var inner := cyl(parent, radius * 0.04, radius * 0.55, inner_h,
+			Vector3(radius * 0.15, outer_h * 0.5, 0), Vector3(0, 0, 5), 6)
+	var inner := cyl(holder, radius * 0.04, radius * 0.55, inner_h,
 			Surf.color(Color(1.0, 0.85, 0.42), 0.3, 0.0, 3.6),
-			pos + Vector3(-radius * 0.1, inner_h * 0.5 + radius * 0.4, 0), Vector3(0, 0, -6), 6)
+			Vector3(-radius * 0.1, inner_h * 0.5 + radius * 0.4, 0), Vector3(0, 0, -6), 6)
+	holder.register_flame(outer)
+	holder.register_flame(inner)
 	if group != "":
 		outer.add_to_group(group)
 		inner.add_to_group(group)
+	return holder
 
 
-## A flame-shaped glow (see `flame_glow`) with a small warm light attached.
-## Pass `group` to tag the meshes and the light for day/night toggling.
-## Returns the OmniLight3D.
+## A flickering flame (see `flame_glow`) with a small warm light that
+## flickers along with it. Pass `group` to tag the meshes and the light
+## for day/night toggling. Returns the holder Node3D.
 static func flame(parent: Node3D, pos: Vector3, energy: float = 0.8, light_range: float = 4.0,
-		radius: float = 0.04, group: String = "") -> OmniLight3D:
-	flame_glow(parent, pos, radius, group)
+		radius: float = 0.04, group: String = "") -> Node3D:
+	var holder := flame_glow(parent, pos, radius, group)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.68, 0.36)
 	l.light_energy = energy
 	l.omni_range = light_range
-	l.position = pos + Vector3(0, radius * 1.5, 0)
-	parent.add_child(l)
+	l.position = Vector3(0, radius * 1.5, 0)
+	holder.add_child(l)
+	holder.register_light(l)
 	if group != "":
 		l.add_to_group(group)
-	return l
+	return holder
+
+
+## A small open fire with flickering flames, rising sparks and drifting
+## smoke -- for hearths, fire pits and braziers where the fire is the
+## focal point, not just a light source. Returns the holder Node3D.
+static func campfire(parent: Node3D, pos: Vector3, radius: float = 0.17, energy: float = 0.9,
+		light_range: float = 5.5, group: String = "") -> Node3D:
+	var holder := flame(parent, pos, energy, light_range, radius, group)
+	_sparks(holder, Vector3(0, radius * 0.6, 0), radius)
+	_smoke(holder, Vector3(0, radius * 3.2, 0), radius)
+	return holder
+
+
+## Small bright embers that pop up out of the fire and fade as they rise.
+static func _sparks(parent: Node3D, pos: Vector3, radius: float) -> void:
+	var p := GPUParticles3D.new()
+	p.position = pos
+	p.amount = 16
+	p.lifetime = 1.3
+	p.randomness = 0.6
+	p.local_coords = true
+	p.draw_order = GPUParticles3D.DRAW_ORDER_LIFETIME
+
+	var draw := SphereMesh.new()
+	draw.radius = radius * 0.06
+	draw.height = radius * 0.12
+	draw.radial_segments = 6
+	draw.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.6, 0.2)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.55, 0.15)
+	mat.emission_energy_multiplier = 4.5
+	draw.material = mat
+	p.draw_pass_1 = draw
+
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 28.0
+	pm.initial_velocity_min = radius * 4.0
+	pm.initial_velocity_max = radius * 8.0
+	pm.gravity = Vector3(0, 0.8, 0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 1.4
+	pm.turbulence_noise_scale = 2.5
+	pm.turbulence_noise_speed = Vector3(0.3, 0.6, 0.3)
+	pm.scale_min = 0.5
+	pm.scale_max = 1.4
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	ramp.colors = PackedColorArray([Color(1.0, 0.9, 0.5, 1.0), Color(1.0, 0.5, 0.15, 0.85), Color(0.5, 0.15, 0.05, 0.0)])
+	var ramp_tex := GradientTexture1D.new()
+	ramp_tex.gradient = ramp
+	pm.color_ramp = ramp_tex
+	var scale_curve := Curve.new()
+	scale_curve.add_point(Vector2(0, 1.0))
+	scale_curve.add_point(Vector2(1, 0.15))
+	var scale_tex := CurveTexture.new()
+	scale_tex.curve = scale_curve
+	pm.scale_curve = scale_tex
+	p.process_material = pm
+	parent.add_child(p)
+
+
+## Soft grey smoke that drifts upward, swells and fades out above the fire.
+static func _smoke(parent: Node3D, pos: Vector3, radius: float) -> void:
+	var p := GPUParticles3D.new()
+	p.position = pos
+	p.amount = 7
+	p.lifetime = 3.2
+	p.randomness = 0.6
+	p.local_coords = true
+	p.draw_order = GPUParticles3D.DRAW_ORDER_LIFETIME
+
+	var draw := SphereMesh.new()
+	draw.radius = radius * 0.6
+	draw.height = radius * 1.2
+	draw.radial_segments = 8
+	draw.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.4, 0.39, 0.37, 0.4)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.disable_receive_shadows = true
+	draw.material = mat
+	p.draw_pass_1 = draw
+
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 18.0
+	pm.initial_velocity_min = radius * 0.8
+	pm.initial_velocity_max = radius * 1.8
+	pm.gravity = Vector3(0, 0.2, 0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.7
+	pm.turbulence_noise_scale = 1.3
+	pm.turbulence_noise_speed = Vector3(0.15, 0.25, 0.15)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.2
+	var scale_curve := Curve.new()
+	scale_curve.add_point(Vector2(0, 0.4))
+	scale_curve.add_point(Vector2(1, 2.0))
+	var scale_tex := CurveTexture.new()
+	scale_tex.curve = scale_curve
+	pm.scale_curve = scale_tex
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	ramp.colors = PackedColorArray([Color(0.3, 0.29, 0.27, 0.0), Color(0.42, 0.41, 0.39, 0.45), Color(0.5, 0.5, 0.5, 0.0)])
+	var ramp_tex := GradientTexture1D.new()
+	ramp_tex.gradient = ramp
+	pm.color_ramp = ramp_tex
+	p.process_material = pm
+	parent.add_child(p)
 
 
 ## A tiny stylised flower on a short stem -- four flattened "petal" blades

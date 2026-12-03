@@ -67,8 +67,30 @@ static func bed(parent: Node3D, pos: Vector3, yaw: float = 0.0, blanket: Color =
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			Prims.box(h, Vector3(0.09, 0.3, 0.09), wood, Vector3(sx * (size.x * 0.5 - 0.05), 0.15, sz * (size.y * 0.5 - 0.05)))
-	Prims.box(h, Vector3(size.x - 0.06, 0.12, size.y - 0.06), Surf.p("straw"), Vector3(0, 0.42, 0))
-	if not straw_only:
+	var straw_mat := Surf.p("straw")
+	Prims.box(h, Vector3(size.x - 0.06, 0.12, size.y - 0.06), straw_mat, Vector3(0, 0.42, 0))
+	# loose straw wisps poking out along the mattress edge, and a few
+	# rumpled tufts on top for a bare cot -- instead of one flat slab.
+	var srng := RandomNumberGenerator.new()
+	srng.seed = int(pos.x * 41.0 + pos.z * 23.0) + 7
+	for i in range(14):
+		var side := srng.randi() % 4
+		var along := srng.randf_range(-0.46, 0.46)
+		var wx: float
+		var wz: float
+		match side:
+			0: wx = along * size.x; wz = -size.y * 0.5
+			1: wx = along * size.x; wz = size.y * 0.5
+			2: wx = -size.x * 0.5; wz = along * size.y
+			_: wx = size.x * 0.5; wz = along * size.y
+		Prims.cyl(h, 0.0, 0.012, srng.randf_range(0.12, 0.22), straw_mat,
+				Vector3(wx, 0.46, wz), Vector3(srng.randf_range(55.0, 80.0), srng.randf_range(0, 360), 0), 4)
+	if straw_only:
+		for i in range(5):
+			Prims.box(h, Vector3(srng.randf_range(0.2, 0.35), 0.03, srng.randf_range(0.2, 0.35)), straw_mat,
+					Vector3(srng.randf_range(-size.x * 0.3, size.x * 0.3), 0.485, srng.randf_range(-size.y * 0.3, size.y * 0.3)),
+					Vector3(0, srng.randf_range(0, 360), 0))
+	else:
 		Prims.box(h, Vector3(size.x - 0.1, 0.1, size.y * 0.62), Surf.color(blanket, 0.95), Vector3(0, 0.5, size.y * 0.17))
 		Prims.box(h, Vector3(size.x - 0.2, 0.1, 0.34), Surf.color(Color(0.86, 0.83, 0.74), 0.95), Vector3(0, 0.5, -size.y * 0.36))
 		Prims.box(h, Vector3(size.x, 0.5, 0.08), wood, Vector3(0, 0.55, -size.y * 0.5))
@@ -187,17 +209,12 @@ static func hearth(parent: Node3D, pos: Vector3, yaw: float, ceiling_y: float, w
 	Prims.box(hh, Vector3(w + 1.0, 0.1, 0.8), Surf.p("oak"), Vector3(0, oh + 0.05, 0.03))     # mantel
 	Prims.box(hh, Vector3(w, 0.2, 0.6), Surf.p("flagstone"), Vector3(0, 0.1, 0.0))              # hearthstone
 	Prims.box(hh, Vector3(w, oh, 0.06), Surf.color(Color(0.08, 0.06, 0.05), 1.0), Vector3(0, oh * 0.5, -0.3))
-	# logs, embers, flames
+	# logs, embers, and a flickering flame with rising sparks and smoke
 	for k in 3:
 		Prims.cyl(hh, 0.06, 0.06, 0.6, Surf.p("oak"), Vector3((k - 1) * 0.2, 0.27, 0.02), Vector3(0, 40.0 * (k - 1), 90))
-	Prims.sph(hh, 0.17, Surf.color(Color(1.0, 0.45, 0.15), 0.4, 0.0, 2.2), Vector3(0, 0.38, 0.0), Vector3(1, 1.5, 1))
-	Prims.sph(hh, 0.11, Surf.color(Color(1.0, 0.8, 0.3), 0.4, 0.0, 3.0), Vector3(0.1, 0.5, 0.0), Vector3(1, 1.6, 1))
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.55, 0.25)
-	l.light_energy = light
-	l.omni_range = 5.5
-	l.position = Vector3(0, 0.7, 0.55)
-	hh.add_child(l)
+	Prims.sph(hh, 0.09, Surf.color(Color(0.95, 0.3, 0.1), 0.6, 0.0, 1.2), Vector3(-0.12, 0.18, 0.1), Vector3(1.4, 0.6, 1.1))
+	Prims.sph(hh, 0.07, Surf.color(Color(0.95, 0.35, 0.1), 0.6, 0.0, 1.2), Vector3(0.14, 0.17, 0.08), Vector3(1.3, 0.5, 1.0))
+	Prims.campfire(hh, Vector3(0, 0.28, 0.1), 0.16, light, 5.5)
 	# crane and pot
 	Prims.box(hh, Vector3(0.05, 1.0, 0.05), Surf.iron(), Vector3(w * 0.5 - 0.1, 0.8, -0.2))
 	Prims.box(hh, Vector3(0.8, 0.04, 0.04), Surf.iron(), Vector3(w * 0.5 - 0.5, 1.28, -0.2))
@@ -220,7 +237,7 @@ static func cauldron(parent: Node3D, pos: Vector3, scale_mult: float = 1.0) -> N
 static func candle(parent: Node3D, pos: Vector3, height: float = 0.25, lit: bool = true) -> void:
 	Prims.cyl(parent, 0.02, 0.022, height, Surf.color(Color(0.92, 0.88, 0.75), 0.7), pos + Vector3(0, height * 0.5, 0), Vector3.ZERO, 6)
 	if lit:
-		Prims.sph(parent, 0.016, Surf.color(Color(1.0, 0.75, 0.3), 0.3, 0.0, 3.5), pos + Vector3(0, height + 0.025, 0), Vector3(1, 1.8, 1))
+		Prims.flame_glow(parent, pos + Vector3(0, height + 0.01, 0), 0.022)
 
 
 static func candlestand(parent: Node3D, pos: Vector3, h: float = 1.4, with_light: bool = true) -> void:
@@ -255,7 +272,8 @@ static func loaf(parent: Node3D, pos: Vector3, yaw: float = 0.0, r: float = 0.1)
 	var c := Color(0.72, 0.46, 0.22).lerp(Color(0.86, 0.62, 0.32), randf())
 	var h := _holder(parent, pos, yaw)
 	Prims.sph(h, r, Surf.color(c, 0.9), Vector3(0, r * 0.5, 0), Vector3(1.5, 0.7, 1.0))
-	Prims.box(h, Vector3(r * 0.8, 0.012, 0.012), Surf.color(c.darkened(0.25), 0.9), Vector3(0, r * 1.15, 0), Vector3(0, 0, 0))
+	for a in [0.0, -35.0, 35.0]:
+		Prims.box(h, Vector3(r * 0.85, 0.012, 0.012), Surf.color(c.darkened(0.25), 0.9), Vector3(0, r * 1.12, 0), Vector3(0, a, 0))
 
 
 static func jar(parent: Node3D, pos: Vector3, color: Color, h: float = 0.2) -> void:
@@ -291,6 +309,21 @@ static func bale(parent: Node3D, pos: Vector3, yaw: float = 0.0, size: Vector3 =
 		Prims.box(h, Vector3(0.03, size.y + 0.02, size.z + 0.02), Surf.color(Color(0.4, 0.3, 0.15), 1.0), Vector3(sx * size.x, size.y * 0.5, 0))
 	Prims.solid(h, size, Vector3(0, size.y * 0.5, 0))
 	return h
+
+
+## A cabbage/lettuce head: a loose rosette of overlapping leaf lobes
+## around a paler, tighter heart, instead of one smooth ball.
+static func cabbage(parent: Node3D, pos: Vector3, base_color: Color = Color(0.3, 0.5, 0.25), scale_mult: float = 1.0) -> void:
+	var r := 0.15 * scale_mult
+	var outer := Surf.color(base_color, 0.85)
+	var inner := Surf.color(base_color.lightened(0.35), 0.8)
+	for i in 6:
+		var ang := TAU * float(i) / 6.0 + randf_range(-0.2, 0.2)
+		var lean := randf_range(0.15, 0.3)
+		Prims.sph(parent, r * randf_range(0.55, 0.7), outer,
+				pos + Vector3(cos(ang) * r * 0.55, r * 0.22, sin(ang) * r * 0.55),
+				Vector3(1.0 + lean, 0.55, 1.0 + lean))
+	Prims.sph(parent, r * 0.55, inner, pos + Vector3(0, r * 0.4, 0), Vector3(1.0, 0.75, 1.0))
 
 
 static func haystack(parent: Node3D, pos: Vector3, r: float = 1.3) -> Node3D:

@@ -434,7 +434,7 @@ static func _hovel(d: Node3D, pos: Vector3, yaw: float, size: Vector3, cross: bo
 		var a := TAU * float(k) / 8.0
 		Prims.sph(root, 0.1, Surf.p("rubble_dark"), Vector3(cos(a) * 0.35, 0.1, sin(a) * 0.35 - 0.3), Vector3(1, 0.7, 1))
 	Prims.sph(root, 0.14, Surf.color(Color(1.0, 0.5, 0.15), 0.4, 0.0, 2.4), Vector3(0, 0.2, -0.3), Vector3(1, 1.5, 1))
-	Prims.flame(root, Vector3(0, 0.55, -0.3), 0.7, 5.0, 0.02).name = "PitFire"
+	Prims.campfire(root, Vector3(0, 0.2, -0.3), 0.13, 0.7, 5.0).name = "PitFire"
 	Furnish.bed(root, Vector3(-size.x * 0.5 + 0.8, 0, -hz + 1.2), 0.0, Color(0.4, 0.33, 0.25), Vector2(0.8, 1.7), true)
 	Furnish.bench(root, Vector3(size.x * 0.5 - 0.6, 0, -hz + 1.0), 90.0, 1.2)
 	Prims.cyl(root, 0.16, 0.12, 0.25, Surf.p("plank_weathered"), Vector3(1.0, 0.125, 0.8), Vector3.ZERO, 10)
@@ -459,7 +459,7 @@ static func _thatched(d: Node3D, pos: Vector3, yaw: float, size: Vector3) -> Nod
 	# a cabbage patch behind a low fence, a beehive, flowers under the windows
 	for r in range(2):
 		for k in range(4):
-			Prims.sph(root, 0.15, Surf.color(Color(0.3, 0.5, 0.25), 1.0), Vector3(-1.2 + k * 0.7, 0.14, hz + 1.6 + r * 0.5), Vector3(1, 0.8, 1))
+			Furnish.cabbage(root, Vector3(-1.2 + k * 0.7, 0.02, hz + 1.6 + r * 0.5), Color(0.3, 0.5, 0.25))
 	Prims.box(root, Vector3(3.2, 0.04, 1.4), Surf.p("earth_floor"), Vector3(0, 0.03, hz + 1.9))
 	for sx in [-1.0, 1.0]:
 		Prims.box(root, Vector3(0.06, 0.6, 0.06), Surf.p("oak"), Vector3(sx * 1.7, 0.3, hz + 1.2))

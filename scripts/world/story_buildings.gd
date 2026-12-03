@@ -548,14 +548,7 @@ static func apothecary(d: Node3D) -> Node3D:
 	for k in range(4):
 		Furnish.jar(lean, Vector3(1.2 + (k % 2) * 0.3, 0.87, -0.7 + k * 0.4), Color.from_hsv(0.1 + k * 0.15, 0.5, 0.5))
 	Furnish.cauldron(root, Vector3(-hx - 1.0, 0, 1.4))
-	var fire := Prims.sph(root, 0.14, Surf.color(Color(1.0, 0.5, 0.15), 0.4, 0.0, 2.5), Vector3(-hx - 1.0, 0.18, 1.4), Vector3(1, 1.4, 1))
-	fire.name = "CauldronFire"
-	var fl := OmniLight3D.new()
-	fl.light_color = Color(1.0, 0.5, 0.25)
-	fl.light_energy = 0.6
-	fl.omni_range = 4.0
-	fl.position = Vector3(-hx - 1.0, 0.6, 1.4)
-	root.add_child(fl)
+	Prims.campfire(root, Vector3(-hx - 1.0, 0.1, 1.4), 0.13, 0.6, 4.0).name = "CauldronFire"
 	Furnish.crate(root, Vector3(-1.9, 0, hz + 0.5), Vector3(0.7, 0.5, 0.5))
 	Furnish.barrel(root, Vector3(-2.5, 0, hz + 0.3), 0.8, 0.3)
 	# --- inside
