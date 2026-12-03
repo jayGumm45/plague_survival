@@ -13,7 +13,10 @@ uniform float brightness : hint_range(0.0, 10.0) = 3.0;
 uniform float time_offset = 0.0;
 
 void fragment() {
-	vec2 uv = UV;
+	// QuadMesh UV has v=0 at the top and v=1 at the bottom, the opposite
+	// of what the flame math below wants (base at v=0, tip at v=1), so
+	// flip it here rather than untangling every use below.
+	vec2 uv = vec2(UV.x, 1.0 - UV.y);
 	float t = (TIME + time_offset) * speed;
 
 	float n = texture(noise_tex, uv * vec2(1.2, 1.0) + vec2(0.0, -t)).r;
