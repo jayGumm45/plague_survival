@@ -123,35 +123,90 @@ static func floor_quad(parent: Node3D, size: Vector2, mat: Material, pos: Vector
 	return mesh(parent, q, mat, pos)
 
 
-## A flickering flame holder: two tapered cones, tilted slightly apart,
-## that narrow to a point (a wide warm outer tongue and a slimmer
-## brighter inner core) instead of a round blob, swaying and pulsing via
-## a FireFx controller instead of sitting dead still. No light. Used
-## where the flame sits inside something already lit, like a decorative
-## hanging lantern. Pass `group` to also tag the meshes for day/night
-## toggling. Returns the holder Node3D (already added to `parent`).
+const FireShader := preload("res://shaders/fire.gdshader")
+static var _shared_fire_noise: NoiseTexture2D
+static var _shared_fire_ramp: GradientTexture1D
+
+
+## One noise texture shared by every flame in the village (generated
+## once and cached), so dozens of torches don't each bake their own.
+static func _fire_noise() -> NoiseTexture2D:
+	if _shared_fire_noise == null:
+		var noise := FastNoiseLite.new()
+		noise.seed = 1300
+		noise.frequency = 0.045
+		noise.fractal_octaves = 3
+		var tex := NoiseTexture2D.new()
+		tex.seamless = true
+		tex.width = 64
+		tex.height = 64
+		tex.noise = noise
+		_shared_fire_noise = tex
+	return _shared_fire_noise
+
+
+## The fire's heat gradient -- white-hot core, through yellow and
+## orange, to dark red -- shared by every flame.
+static func _fire_ramp() -> GradientTexture1D:
+	if _shared_fire_ramp == null:
+		var grad := Gradient.new()
+		grad.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
+		grad.colors = PackedColorArray([
+			Color(1.0, 0.95, 0.6), Color(1.0, 0.65, 0.15),
+			Color(0.9, 0.3, 0.08), Color(0.5, 0.08, 0.03),
+		])
+		var tex := GradientTexture1D.new()
+		tex.gradient = grad
+		_shared_fire_ramp = tex
+	return _shared_fire_ramp
+
+
+## Three crossed quads (60 degrees apart, visible from both sides) carrying
+## the stylized fire shader, so the flame reads from any angle without
+## needing to billboard toward the camera every frame.
+static func _flame_quads(holder: Node3D, radius: float) -> void:
+	var w := radius * 2.4
+	var hgt := radius * 7.0
+	for i in 3:
+		var mat := ShaderMaterial.new()
+		mat.shader = FireShader
+		mat.set_shader_parameter("noise_tex", _fire_noise())
+		mat.set_shader_parameter("ramp_tex", _fire_ramp())
+		mat.set_shader_parameter("speed", randf_range(1.1, 1.5))
+		mat.set_shader_parameter("distortion", 0.4)
+		mat.set_shader_parameter("brightness", 3.2)
+		mat.set_shader_parameter("time_offset", randf() * 10.0)
+		var qm := QuadMesh.new()
+		qm.size = Vector2(w, hgt)
+		qm.material = mat
+		var quad := MeshInstance3D.new()
+		quad.mesh = qm
+		quad.position = Vector3(0, hgt * 0.5, 0)
+		quad.rotation_degrees = Vector3(0, float(i) * 60.0, 0)
+		quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(quad)
+
+
+## A flickering flame holder: three crossed quads carrying a stylized
+## fire shader (a scrolling noise mask that cuts the flame's taper into
+## licking tongues, colored by a heat gradient) instead of a static
+## colored blob. No light. Used where the flame sits inside something
+## already lit, like a decorative hanging lantern. Pass `group` to tag
+## the quads for day/night toggling. Returns the holder Node3D (already
+## added to `parent`).
 static func flame_glow(parent: Node3D, pos: Vector3, radius: float = 0.04, group: String = "") -> Node3D:
 	var holder := FireFx.new()
 	holder.position = pos
 	parent.add_child(holder)
-	var outer_h := radius * 6.0
-	var inner_h := radius * 4.2
-	var outer := cyl(holder, radius * 0.08, radius * 1.1, outer_h,
-			Surf.color(Color(1.0, 0.4, 0.1), 0.3, 0.0, 2.0),
-			Vector3(radius * 0.15, outer_h * 0.5, 0), Vector3(0, 0, 5), 6)
-	var inner := cyl(holder, radius * 0.04, radius * 0.55, inner_h,
-			Surf.color(Color(1.0, 0.85, 0.42), 0.3, 0.0, 3.6),
-			Vector3(-radius * 0.1, inner_h * 0.5 + radius * 0.4, 0), Vector3(0, 0, -6), 6)
-	holder.register_flame(outer)
-	holder.register_flame(inner)
+	_flame_quads(holder, radius)
 	if group != "":
-		outer.add_to_group(group)
-		inner.add_to_group(group)
+		for child in holder.get_children():
+			child.add_to_group(group)
 	return holder
 
 
 ## A flickering flame (see `flame_glow`) with a small warm light that
-## flickers along with it. Pass `group` to tag the meshes and the light
+## flickers along with it. Pass `group` to tag the quads and the light
 ## for day/night toggling. Returns the holder Node3D.
 static func flame(parent: Node3D, pos: Vector3, energy: float = 0.8, light_range: float = 4.0,
 		radius: float = 0.04, group: String = "") -> Node3D:
@@ -160,7 +215,7 @@ static func flame(parent: Node3D, pos: Vector3, energy: float = 0.8, light_range
 	l.light_color = Color(1.0, 0.68, 0.36)
 	l.light_energy = energy
 	l.omni_range = light_range
-	l.position = Vector3(0, radius * 1.5, 0)
+	l.position = Vector3(0, radius * 2.2, 0)
 	holder.add_child(l)
 	holder.register_light(l)
 	if group != "":
