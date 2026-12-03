@@ -110,11 +110,16 @@ static func crate(parent: Node3D, pos: Vector3, size: Vector3 = Vector3(0.6, 0.5
 	return h
 
 
+## A sack of grain or produce: a bulging bag of cloth that narrows into a
+## gathered neck tied off with twine, instead of a ball with a smaller
+## ball stuck on top.
 static func sack(parent: Node3D, pos: Vector3, color: Color = Color(0.75, 0.68, 0.5), r: float = 0.3) -> Node3D:
 	var h := _holder(parent, pos, randf_range(0, 360))
-	Prims.sph(h, r, Surf.color(color, 1.0), Vector3(0, r * 0.75, 0), Vector3(1.0, 1.15, 0.85))
-	Prims.sph(h, r * 0.28, Surf.color(color.darkened(0.2), 1.0), Vector3(0, r * 1.7, 0))
-	Prims.solid(h, Vector3(r * 1.7, r * 1.5, r * 1.5), Vector3(0, r * 0.75, 0))
+	var mat := Surf.color(color, 1.0)
+	Prims.sph(h, r, mat, Vector3(0, r * 0.7, 0), Vector3(1.0, 1.1, 0.9))
+	Prims.cyl(h, r * 0.1, r * 0.42, r * 0.55, mat, Vector3(0, r * 1.55, 0), Vector3.ZERO, 8)
+	Prims.torus(h, r * 0.1, r * 0.24, Surf.color(Color(0.42, 0.32, 0.18), 0.9), Vector3(0, r * 1.33, 0))
+	Prims.solid(h, Vector3(r * 1.7, r * 1.9, r * 1.5), Vector3(0, r * 0.8, 0))
 	return h
 
 
@@ -341,7 +346,7 @@ static func cart(parent: Node3D, pos: Vector3, yaw: float = 0.0, loaded: bool = 
 	Prims.box(h, Vector3(0.05, 0.3, 0.9), wood, Vector3(-0.7, 0.78, 0))
 	if loaded:
 		for k in 3:
-			Prims.sph(h, 0.25, Surf.color(Color(0.7, 0.62, 0.42), 1.0), Vector3(-0.35 + k * 0.4, 0.85, randf_range(-0.15, 0.15)), Vector3(1, 0.8, 1))
+			sack(h, Vector3(-0.35 + k * 0.4, 0.64, randf_range(-0.15, 0.15)), Color(0.7, 0.62, 0.42), 0.22)
 	Prims.solid(h, Vector3(1.5, 1.0, 1.1), Vector3(0, 0.5, 0))
 	return h
 

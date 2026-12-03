@@ -122,30 +122,54 @@ static func floor_quad(parent: Node3D, size: Vector2, mat: Material, pos: Vector
 	return mesh(parent, q, mat, pos)
 
 
-## A flame-shaped glow -- a stretched, two-tone teardrop (a soft orange
-## outer tongue over a brighter, smaller core) rather than a plain ball --
-## with a small warm light. Returns the OmniLight3D.
+## The flame shape alone -- two tapered cones, tilted slightly apart, that
+## narrow to a point (a wide warm outer tongue and a slimmer brighter inner
+## core) instead of a round blob -- with no light. Used where the flame
+## sits inside something already lit, like a decorative hanging lantern.
+## Pass `group` to also tag the meshes for day/night toggling.
+static func flame_glow(parent: Node3D, pos: Vector3, radius: float = 0.04, group: String = "") -> void:
+	var outer_h := radius * 6.0
+	var inner_h := radius * 4.2
+	var outer := cyl(parent, radius * 0.08, radius * 1.1, outer_h,
+			Surf.color(Color(1.0, 0.4, 0.1), 0.3, 0.0, 2.0),
+			pos + Vector3(radius * 0.15, outer_h * 0.5, 0), Vector3(0, 0, 5), 6)
+	var inner := cyl(parent, radius * 0.04, radius * 0.55, inner_h,
+			Surf.color(Color(1.0, 0.85, 0.42), 0.3, 0.0, 3.6),
+			pos + Vector3(-radius * 0.1, inner_h * 0.5 + radius * 0.4, 0), Vector3(0, 0, -6), 6)
+	if group != "":
+		outer.add_to_group(group)
+		inner.add_to_group(group)
+
+
+## A flame-shaped glow (see `flame_glow`) with a small warm light attached.
+## Pass `group` to tag the meshes and the light for day/night toggling.
+## Returns the OmniLight3D.
 static func flame(parent: Node3D, pos: Vector3, energy: float = 0.8, light_range: float = 4.0,
-		radius: float = 0.04) -> OmniLight3D:
-	sph(parent, radius, Surf.color(Color(1.0, 0.5, 0.15), 0.3, 0.0, 2.2), pos, Vector3(0.7, 1.7, 0.7))
-	sph(parent, radius * 0.55, Surf.color(Color(1.0, 0.85, 0.45), 0.3, 0.0, 3.5),
-			pos + Vector3(0, radius * 0.45, 0), Vector3(0.65, 1.3, 0.65))
+		radius: float = 0.04, group: String = "") -> OmniLight3D:
+	flame_glow(parent, pos, radius, group)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.68, 0.36)
 	l.light_energy = energy
 	l.omni_range = light_range
-	l.position = pos
+	l.position = pos + Vector3(0, radius * 1.5, 0)
 	parent.add_child(l)
+	if group != "":
+		l.add_to_group(group)
 	return l
 
 
-## A tiny stylised flower on a short stem -- a flattened petal "head" in
-## the given colour with a small contrasting centre, above a thin green
-## stem -- instead of a bare coloured dot. Used for window boxes and
-## garden beds.
+## A tiny stylised flower on a short stem -- four flattened "petal" blades
+## fanned out around a small contrasting centre, instead of a bare coloured
+## dot. Used for window boxes and garden beds.
 static func flower(parent: Node3D, pos: Vector3, petal_color: Color, head_r: float = 0.05,
 		stem_h: float = 0.12) -> void:
 	cyl(parent, 0.01, 0.015, stem_h, Surf.color(Color(0.25, 0.4, 0.18), 0.9), pos + Vector3(0, stem_h * 0.5, 0))
-	sph(parent, head_r, Surf.color(petal_color, 0.8), pos + Vector3(0, stem_h, 0), Vector3(1.0, 0.4, 1.0))
+	var head := pos + Vector3(0, stem_h, 0)
+	var petal_mat := Surf.color(petal_color, 0.75)
+	for k in 4:
+		var ang := deg_to_rad(45.0 + k * 90.0)
+		box(parent, Vector3(head_r * 1.7, head_r * 0.35, head_r * 0.9), petal_mat,
+				head + Vector3(cos(ang) * head_r * 0.55, 0, sin(ang) * head_r * 0.55),
+				Vector3(0, rad_to_deg(ang), 0))
 	sph(parent, head_r * 0.4, Surf.color(Color(0.92, 0.78, 0.25), 0.6),
-			pos + Vector3(0, stem_h + head_r * 0.15, 0), Vector3(1.0, 0.7, 1.0))
+			head + Vector3(0, head_r * 0.15, 0), Vector3(1.0, 0.6, 1.0))

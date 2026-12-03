@@ -536,49 +536,10 @@ func _build_lamp(pos: Vector3) -> void:
 	pole.height = 2.2
 	pole.position = pos + Vector3(0, 1.1, 0)
 	pole.material = _get_mat(Color(0.15, 0.13, 0.12))
+	pole.use_collision = true
 	add_child(pole)
 
-	var light := OmniLight3D.new()
-	light.position = pos + Vector3(0, 2.3, 0)
-	light.light_color = Color(1.0, 0.65, 0.35)
-	light.light_energy = 1.3
-	light.omni_range = 7.0
-	light.add_to_group("night_lights")
-	add_child(light)
-
-	# A stretched, two-tone teardrop (a soft orange tongue over a brighter
-	# core) instead of a plain ball, so it actually reads as a flame.
-	var outer_sphere := SphereMesh.new()
-	outer_sphere.radius = 0.12
-	outer_sphere.height = 0.24
-	var outer_flame := MeshInstance3D.new()
-	outer_flame.mesh = outer_sphere
-	outer_flame.position = light.position
-	outer_flame.scale = Vector3(0.65, 1.7, 0.65)
-	var outer_mat := StandardMaterial3D.new()
-	outer_mat.albedo_color = Color(1.0, 0.55, 0.2)
-	outer_mat.emission_enabled = true
-	outer_mat.emission = Color(1.0, 0.45, 0.12)
-	outer_mat.emission_energy_multiplier = 2.5
-	outer_flame.material_override = outer_mat
-	outer_flame.add_to_group("night_lights")
-	add_child(outer_flame)
-
-	var inner_sphere := SphereMesh.new()
-	inner_sphere.radius = 0.065
-	inner_sphere.height = 0.13
-	var inner_flame := MeshInstance3D.new()
-	inner_flame.mesh = inner_sphere
-	inner_flame.position = light.position + Vector3(0, 0.05, 0)
-	inner_flame.scale = Vector3(0.6, 1.3, 0.6)
-	var inner_mat := StandardMaterial3D.new()
-	inner_mat.albedo_color = Color(1.0, 0.85, 0.45)
-	inner_mat.emission_enabled = true
-	inner_mat.emission = Color(1.0, 0.75, 0.35)
-	inner_mat.emission_energy_multiplier = 3.8
-	inner_flame.material_override = inner_mat
-	inner_flame.add_to_group("night_lights")
-	add_child(inner_flame)
+	Prims.flame(self, pos + Vector3(0, 2.3, 0), 1.3, 7.0, 0.12, "night_lights")
 
 
 func _build_tree(pos: Vector3, scale_mult: float) -> void:
@@ -633,6 +594,7 @@ func _build_fence_run(a: Vector3, b: Vector3) -> void:
 		var post := CSGBox3D.new()
 		post.size = Vector3(0.12, 0.9, 0.12)
 		post.position = p + Vector3(0, 0.45, 0)
+		post.use_collision = true
 		post.material = mat
 		add_child(post)
 
@@ -643,6 +605,7 @@ func _build_fence_run(a: Vector3, b: Vector3) -> void:
 		rail.size = Vector3(0.06, 0.06, dist)
 		rail.position = mid + Vector3(0, rail_y, 0)
 		rail.rotation_degrees = Vector3(0, yaw, 0)
+		rail.use_collision = true
 		rail.material = mat
 		add_child(rail)
 
@@ -714,6 +677,7 @@ func _build_banner(pos: Vector3, yaw_deg: float, color: Color) -> void:
 	pole.radius = 0.07
 	pole.height = 4.0
 	pole.position = pos + Vector3(0, 2.0, 0)
+	pole.use_collision = true
 	pole.material = _get_mat(Color(0.25, 0.18, 0.12))
 	add_child(pole)
 
@@ -756,6 +720,7 @@ func _build_oven(pos: Vector3, yaw_deg: float) -> void:
 	dome.cone = true
 	dome.rotation_degrees = Vector3(180, 0, 0)
 	dome.position = Vector3(0, 0.9, 0)
+	dome.use_collision = true
 	dome.material = Surf.p("brick_red")
 	root.add_child(dome)
 
@@ -814,6 +779,7 @@ func _build_stall(pos: Vector3, yaw_deg: float, awning_color: Color) -> void:
 			var leg := CSGBox3D.new()
 			leg.size = Vector3(0.08, 1.8, 0.08)
 			leg.position = Vector3(x_off, 0.9, z_off)
+			leg.use_collision = true
 			leg.material = _get_mat(Color(0.25, 0.18, 0.12))
 			root.add_child(leg)
 
