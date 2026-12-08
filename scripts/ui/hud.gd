@@ -124,6 +124,12 @@ func update_time(_game_hours: float = 0.0) -> void:
 		remain_label.text = "%d nights remain" % nights_left
 
 
+## The crosshair and interact prompt step aside while a menu is open.
+func set_aim_visible(shown: bool) -> void:
+	$Crosshair.visible = shown
+	interact_label.modulate.a = 1.0 if shown else 0.0
+
+
 func set_interact_prompt(text: String) -> void:
 	interact_label.text = ("[E] " + text) if text != "" else ""
 	interact_label.visible = text != ""
@@ -138,10 +144,6 @@ func show_toast(text: String) -> void:
 		toast_label.text = text
 	toast_label.visible = true
 	toast_timer.start()
-
-
-func show_clue_toast(title: String) -> void:
-	show_toast("New journal entry: %s  (J)" % title)
 
 
 func show_title_card(title: String, subtitle: String, hold: float = 3.0) -> void:

@@ -119,6 +119,11 @@ func build(look: Dictionary) -> void:
 
 ## Height of the top of their head/hat in the rig's own units (before the
 ## NPC's height_scale), used to float the name tag.
+## Middle of the face in the world, wherever the pose has put it.
+func get_face_position() -> Vector3:
+	return _head.global_position + Vector3(0, 0.1, 0)
+
+
 func get_top_height() -> float:
 	return _top_height
 

@@ -69,7 +69,8 @@ func interact(_player: Node) -> void:
 		return
 	if not UIManager.try_spend_stamina(get_stamina_cost()):
 		return
-	UIManager.start_dialogue(display_name, tree, self)
+	if not UIManager.try_close_up(tree_id):
+		UIManager.start_dialogue(display_name, tree, self)
 
 
 func _apply_presence() -> void:

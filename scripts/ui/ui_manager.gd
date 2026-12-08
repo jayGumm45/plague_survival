@@ -19,7 +19,17 @@ const NIGHT_CARDS: Dictionary = {
 @onready var dialogue_panel: Control = $CanvasLayer/DialoguePanel
 @onready var end_screen: Control = $CanvasLayer/EndScreen
 
+const ClueStamp := preload("res://scripts/ui/clue_stamp.gd")
+const FeverFx := preload("res://scripts/ui/fever_fx.gd")
+const IntroScreen := preload("res://scripts/ui/intro_screen.gd")
+const CloseUp := preload("res://scripts/ui/close_up.gd")
+
 var map_panel: Control
+var clue_stamp: Control
+var intro_screen: Control
+var close_up: Control
+## Show the story pages before play. Tests turn this off.
+var show_story_intro: bool = true
 var _journal_open: bool = false
 var _resting: bool = false
 var _rest_tween: Tween
@@ -35,6 +45,23 @@ func _ready() -> void:
 	$CanvasLayer.add_child(map_panel)
 	$CanvasLayer.move_child(map_panel, journal_panel.get_index())
 
+	# The fever sits under all the UI, so text stays sharp; new-clue cards
+	# sit above the menus but below the end screen.
+	var fever := FeverFx.new()
+	$CanvasLayer.add_child(fever)
+	$CanvasLayer.move_child(fever, 0)
+	close_up = CloseUp.new()
+	$CanvasLayer.add_child(close_up)
+	$CanvasLayer.move_child(close_up, journal_panel.get_index())
+	close_up.closed.connect(close_close_up)
+	clue_stamp = ClueStamp.new()
+	$CanvasLayer.add_child(clue_stamp)
+	$CanvasLayer.move_child(clue_stamp, end_screen.get_index())
+
+	intro_screen = IntroScreen.new()
+	$CanvasLayer.add_child(intro_screen)
+	intro_screen.finished.connect(_on_intro_finished)
+
 	GameManager.time_changed.connect(hud.update_time)
 	GameManager.day_changed.connect(_on_day_changed)
 	GameManager.period_changed.connect(_on_period_changed)
@@ -47,7 +74,11 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if end_screen.visible or _resting:
+	if end_screen.visible or intro_screen.visible or _resting:
+		return
+	if close_up.visible:
+		if event.is_action_pressed("ui_cancel"):
+			close_close_up()
 		return
 	if event.is_action_pressed("toggle_map") and not dialogue_panel.visible and not journal_panel.visible:
 		map_panel.visible = not map_panel.visible
@@ -55,6 +86,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_journal") and not dialogue_panel.visible and not map_panel.visible:
 		_toggle_journal()
 	elif event.is_action_pressed("ui_cancel"):
+		if dialogue_panel.is_awaiting_verdict():
+			return
 		if map_panel.visible:
 			map_panel.visible = false
 			_update_lock()
@@ -64,11 +97,33 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_journal()
 
 
+## Opens the story pages, holding the clock until the player has read them.
 func _show_intro() -> void:
-	hud.show_title_card("Day One",
-		"You woke with the plague fever. They say someone in this village cures the sick in secret, " +
-		"hidden behind a beaked mask. Find out who before the third night ends.\n" +
-		"[E] interact     [J] journal     [M] map", 5.0)
+	if not show_story_intro:
+		_show_first_card()
+		return
+	hud.hide_title_card()
+	intro_screen.begin()
+	GameManager.clock_paused = true
+	_update_lock()
+
+
+## Ends the story pages at once, without waiting for the player.
+func skip_intro() -> void:
+	if intro_screen.visible:
+		intro_screen.skip()
+		_on_intro_finished()
+
+
+func _on_intro_finished() -> void:
+	GameManager.clock_paused = false
+	_update_lock()
+	AudioManager.play("bell", 1.0, -8.0)
+	_show_first_card()
+
+
+func _show_first_card() -> void:
+	hud.show_title_card("Day One", "[E] interact     [J] journal     [M] map", 3.0)
 
 
 func _toggle_journal() -> void:
@@ -80,16 +135,41 @@ func _toggle_journal() -> void:
 
 
 func start_dialogue(npc_name: String, tree: Dictionary, npc_ref: Node) -> void:
-	if _resting or end_screen.visible:
+	if _resting or end_screen.visible or intro_screen.visible:
 		return
 	dialogue_panel.visible = true
 	dialogue_panel.open(npc_name, tree, npc_ref)
 	_update_lock()
+	var player := get_tree().get_first_node_in_group("player")
+	if player and npc_ref and npc_ref.has_method("get_face_position"):
+		player.focus_on(npc_ref.get_face_position())
 
 
 func close_dialogue() -> void:
 	dialogue_panel.visible = false
 	dialogue_panel.close()
+	_release_view()
+	_update_lock()
+
+
+func _release_view() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player:
+		player.clear_focus()
+
+
+## Opens the close-up view of an object, if it has one. Returns false so the
+## caller can fall back to the dialogue box.
+func try_close_up(object_id: String) -> bool:
+	if _resting or end_screen.visible or intro_screen.visible or not close_up.has_view(object_id):
+		return false
+	close_up.open(object_id)
+	_update_lock()
+	return true
+
+
+func close_close_up() -> void:
+	close_up.visible = false
 	_update_lock()
 
 
@@ -149,6 +229,9 @@ func _finish_rest(hours: float) -> void:
 func reset_ui() -> void:
 	_journal_open = false
 	_resting = false
+	clue_stamp.clear()
+	AudioManager.reset()
+	dialogue_panel.close()
 	GameManager.clock_paused = false
 	if _rest_tween:
 		_rest_tween.kill()
@@ -158,6 +241,9 @@ func reset_ui() -> void:
 	journal_panel.visible = false
 	map_panel.visible = false
 	end_screen.visible = false
+	intro_screen.skip()
+	close_up.visible = false
+	_release_view()
 	hud.set_interact_prompt("")
 	hud.update_time()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -166,14 +252,15 @@ func reset_ui() -> void:
 
 
 func _update_lock() -> void:
-	var menu_open := dialogue_panel.visible or journal_panel.visible or map_panel.visible or end_screen.visible
+	var menu_open := dialogue_panel.visible or journal_panel.visible or map_panel.visible or end_screen.visible or intro_screen.visible \
+		or close_up.visible
+	hud.set_aim_visible(not menu_open)
 	GameManager.set_input_locked(menu_open or _resting)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if menu_open else Input.MOUSE_MODE_CAPTURED
 
 
 func _on_clue_discovered(clue_id: String) -> void:
-	var data := JournalManager.get_clue_data(clue_id)
-	hud.show_clue_toast(data.get("title", "New Clue"))
+	clue_stamp.push(clue_id)
 
 
 func _on_day_changed(day: int) -> void:
@@ -199,8 +286,14 @@ func _on_game_lost() -> void:
 
 func _show_end(won: bool) -> void:
 	dialogue_panel.visible = false
+	dialogue_panel.close()
 	journal_panel.visible = false
 	map_panel.visible = false
+	intro_screen.skip()
+	close_up.visible = false
+	_release_view()
+	clue_stamp.clear()
+	AudioManager.play("fanfare" if won else "bell", 1.0 if won else 0.6, -4.0)
 	hud.hide_title_card()
 	end_screen.visible = true
 	end_screen.show_result(won)
