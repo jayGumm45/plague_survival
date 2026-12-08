@@ -167,6 +167,7 @@ static func stables(d: Node3D) -> Node3D:
 	Prims.box(saddle, Vector3(0.1, 1.0, 0.1), Surf.p("oak"), Vector3(0.4, 0.5, 0))
 	Prims.box(saddle, Vector3(1.0, 0.08, 0.14), Surf.p("oak"), Vector3(0, 1.0, 0))
 	Prims.box(saddle, Vector3(0.5, 0.12, 0.34), Surf.color(Color(0.42, 0.25, 0.14), 0.8), Vector3(0, 1.12, 0))
+	Prims.solid(saddle, Vector3(0.9, 1.0, 0.3), Vector3(0, 0.5, 0))
 	Prims.cyl(root, 0.15, 0.12, 0.25, Surf.p("plank_weathered"), Vector3(-0.4, 0.125, -2.3), Vector3.ZERO, 10)
 	Prims.box(root, Vector3(0.04, 1.8, 0.04), Surf.p("oak_light"), Vector3(0.3, 0.9, -2.55), Vector3(0, 0, 6))
 	for k in range(3):
@@ -212,7 +213,7 @@ static func barn(d: Node3D) -> Node3D:
 	var scare := Node3D.new()
 	scare.position = Vector3(-6.0, 0, hz + 4.5)
 	root.add_child(scare)
-	Prims.box(scare, Vector3(0.07, 1.9, 0.07), Surf.p("oak"), Vector3(0, 0.95, 0))
+	Prims.box(scare, Vector3(0.07, 1.9, 0.07), Surf.p("oak"), Vector3(0, 0.95, 0), Vector3.ZERO, false, true)
 	Prims.box(scare, Vector3(1.3, 0.06, 0.06), Surf.p("oak"), Vector3(0, 1.45, 0))
 	Prims.cyl(scare, 0.22, 0.2, 0.5, Surf.color(Color(0.4, 0.3, 0.2), 1.0), Vector3(0, 1.3, 0), Vector3.ZERO, 8)
 	Prims.sph(scare, 0.16, Surf.p("straw"), Vector3(0, 1.82, 0))
@@ -233,7 +234,7 @@ static func barn(d: Node3D) -> Node3D:
 	Prims.box(loft, Vector3(8.0, 0.16, 2.3), Surf.p("floor_plank"), Vector3(0, 3.2, 0))
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			Prims.box(loft, Vector3(0.18, 3.2, 0.18), Surf.p("oak"), Vector3(sx * 3.9, 1.6, sz * 1.1))
+			Prims.box(loft, Vector3(0.18, 3.2, 0.18), Surf.p("oak"), Vector3(sx * 3.9, 1.6, sz * 1.1), Vector3.ZERO, false, true)
 	Prims.box(loft, Vector3(8.0, 0.4, 0.5), Surf.p("straw"), Vector3(0, 3.4, 0.9))
 	Prims.box(loft, Vector3(0.08, 3.6, 0.08), Surf.p("oak"), Vector3(1.8, 1.8, 1.15), Vector3(0, 0, 10))
 	Prims.box(loft, Vector3(0.08, 3.6, 0.08), Surf.p("oak"), Vector3(2.4, 1.8, 1.15), Vector3(0, 0, 10))
@@ -247,6 +248,7 @@ static func barn(d: Node3D) -> Node3D:
 	Prims.box(plough, Vector3(0.1, 0.1, 2.0), Surf.p("oak"), Vector3(0, 0.55, 0), Vector3(-12, 0, 0))
 	Prims.box(plough, Vector3(0.1, 0.9, 0.1), Surf.p("oak"), Vector3(0, 0.55, 0.6), Vector3(0, 0, 0))
 	Prims.box(plough, Vector3(0.08, 0.5, 0.45), Surf.iron(), Vector3(0, 0.2, -0.2), Vector3(-20, 0, 0))
+	Prims.solid(plough, Vector3(0.5, 0.9, 2.0), Vector3(0, 0.45, 0.1))
 	for k in range(3):
 		Prims.box(root, Vector3(0.05, 1.6, 0.05), Surf.p("oak_light"), Vector3(5.9, 1.4, -2.0 + k * 0.5), Vector3(0, 0, 0))
 		Prims.torus(root, 0.12, 0.35, Surf.iron(), Vector3(5.88, 2.1, -2.0 + k * 0.5), Vector3(0, 0, 90))
@@ -348,6 +350,7 @@ static func mill(d: Node3D) -> Node3D:
 	for k in range(4):
 		Prims.box(cog, Vector3(0.1, 0.1, 1.7), dark, Vector3.ZERO, Vector3(k * 45.0, 0, 0))
 	Prims.cyl(cog, 0.1, 0.1, 0.5, dark, Vector3.ZERO, Vector3(0, 0, 90), 8)
+	Prims.solid(cog, Vector3(2.0, 2.0, 0.6), Vector3.ZERO)
 	for k in range(6):
 		Furnish.sack(root, Vector3(2.6 + (k % 3) * 0.55, (k / 3) * 0.5, -3.1), Color(0.88, 0.83, 0.7), 0.3)
 	Furnish.barrel(root, Vector3(-2.5, 0, -3.2))

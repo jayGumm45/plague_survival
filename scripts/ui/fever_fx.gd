@@ -7,9 +7,10 @@ shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float fever = 0.0;
 uniform float cough = 0.0;
+uniform float night = 0.0;
 
 void fragment() {
-	float haze = smoothstep(0.45, 1.0, fever) + cough;
+	float haze = (smoothstep(0.45, 1.0, fever) + cough) * (1.0 + 0.2 * night * fever);
 	vec2 d = SCREEN_UV - vec2(0.5);
 	float edge = smoothstep(0.25, 0.75, length(d));
 	vec2 wobble = vec2(sin(SCREEN_UV.y * 14.0 + TIME * 1.7), cos(SCREEN_UV.x * 11.0 + TIME * 1.3));
@@ -46,3 +47,4 @@ func _process(delta: float) -> void:
 	if playing:
 		material.set_shader_parameter("fever", GameManager.get_fever())
 		material.set_shader_parameter("cough", _cough)
+		material.set_shader_parameter("night", 1.0 if GameManager.is_night() else 0.0)

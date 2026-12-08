@@ -559,7 +559,10 @@ func _build_lamp(pos: Vector3) -> void:
 	pole.use_collision = true
 	add_child(pole)
 
-	Prims.flame(self, pos + Vector3(0, 2.3, 0), 1.3, 7.0, 0.12, "night_lights")
+	# Flame quads start at the holder's own origin and grow upward, so
+	# placing the holder flush with the pole's tip (y 1.1 + half-height 1.1
+	# = 2.2) keeps the flame sitting on the post instead of floating above it.
+	Prims.flame(self, pos + Vector3(0, 2.2, 0), 1.3, 7.0, 0.12, "night_lights")
 
 
 func _build_tree(pos: Vector3, scale_mult: float) -> void:
@@ -734,11 +737,15 @@ func _build_oven(pos: Vector3, yaw_deg: float) -> void:
 	root.rotation_degrees = Vector3(0, yaw_deg, 0)
 	add_child(root)
 
+	# CSGCylinder3D's cone tapers from full radius at its local -Y end up to a
+	# point at +Y (confirmed by _build_tree's canopy, which rests its wide
+	# base on the trunk) -- so left at identity rotation this dome is wide at
+	# the bottom (world y 0.25) and narrows to a point up top (y 1.55), the
+	# shape the mouth box below is sized to sit flush inside near its base.
 	var dome := CSGCylinder3D.new()
 	dome.radius = 1.1
 	dome.height = 1.3
 	dome.cone = true
-	dome.rotation_degrees = Vector3(180, 0, 0)
 	dome.position = Vector3(0, 0.9, 0)
 	dome.use_collision = true
 	dome.material = Surf.p("brick_red")
@@ -747,6 +754,7 @@ func _build_oven(pos: Vector3, yaw_deg: float) -> void:
 	var mouth := CSGBox3D.new()
 	mouth.size = Vector3(0.5, 0.5, 0.3)
 	mouth.position = Vector3(0, 0.45, 0.9)
+	mouth.use_collision = true
 	mouth.material = _get_mat(Color(0.08, 0.05, 0.04), 0.5)
 	root.add_child(mouth)
 
@@ -914,11 +922,25 @@ func _build_well_cover() -> void:
 	add_child(w)
 	var stone := Surf.p("rubble")
 	Prims.torus(w, 0.72, 1.05, stone, Vector3(0, 0.82, 0), Vector3.ZERO, true)
+	# Prims.torus has no collider of its own; the stone rim (tube radius
+	# (1.05-0.72)*0.5 = 0.165, so it spans y 0.655-0.985) is knee/waist height
+	# and would otherwise let the player walk straight through it into the
+	# well shaft, so give it a cylinder collider covering the whole rim.
+	var rim_body := StaticBody3D.new()
+	rim_body.position = Vector3(0, 0.82, 0)
+	var rim_shape := CollisionShape3D.new()
+	var rim_cyl := CylinderShape3D.new()
+	rim_cyl.radius = 1.05
+	rim_cyl.height = 0.33
+	rim_shape.shape = rim_cyl
+	rim_body.add_child(rim_shape)
+	w.add_child(rim_body)
 	Prims.cyl(w, 0.78, 0.78, 0.02, Surf.color(Color(0.1, 0.18, 0.2, 0.95), 0.05), Vector3(0, 0.8, 0), Vector3.ZERO, 16)
 	for sx in [-1.0, 1.0]:
 		Prims.box(w, Vector3(0.14, 2.3, 0.14), Surf.p("oak"), Vector3(sx * 0.95, 1.15, 0), Vector3.ZERO, true, true)
 	Prims.box(w, Vector3(2.2, 0.14, 0.14), Surf.p("oak"), Vector3(0, 2.3, 0), Vector3.ZERO, true)
 	Prims.prism(w, Vector3(2.5, 0.8, 1.9), Surf.p("shingle"), Vector3(0, 2.7, 0), Vector3(0, 90, 0), true)
+	Prims.solid(w, Vector3(2.5, 0.8, 1.9), Vector3(0, 2.7, 0), Vector3(0, 90, 0))  # prism() has no collider of its own
 	Prims.cyl(w, 0.07, 0.07, 1.9, Surf.p("oak"), Vector3(0, 1.75, 0), Vector3(0, 0, 90), 8, true)
 	Prims.box(w, Vector3(0.05, 0.05, 0.4), Surf.p("oak"), Vector3(1.0, 1.75, 0.2))
 	Prims.cyl(w, 0.012, 0.012, 0.9, Surf.color(Color(0.5, 0.42, 0.28)), Vector3(0, 1.3, 0), Vector3.ZERO, 4)
@@ -1049,13 +1071,13 @@ func _build_grave(pos: Vector3, yaw: float, k: int) -> void:
 			Prims.box(h, Vector3(0.55, 0.9, 0.12), stone, Vector3(0, 0.45, 0), Vector3.ZERO, true, true)
 		1:   # round-topped
 			Prims.box(h, Vector3(0.55, 0.7, 0.12), stone, Vector3(0, 0.35, 0), Vector3.ZERO, true, true)
-			Prims.cyl(h, 0.275, 0.275, 0.12, stone, Vector3(0, 0.7, 0), Vector3(90, 0, 0), 12, true)
+			Prims.cyl(h, 0.275, 0.275, 0.12, stone, Vector3(0, 0.7, 0), Vector3(90, 0, 0), 12, true, true)
 		2:   # stone cross
 			Prims.box(h, Vector3(0.16, 1.0, 0.12), stone, Vector3(0, 0.5, 0), Vector3.ZERO, true, true)
-			Prims.box(h, Vector3(0.55, 0.15, 0.12), stone, Vector3(0, 0.75, 0), Vector3.ZERO, true)
+			Prims.box(h, Vector3(0.55, 0.15, 0.12), stone, Vector3(0, 0.75, 0), Vector3.ZERO, true, true)
 		_:   # a leaning wooden cross
 			Prims.box(h, Vector3(0.1, 0.95, 0.1), Surf.p("plank_weathered"), Vector3(0, 0.47, 0), Vector3(0, 0, 8), true, true)
-			Prims.box(h, Vector3(0.5, 0.09, 0.09), Surf.p("plank_weathered"), Vector3(0.04, 0.72, 0), Vector3(0, 0, 8), true)
+			Prims.box(h, Vector3(0.5, 0.09, 0.09), Surf.p("plank_weathered"), Vector3(0.04, 0.72, 0), Vector3(0, 0, 8), true, true)
 	Prims.sph(h, 0.5, Surf.p("earth_floor"), Vector3(0, 0.04, 0.85), Vector3(0.8, 0.25, 1.6))
 
 
@@ -1086,7 +1108,9 @@ func _build_farmland() -> void:
 func _build_field(pos: Vector3, dims: Vector2) -> void:
 	var plot := CSGBox3D.new()
 	plot.size = Vector3(dims.x, 0.2, dims.y)
-	plot.position = pos + Vector3(0, -0.4, 0)
+	# -0.4 buried the whole 0.2-tall slab below ground (top at -0.3): the
+	# tilled patch was invisible. -0.04 keeps its top just above y=0.
+	plot.position = pos + Vector3(0, -0.04, 0)
 	plot.material = _get_mat(Color(0.33, 0.26, 0.16))
 	add_child(plot)
 	_build_fence_rect(pos, dims)

@@ -163,6 +163,11 @@ func _update() -> void:
 		_env.ambient_light_energy = lerpf(0.8, 0.85, daylight)
 		_env.fog_light_color = look.horizon.lerp(look.glow, look.glow_amt * 0.25)
 		_env.fog_density = lerpf(0.014, 0.006, daylight)
+		# A low mist that hugs the ground, thickening once the lamps are lit
+		# -- cheap atmosphere (height fog on the existing Environment, no
+		# extra nodes) that reads as plague-night damp rather than haze.
+		_env.fog_height = 1.1
+		_env.fog_height_density = lerpf(1.8, 0.1, daylight)
 
 	var lamps := 1 if sun_elev < -3.0 else 0
 	if lamps != _lamps_on:

@@ -470,10 +470,11 @@ static func bakery(d: Node3D) -> Node3D:
 		var col := Color(0.72, 0.18, 0.16) if k % 2 == 0 else Color(0.9, 0.86, 0.76)
 		Prims.box(root, Vector3(0.22, 0.04, 1.0), Surf.color(col, 0.95), Vector3(awn_x - 0.66 + k * 0.22, 2.35 - 0.0, hz + 0.5), Vector3(-22, 0, 0))
 	for sx in [-1.0, 1.0]:
-		Prims.box(root, Vector3(0.06, 2.2, 0.06), Surf.p("oak"), Vector3(awn_x + sx * 0.78, 1.15, hz + 0.9))
+		Prims.box(root, Vector3(0.06, 2.2, 0.06), Surf.p("oak"), Vector3(awn_x + sx * 0.78, 1.15, hz + 0.9), Vector3.ZERO, false, true)
 	Prims.box(root, Vector3(1.7, 0.08, 0.5), Surf.p("oak_light"), Vector3(awn_x, 1.0, hz + 0.3))
 	Prims.box(root, Vector3(0.08, 0.9, 0.4), Surf.p("oak"), Vector3(awn_x - 0.75, 0.5, hz + 0.3))
 	Prims.box(root, Vector3(0.08, 0.9, 0.4), Surf.p("oak"), Vector3(awn_x + 0.75, 0.5, hz + 0.3))
+	Prims.solid(root, Vector3(1.66, 1.0, 0.44), Vector3(awn_x, 0.5, hz + 0.3))
 	for k in range(5):
 		Furnish.loaf(root, Vector3(awn_x - 0.6 + k * 0.3, 1.06, hz + 0.3 + (k % 2) * 0.05), k * 20.0)
 	# flour sacks, a wood pile for the oven, a bench, a barrel
@@ -537,7 +538,7 @@ static func apothecary(d: Node3D) -> Node3D:
 	Furnish.skull(root, Vector3(0, 2.28, hz + 0.18))
 	# lean-to herb-drying shed on the right-hand side
 	var lean := Node3D.new()
-	lean.position = Vector3(hx + 0.2, 0, 0.5)
+	lean.position = Vector3(hx, 0, 0.5)
 	root.add_child(lean)
 	Prims.box(lean, Vector3(2.6, 0.1, 3.6), Surf.p("shingle"), Vector3(1.3, 2.35, 0), Vector3(0, 0, -12), true)
 	for sz in [-1.0, 1.0]:
@@ -642,6 +643,7 @@ static func library(d: Node3D) -> Node3D:
 	Prims.cyl(root, 0.05, 0.12, 0.8, Surf.p("oak"), Vector3(-3.6, 0.4, -3.2), Vector3.ZERO, 8)
 	Prims.sph(root, 0.3, Surf.color(Color(0.4, 0.55, 0.5), 0.5), Vector3(-3.6, 1.1, -3.2))
 	Prims.torus(root, 0.3, 0.33, Surf.color(Color(0.75, 0.6, 0.25), 0.3, 0.8), Vector3(-3.6, 1.1, -3.2), Vector3(0, 0, 25))
+	Prims.solid(root, Vector3(0.6, 1.5, 0.6), Vector3(-3.6, 0.75, -3.2))
 	return root
 
 
@@ -724,7 +726,7 @@ static func tavern(d: Node3D) -> Node3D:
 	Prims.box(root, Vector3(2.4, 0.14, 2.8), Surf.p("floor_plank"), Vector3(-3.2, 2.7, -1.8))
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			Prims.box(root, Vector3(0.14, 2.7, 0.14), Surf.p("oak"), Vector3(-3.2 + sx * 1.1, 1.35, -1.8 + sz * 1.3))
+			Prims.box(root, Vector3(0.14, 2.7, 0.14), Surf.p("oak"), Vector3(-3.2 + sx * 1.1, 1.35, -1.8 + sz * 1.3), Vector3.ZERO, false, true)
 	Prims.box(root, Vector3(2.4, 0.07, 0.07), Surf.p("oak"), Vector3(-3.2, 3.3, -0.4))
 	for k in range(5):
 		Prims.box(root, Vector3(0.05, 0.6, 0.05), Surf.p("oak"), Vector3(-4.2 + k * 0.5, 3.0, -0.4))
@@ -803,7 +805,7 @@ static func manor(d: Node3D) -> Node3D:
 	for sx in [-1.0, 1.0]:
 		Prims.box(root, Vector3(0.16, 0.2, size.z + 0.3), pale, Vector3(sx * (hx + 0.05), 4.9, 0), Vector3.ZERO, true)
 		for sz in [-1.0, 1.0]:
-			Prims.box(root, Vector3(0.7, 6.5, 0.7), pale, Vector3(sx * hx, 3.25, sz * hz), Vector3.ZERO, true)
+			Prims.box(root, Vector3(0.7, 6.5, 0.7), pale, Vector3(sx * hx, 3.25, sz * hz), Vector3.ZERO, true, true)
 	# a second tall chimney
 	Prims.box(root, Vector3(1.1, 2.6, 1.1), Surf.p("brick_red"), Vector3(6.7, 7.5, 0.0), Vector3.ZERO, true)
 	Prims.box(root, Vector3(1.25, 0.14, 1.25), Surf.p("brick_red"), Vector3(6.7, 8.8, 0.0), Vector3.ZERO, true)

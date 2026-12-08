@@ -15,6 +15,7 @@ func compose(track: String, rate: int) -> PackedFloat32Array:
 	match track:
 		"music_night": return _night()
 		"music_dread": return _dread()
+		"drone_dread": return _plague_drone()
 	return _day()
 
 
@@ -61,6 +62,18 @@ func _dread() -> PackedFloat32Array:
 		_pipe(note[0], note[1], note[2], 0.065)
 	for at in [3, 7, 15, 19, 27, 30]:
 		_lute(at, 52 if at < 16 else 53, 0.2)
+	return _out
+
+
+## A queasy, breath-slow loop for the infection itself: two close,
+## slightly-detuned low tones that beat against each other underneath a
+## far-off, broken pipe line. Meant to sit almost under hearing and only
+## announce itself as the fever rises.
+func _plague_drone() -> PackedFloat32Array:
+	_start(1.0, 24)
+	_drone([33, 34], 0.05)
+	for note in [[2, 57, 6], [11, 58, 5], [18, 55, 5]]:
+		_pipe(note[0], note[1], note[2], 0.03)
 	return _out
 
 

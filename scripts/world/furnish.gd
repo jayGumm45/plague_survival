@@ -44,6 +44,7 @@ static func stool(parent: Node3D, pos: Vector3, h_height: float = 0.45, mat: Mat
 	for k in 3:
 		var a := TAU * float(k) / 3.0
 		Prims.box(h, Vector3(0.05, h_height, 0.05), m, Vector3(cos(a) * 0.11, h_height * 0.5, sin(a) * 0.11), Vector3(sin(a) * 8.0, 0, -cos(a) * 8.0))
+	Prims.solid(h, Vector3(0.36, h_height, 0.36), Vector3(0, h_height * 0.5, 0))
 	return h
 
 
@@ -54,8 +55,12 @@ static func chair(parent: Node3D, pos: Vector3, yaw: float = 0.0, mat: Material 
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			Prims.box(h, Vector3(0.06, 0.48, 0.06), m, Vector3(sx * 0.21, 0.24, sz * 0.21))
-		Prims.box(h, Vector3(0.06, 0.55, 0.06), m, Vector3(sx * 0.21, 0.78, -0.21))
+		# Back upright: was height 0.55 at y=0.78 (spans 0.505-1.055), leaving
+		# a ~2.5cm gap below the short back leg (which tops out at 0.48).
+		# Height 0.62 at the same y now starts at 0.47, overlapping it.
+		Prims.box(h, Vector3(0.06, 0.62, 0.06), m, Vector3(sx * 0.21, 0.78, -0.21))
 	Prims.box(h, Vector3(0.48, 0.2, 0.05), m, Vector3(0, 0.95, -0.21))
+	Prims.solid(h, Vector3(0.5, 1.1, 0.5), Vector3(0, 0.55, 0))
 	return h
 
 
@@ -194,6 +199,7 @@ static func shelf(parent: Node3D, pos: Vector3, yaw: float, w: float, rows: int,
 					Prims.cyl(h, 0.1, 0.07, 0.14, Surf.color(Color(0.5, 0.3, 0.2), 0.8), Vector3(x, y + 0.09, 0), Vector3.ZERO, 8)
 					step = 0.26
 			x += step
+	Prims.solid(h, Vector3(w, tall, depth + 0.05), Vector3(0, tall * 0.5, 0))
 	return h
 
 
@@ -412,7 +418,12 @@ static func horse(parent: Node3D, pos: Vector3, yaw: float, coat: Color, head_do
 	h.add_child(neck)
 	Prims.capsule(neck, 0.17, 0.75, m, Vector3(0, 0.35, 0))
 	var head := Node3D.new()
-	head.position = Vector3(0, 0.78, -0.05)
+	# The head's joint sits where the head capsule's own near end actually
+	# meets the neck capsule's tip, worked out from both local transforms
+	# (neck tip is local (0,0.725,0); the head capsule's near-end tip is
+	# local (0,0.164,0.244) before the head's own tilt) -- not an eyeballed
+	# offset, which previously left the head floating ~0.3 above the neck.
+	head.position = Vector3(0, 0.375, -0.106) if not head_down else Vector3(0, 0.508, -0.258)
 	head.rotation_degrees = Vector3(-35 if not head_down else 5, 0, 0)
 	neck.add_child(head)
 	Prims.capsule(head, 0.12, 0.5, m, Vector3(0, 0.1, -0.12), Vector3(80, 0, 0))
@@ -423,9 +434,16 @@ static func horse(parent: Node3D, pos: Vector3, yaw: float, coat: Color, head_do
 	Prims.box(neck, Vector3(0.05, 0.65, 0.12), dark, Vector3(0, 0.4, 0.14), Vector3(0, 0, 0))   # mane
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			Prims.cyl(h, 0.07, 0.055, 0.85, m, Vector3(sx * 0.25, 0.43, sz * 0.62), Vector3.ZERO, 8)
+			# Leg height 0.95 (was 0.85) and raised to y=0.48 (was 0.43) so the
+			# top actually reaches the torso's belly: at z=+-0.62 the torso
+			# ellipsoids' lowest point is y~=0.89-0.90, but the old leg top
+			# only reached y=0.855, leaving a ~4cm gap at every leg.
+			Prims.cyl(h, 0.07, 0.055, 0.95, m, Vector3(sx * 0.25, 0.48, sz * 0.62), Vector3.ZERO, 8)
 			Prims.cyl(h, 0.07, 0.07, 0.1, dark, Vector3(sx * 0.25, 0.05, sz * 0.62), Vector3.ZERO, 8)
-	Prims.cyl(h, 0.04, 0.0, 0.6, dark, Vector3(0, 0.85, 1.0), Vector3(-20, 0, 0), 6)
+	# Tail base moved from z=1.0 to z=0.9: at z=1.0 it sat just past the rear
+	# hump's z-extent (max z=0.852), floating behind the rump; at 0.9 it's
+	# back inside the hump's silhouette.
+	Prims.cyl(h, 0.04, 0.0, 0.6, dark, Vector3(0, 0.85, 0.9), Vector3(-20, 0, 0), 6)
 	Prims.solid(h, Vector3(0.8, 1.6, 2.0), Vector3(0, 0.8, 0))
 	return h
 
@@ -447,7 +465,7 @@ static func coop(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 ## Laundry/drying line between two posts.
 static func drying_line(parent: Node3D, a: Vector3, b: Vector3, cloth_cols: Array) -> void:
 	for p in [a, b]:
-		Prims.box(parent, Vector3(0.08, 2.0, 0.08), Surf.p("oak"), p + Vector3(0, 1.0, 0))
+		Prims.box(parent, Vector3(0.08, 2.0, 0.08), Surf.p("oak"), p + Vector3(0, 1.0, 0), Vector3.ZERO, false, true)
 	var mid := (a + b) * 0.5 + Vector3(0, 1.85, 0)
 	var len := a.distance_to(b)
 	var dir := (b - a)

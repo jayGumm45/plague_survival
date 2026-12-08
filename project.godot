@@ -21,6 +21,7 @@ GameManager="*res://scripts/autoload/game_manager.gd"
 JournalManager="*res://scripts/autoload/journal_manager.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 UIManager="*res://scenes/ui/UIManager.tscn"
+PlagueAmbience="*res://scripts/autoload/plague_ambience.gd"
 
 [display]
 

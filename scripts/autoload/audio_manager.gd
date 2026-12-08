@@ -196,7 +196,7 @@ func _build_streams() -> void:
 	var builders: Dictionary = {
 		"blip": _synth_blip, "quill": _synth_quill, "stamp": _synth_stamp,
 		"slam": _synth_slam, "heartbeat": _synth_heartbeat, "bell": _synth_bell,
-		"fanfare": _synth_fanfare, "cough": _synth_cough, "wind": _synth_wind,
+		"fanfare": _synth_fanfare, "death_toll": _synth_death_toll, "cough": _synth_cough, "wind": _synth_wind,
 		"murmur": _synth_murmur, "crow": _synth_crow, "owl": _synth_owl,
 		"page": _synth_page,
 	}
@@ -363,6 +363,20 @@ func _synth_fanfare() -> AudioStreamWAV:
 	for n in notes:
 		for h in [[1.0, 0.16], [2.0, 0.07], [3.0, 0.035]]:
 			_tone(b, n[0], n[2], n[1] * h[0], h[1], 1.4, -1.0, 0.02)
+	return _wav(b)
+
+
+## A dissonant death toll for the moment the plague wins: a bell struck
+## slightly out of tune with itself (two close partials beating against each
+## other for a wrong, sickly ring), a long low glide down into the dark as
+## the fever finally breaks the body, and a last ragged breath of noise.
+func _synth_death_toll() -> AudioStreamWAV:
+	var b := _buffer(3.2)
+	for partial in [[174.0, 0.3, 1.5], [180.0, 0.22, 1.7], [349.0, 0.12, 2.2], [360.0, 0.08, 2.6]]:
+		_tone(b, 0.0, 2.6, partial[0], partial[1], partial[2])
+	_tone(b, 0.15, 2.4, 260.0, 0.3, 1.1, 48.0, 0.08)
+	_noise(b, 0.0, 0.5, 0.22, 10.0, 0.8, 0.02)
+	_noise(b, 1.8, 1.0, 0.1, 3.0, 0.9, 0.3)
 	return _wav(b)
 
 
