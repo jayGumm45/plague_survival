@@ -31,6 +31,11 @@ const SUSPECTS: Dictionary = {
 	"edgar": {"name": "Edgar Vance", "role": "the apothecary"},
 	"anselm": {"name": "Brother Anselm", "role": "the librarian"},
 	"hal": {"name": "Hal", "role": "the tavern keeper"},
+	# The following only ever appear in the Suspects page when their NPC is
+	# actually present in the loaded level (see JournalPanel._entries) -- the
+	# original village never shows them.
+	"renata": {"name": "Renata", "role": "the midwife"},
+	"cob": {"name": "Cob", "role": "the smith"},
 }
 
 const MARK_LABELS: Array[String] = ["Undecided", "Suspicious", "Prime suspect", "Cleared"]
@@ -231,6 +236,48 @@ const CLUE_DB: Dictionary = {
 		"title": "The Library Lending Ledger",
 		"text": "De Medicina (Celsus) -- 'E.V.', returned stained. Book of Hours -- a cross. On Anatomy -- a cross, NOT RETURNED. The Herbal -- a leaf. A Treatise on the Pestilence -- a sheaf of wheat. The Salernitan Rule of Health -- a sheaf of wheat, borrowed three times this winter.",
 		"kind": Kind.BOOK, "about": ["edgar", "aldric", "mira", "beatrice"],
+	},
+	# -------------------------------------------- "A Harder Winter" level
+	"renata_herb_satchel": {
+		"title": "Renata's Satchel",
+		"text": "The midwife carries angelica root and wormwood -- 'for a mother's fever and the cramping after,' she says. The same two herbs the old Herbal calls the sovereign remedy against the pestilence.",
+		"kind": Kind.TESTIMONY, "about": ["renata"],
+	},
+	"cob_renata_sighting": {
+		"title": "Cob's Sighting",
+		"text": "The smith, Cob, says he saw Renata the midwife slip into the old Cole house after curfew, satchel in hand. No birth was due there that he ever heard of.",
+		"kind": Kind.TESTIMONY, "about": ["renata"],
+	},
+	"renata_admits_slip": {
+		"title": "A Long Silence",
+		"text": "Confronted with Cob's account, Renata went still, then said only: 'Agnes Cole had no babe coming. Make of it what you like.' She did not deny it.",
+		"kind": Kind.TESTIMONY, "about": ["renata"],
+	},
+	# --------------------------------------- "The Secret Passage" level
+	"secret_passage": {
+		"title": "A Hidden Way",
+		"text": "Behind the library's shelf, a flagstone grinds aside to reveal a narrow passage and a hidden room beyond -- someone built this to stay unseen.",
+		"kind": Kind.EVIDENCE, "about": ["anselm"],
+	},
+	"anselm_hidden_journal": {
+		"title": "A Journal in a Secret Hand",
+		"text": "Behind the false shelf: a journal in a neat Latin hand. Doses of angelica and wormwood, recorded by name and by date -- and every date matches a night the bell was not rung for a burial.",
+		"kind": Kind.EVIDENCE, "about": ["anselm"],
+	},
+	"anselm_true_remedies": {
+		"title": "A Locked Cabinet of Herbs",
+		"text": "Bundles of angelica root and wormwood, freshly cut and carefully labelled -- far more than one blind old monk could ever gather for himself.",
+		"kind": Kind.EVIDENCE, "about": ["anselm"],
+	},
+	"anselm_secret_coat": {
+		"title": "A Coat on a Hidden Peg",
+		"text": "A waxed coat, gloves, and a spare beaked mask, its beak stuffed with rosemary and mint. The coat is cut small, for a stooped, slight frame.",
+		"kind": Kind.EVIDENCE, "about": ["anselm"],
+	},
+	"anselm_candlelight": {
+		"title": "A Steady Hand in the Dark",
+		"text": "Hal mentions, almost in passing, that the library window burns long after curfew some nights -- and that whoever trims that wick does it with a far steadier hand than a blind man's.",
+		"kind": Kind.TESTIMONY, "about": ["anselm"],
 	},
 }
 

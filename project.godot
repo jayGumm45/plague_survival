@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="plague_survival"
-run/main_scene="res://scenes/levels/Village.tscn"
+run/main_scene="res://scenes/ui/LevelSelect.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -22,6 +22,7 @@ JournalManager="*res://scripts/autoload/journal_manager.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 UIManager="*res://scenes/ui/UIManager.tscn"
 PlagueAmbience="*res://scripts/autoload/plague_ambience.gd"
+LevelManager="*res://scripts/autoload/level_manager.gd"
 
 [display]
 

@@ -30,6 +30,10 @@ var intro_screen: Control
 var close_up: Control
 ## Show the story pages before play. Tests turn this off.
 var show_story_intro: bool = true
+## Set by the level-select screen before its own `_ready()` returns, so the
+## deferred `_show_intro()` call below doesn't pop the story pages up over
+## the level picker at boot. Cleared again once a level is actually chosen.
+var _level_select_active: bool = false
 var _journal_open: bool = false
 var _resting: bool = false
 var _rest_tween: Tween
@@ -97,8 +101,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_journal()
 
 
+## Called by the level-select screen, before anything else runs, to hold
+## off the deferred `_show_intro()` below until a level has been chosen.
+func hold_for_level_select() -> void:
+	_level_select_active = true
+
+
+## Switches to `scene_path` (one of the level scenes) and then shows the
+## story intro for the freshly-loaded level.
+func begin_level(scene_path: String) -> void:
+	_level_select_active = false
+	get_tree().change_scene_to_file(scene_path)
+	call_deferred("_show_intro")
+
+
 ## Opens the story pages, holding the clock until the player has read them.
 func _show_intro() -> void:
+	if _level_select_active:
+		return
 	if not show_story_intro:
 		_show_first_card()
 		return

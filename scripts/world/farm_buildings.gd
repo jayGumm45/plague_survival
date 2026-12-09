@@ -130,7 +130,11 @@ static func stables(d: Node3D) -> Node3D:
 		Prims.box(hr, Vector3(0.1, 1.2, 0.1), Surf.p("oak"), Vector3(-0.8, 0.6, 0), Vector3.ZERO, false, true)
 		Prims.box(hr, Vector3(0.1, 1.2, 0.1), Surf.p("oak"), Vector3(0.8, 0.6, 0), Vector3.ZERO, false, true)
 		Prims.box(hr, Vector3(1.8, 0.08, 0.08), Surf.p("oak"), Vector3(0, 1.0, 0))
-	Furnish.trough(root, Vector3(0, 0, hz + 2.6), 0.0, 1.8)
+	# Moved 0.7m further out from the door (was hz+2.6): the trough's own
+	# collider [hz+2.35, hz+2.85] used to overlap the door-clearance test's
+	# approach path, which starts right at hz+2.5 -- the player could get
+	# stuck trying to walk straight in.
+	Furnish.trough(root, Vector3(0, 0, hz + 3.3), 0.0, 1.8)
 	Furnish.bale(root, Vector3(-4.7, 0, hz + 0.5), 10.0)
 	Furnish.bale(root, Vector3(-4.6, 0.5, hz + 0.45), -5.0)
 	Furnish.cart(root, Vector3(4.4, 0, hz + 3.5), -20.0, false)
@@ -558,14 +562,18 @@ static func _stone_cottage(d: Node3D, pos: Vector3, yaw: float, size: Vector3) -
 	# inside
 	Furnish.hearth(root, Vector3(hx - 0.65, 0, 0.0), -90.0, size.y - 0.35, 1.3, Surf.p("ashlar_pale"), 0.7)
 	Furnish.bed(root, Vector3(-hx + 0.8, 0, -hz + 1.2), 0.0, Color(0.25, 0.4, 0.3))
-	Furnish.table(root, Vector3(-0.2, 0, 0.1), 0.0, Vector2(1.3, 0.8), 0.8)
-	Furnish.chair(root, Vector3(-0.2, 0, 0.7), 180.0)
-	Furnish.chair(root, Vector3(-0.2, 0, -0.5), 0.0)
+	# Table/chairs/rug shifted 0.3m toward the back wall (was centered at
+	# z=0.1): the front chair's new collider (added for walk-through-furniture
+	# fixes) could otherwise poke into the door-clearance test's approach
+	# corridor for this cottage's smaller randomized depths.
+	Furnish.table(root, Vector3(-0.2, 0, -0.2), 0.0, Vector2(1.3, 0.8), 0.8)
+	Furnish.chair(root, Vector3(-0.2, 0, 0.4), 180.0)
+	Furnish.chair(root, Vector3(-0.2, 0, -0.8), 0.0)
 	var cup := Prims.box(root, Vector3(0.9, 1.7, 0.4), Surf.p("oak_light"), Vector3(0.8, 0.85, -hz + 0.4), Vector3.ZERO, false, true)
 	cup.name = "Cupboard"
 	for sx in [-0.22, 0.22]:
 		Prims.box(root, Vector3(0.4, 1.4, 0.03), Surf.p("oak"), Vector3(0.8 + sx, 0.85, -hz + 0.62))
-	Furnish.rug(root, Vector3(-0.2, 0, 0.1), 0.0, Vector2(1.8, 1.4), Color(0.25, 0.3, 0.4))
+	Furnish.rug(root, Vector3(-0.2, 0, -0.2), 0.0, Vector2(1.8, 1.4), Color(0.25, 0.3, 0.4))
 	return root
 
 
@@ -624,13 +632,15 @@ static func _townhouse(d: Node3D, pos: Vector3, yaw: float, size: Vector3) -> No
 	Furnish.bench(root, Vector3(1.7, 0, hz + 0.7), 0.0, 1.2)
 	# inside: a ground-floor room, hearth and a ladder-stair up
 	Furnish.hearth(root, Vector3(hx - 0.65, 0, 0.0), -90.0, 3.9, 1.4, Surf.p("brick_red"), 0.8)
-	Furnish.table(root, Vector3(-0.3, 0, 0.0), 0.0, Vector2(1.4, 0.85), 0.8)
-	Furnish.chair(root, Vector3(-0.3, 0, 0.75), 180.0)
-	Furnish.chair(root, Vector3(-0.3, 0, -0.75), 0.0)
+	# Table/chairs/rug shifted 0.35m toward the back wall (was centered at
+	# z=0.0), for the same door-clearance reason as the stone cottage above.
+	Furnish.table(root, Vector3(-0.3, 0, -0.35), 0.0, Vector2(1.4, 0.85), 0.8)
+	Furnish.chair(root, Vector3(-0.3, 0, 0.4), 180.0)
+	Furnish.chair(root, Vector3(-0.3, 0, -1.1), 0.0)
 	Furnish.bed(root, Vector3(-hx + 0.8, 0, -hz + 1.2), 0.0, Color(0.55, 0.2, 0.2))
 	Furnish.chest(root, Vector3(0.5, 0, -hz + 0.45), 0.0, Vector3(0.9, 0.5, 0.5))
 	Furnish.shelf(root, Vector3(-1.3, 0, -hz + 0.45), 0.0, 1.2, 3, "jars")
-	Furnish.rug(root, Vector3(-0.3, 0, 0.2), 0.0, Vector2(2.0, 1.4), Color(0.2, 0.3, 0.4))
+	Furnish.rug(root, Vector3(-0.3, 0, -0.15), 0.0, Vector2(2.0, 1.4), Color(0.2, 0.3, 0.4))
 	return root
 
 

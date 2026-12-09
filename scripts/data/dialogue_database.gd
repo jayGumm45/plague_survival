@@ -71,6 +71,24 @@ const DOCTOR_PROOF: Dictionary = {
 		# The mask was stuffed with baker's seed, and her oven is cold when the bird is out.
 		["beaked_mask", "cold_oven", "caraway_sack"],
 	],
+	# -------------------------------------------------- "A Harder Winter" level
+	"renata": [
+		# Her own trade already carries the sovereign remedy.
+		["renata_herb_satchel"],
+		# An eyewitness (or Agnes's own account) puts her at a sickbed with no birth due.
+		["cob_renata_sighting", "agnes_bird"],
+		# Confronted with the sighting, she doesn't deny it.
+		["renata_admits_slip"],
+	],
+	# ------------------------------------------------- "The Secret Passage" level
+	"anselm": [
+		# The hidden journal, found only behind the secret passage.
+		["anselm_hidden_journal"],
+		# The herb cabinet behind the passage, or Hal's odd remark about the candle.
+		["anselm_true_remedies", "anselm_candlelight"],
+		# The coat and spare mask, cut small for a stooped, slight frame.
+		["anselm_secret_coat"],
+	],
 }
 
 const _BACK := {"text": "(Back)", "next": "start"}
@@ -447,6 +465,16 @@ const _TREES: Dictionary = {
 			"text": "Me? Prowling the crossed houses at night, blind as I am? I'd fall in the first ditch. You are grasping at shadows.",
 			"choices": [_BACK],
 		},
+		"confess": {
+			"speaker": "Brother Anselm",
+			"text": "(He sets down the lamp. Without the stoop and the squint, he looks a different man entirely.) ...My eyes are fine, child. Have been fine since before the sickness came. A friar who can read and heal is watched closely. A blind one is pitied, and left alone.",
+			"choices": [{"text": "Why risk it at all?", "next": "confess2"}],
+		},
+		"confess2": {
+			"speaker": "Brother Anselm",
+			"text": "Because I have buried men I could have saved with a spoonful of angelica, while the apothecary sold poison for coin and the priest sold comfort for nothing at all. Here -- drink this, all of it, and tell no soul these books taught me more than scripture ever did.",
+			"choices": [{"text": "Take the vial", "action": "cure"}],
+		},
 	},
 
 	# ----------------------------------------------------------------------- HAL
@@ -479,8 +507,15 @@ const _TREES: Dictionary = {
 				{"text": "Edgar the apothecary", "next": "about_edgar"},
 				{"text": "Old Tomas", "next": "about_tomas"},
 				{"text": "Brother Anselm", "next": "about_anselm"},
+				{"text": "Something's odd about Anselm's window at night.", "next": "about_anselm_candle", "requires_clue": "anselm_hidden_journal"},
 				{"text": "(Back)", "next": "start"},
 			],
+		},
+		"about_anselm_candle": {
+			"speaker": "Hal",
+			"text": "Now that you mention it -- the library window burns long after curfew some nights. Whoever trims that wick does it with a far steadier hand than a blind man's. Always put it down to my own imagination.",
+			"give_clue": "anselm_candlelight",
+			"choices": [{"text": "(Back)", "next": "people"}],
 		},
 		"about_beatrice": {
 			"speaker": "Hal",
@@ -551,6 +586,115 @@ const _TREES: Dictionary = {
 		"eating": {
 			"speaker": "Agnes Cole",
 			"text": "Whatever's left on the step. Bread, mostly. Some kind soul leaves a loaf every morning. I couldn't keep it down at first. Now I'm always hungry.",
+			"choices": [_BACK],
+		},
+	},
+
+	# ------------------------------------------------------------------ RENATA
+	# "A Harder Winter" level only -- the original village never instances her.
+	"renata": {
+		"start": {
+			"speaker": "Renata",
+			"text": "A midwife's hands are never idle, not even in plague years. Birthing doesn't stop for pestilence, more's the pity. What do you need?",
+			"choices": [
+				{"text": "What herbs do you carry?", "next": "herbs"},
+				{"text": "Where do you go at night?", "next": "nights"},
+				{"text": "Someone says they saw you near a crossed house.", "next": "confronted", "requires_clue": "cob_renata_sighting"},
+				{"text": "Are you the secret healer?", "next": "self"},
+				{"text": "Accuse her of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"night": {
+			"speaker": "Renata",
+			"text": "(She is lacing a leather satchel shut, in a hurry.) A birth won't wait for curfew, and neither will I. Say what you need quickly.",
+			"choices": [
+				{"text": "Someone says they saw you near a crossed house.", "next": "confronted", "requires_clue": "cob_renata_sighting"},
+				{"text": "Accuse her of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"herbs": {
+			"speaker": "Renata",
+			"text": "Angelica root for a mother's fever after a hard birth, wormwood for the cramping after. Nothing to raise eyebrows -- every midwife carries the same.",
+			"give_clue": "renata_herb_satchel",
+			"choices": [_BACK],
+		},
+		"nights": {
+			"speaker": "Renata",
+			"text": "Wherever a child decides to come, it doesn't ask my leave, curfew or no. I go where I'm sent for, and I don't account for it to anyone but the mothers.",
+			"choices": [_BACK],
+		},
+		"self": {
+			"speaker": "Renata",
+			"text": "Me, under a beak and gloves, creeping about? I've delivered half this village into the world. If I wanted them dead, I'd have let nature take its slower course.",
+			"choices": [_BACK],
+		},
+		"confronted": {
+			"speaker": "Renata",
+			"text": "(Her hands go still on the satchel's buckle for a long moment.) ...Agnes Cole had no babe coming. If you saw me there, you saw what you saw. Make of it what you like.",
+			"give_clue": "renata_admits_slip",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Renata",
+			"text": "I bring children INTO this world. I don't decide who leaves it. You'd accuse the one soul trying to balance that ledger?",
+			"choices": [_BACK],
+		},
+		"confess": {
+			"speaker": "Renata",
+			"text": "(She sets the satchel down and finally meets your eyes.) ...Yes. A midwife learns physic whether she's licensed for it or not -- more of it than most physicians, in my experience. I couldn't stand by while a 'learned' man bled the dying dry for coin.",
+			"choices": [{"text": "Why the mask, the secrecy?", "next": "confess2"}],
+		},
+		"confess2": {
+			"speaker": "Renata",
+			"text": "A midwife who heals the crossed houses is a witch to some and a rival to the guild apothecary. Either one can hang me. Here -- angelica, wormwood, and a mother's trick or two besides. Drink it all, and don't make me regret this.",
+			"choices": [{"text": "Take the vial", "action": "cure"}],
+		},
+	},
+
+	# --------------------------------------------------------------------- COB
+	# "A Harder Winter" level only -- the original village never instances him.
+	"cob": {
+		"start": {
+			"speaker": "Cob",
+			"text": "(The forge is cold more often than not, these days -- half my custom is dead or dying.) Need iron, or just talk? I've little patience for either.",
+			"choices": [
+				{"text": "You're out at odd hours.", "next": "hours"},
+				{"text": "Seen anything strange at night?", "next": "sighting"},
+				{"text": "Who do you suspect?", "next": "suspect"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"night": {
+			"speaker": "Cob",
+			"text": "(He bangs a dull cinder with no real purpose.) Can't sleep with this cough. Might as well swing a hammer as lie awake listening for the bell.",
+			"choices": [
+				{"text": "Seen anything strange at night?", "next": "sighting"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"hours": {
+			"speaker": "Cob",
+			"text": "Forge doesn't know day from night, and neither do I any more. Sleep's for men who aren't afraid of their own dreams.",
+			"choices": [_BACK],
+		},
+		"sighting": {
+			"speaker": "Cob",
+			"text": "Aye -- the midwife, Renata, slipping into the old Cole house past curfew, satchel and all. No child due there that I ever heard of. Make of it what you will.",
+			"give_clue": "cob_renata_sighting",
+			"choices": [_BACK],
+		},
+		"suspect": {
+			"speaker": "Cob",
+			"text": "I'd not put it past the apothecary, truth told -- a man who sells poison for a living knows his doses too well. But I keep my head down and my hammer up.",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Cob",
+			"text": "Me, a healer? I can barely patch a horseshoe. Go sleep it off before the fever cooks your wits for good.",
 			"choices": [_BACK],
 		},
 	},
@@ -644,6 +788,34 @@ const _OBJECTS: Dictionary = {
 			"speaker": "Loaf on the Doorstep",
 			"text": "A loaf wrapped in clean cloth sits on the step of the crossed house, still warm. A sprig of rosemary is tucked into the knot -- not something a baker usually bothers with.",
 			"give_clue": "bread_on_doorstep",
+			"choices": [],
+		},
+	},
+
+	# ------------------------------------------------- "The Secret Passage" level
+	# Behind the hidden library passage only -- the original village and "A
+	# Harder Winter" never place these.
+	"anselm_hidden_journal": {
+		"start": {
+			"speaker": "A Secret Journal",
+			"text": "Behind the false shelf: a journal in a neat Latin hand. Doses of angelica and wormwood, recorded by name and by date -- and every date matches a night the bell was not rung for a burial.",
+			"give_clue": "anselm_hidden_journal",
+			"choices": [],
+		},
+	},
+	"anselm_true_remedies": {
+		"start": {
+			"speaker": "A Locked Cabinet",
+			"text": "Bundles of angelica root and wormwood, freshly cut and carefully labelled -- far more than one blind old monk could ever gather for himself.",
+			"give_clue": "anselm_true_remedies",
+			"choices": [],
+		},
+	},
+	"anselm_secret_coat": {
+		"start": {
+			"speaker": "A Coat on a Hidden Peg",
+			"text": "A waxed coat, gloves, and a spare beaked mask, its beak stuffed with rosemary and mint. The coat is cut small, for a stooped, slight frame.",
+			"give_clue": "anselm_secret_coat",
 			"choices": [],
 		},
 	},

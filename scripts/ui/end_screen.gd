@@ -8,6 +8,7 @@ const DeathFx := preload("res://scripts/ui/death_fx.gd")
 @onready var title_label: Label = $Center/Panel/Margin/VBox/TitleLabel
 @onready var subtitle_label: Label = $Center/Panel/Margin/VBox/SubtitleLabel
 @onready var restart_button: Button = $Center/Panel/Margin/VBox/RestartButton
+@onready var change_level_button: Button = $Center/Panel/Margin/VBox/ChangeLevelButton
 
 var _victory: Control
 var _death_fx: Control
@@ -15,6 +16,7 @@ var _death_fx: Control
 
 func _ready() -> void:
 	restart_button.pressed.connect(_on_restart_pressed)
+	change_level_button.pressed.connect(_on_change_level_pressed)
 
 
 func show_result(won: bool) -> void:
@@ -76,3 +78,11 @@ func _on_restart_pressed() -> void:
 	JournalManager.reset()
 	UIManager.reset_ui()
 	get_tree().reload_current_scene()
+
+
+func _on_change_level_pressed() -> void:
+	UIManager.hold_for_level_select()
+	GameManager.reset()
+	JournalManager.reset()
+	UIManager.reset_ui()
+	get_tree().change_scene_to_file("res://scenes/ui/LevelSelect.tscn")

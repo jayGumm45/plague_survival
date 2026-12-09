@@ -144,7 +144,18 @@ func _turn_leaf() -> void:
 
 func _entries() -> Array:
 	if _section == SUSPECTS_SECTION:
-		return JournalManager.SUSPECTS.keys()
+		# Different level variants place different villagers; only list a
+		# suspect when their NPC actually exists in the loaded level. If no
+		# "npc" group is present at all (e.g. an isolated test), fall back to
+		# the full roster so nothing regresses.
+		var present := {}
+		for npc in get_tree().get_nodes_in_group("npc"):
+			present[str(npc.get("npc_id"))] = true
+		var ids: Array = []
+		for id in JournalManager.SUSPECTS.keys():
+			if present.is_empty() or present.has(id):
+				ids.append(id)
+		return ids
 	var ids: Array = JournalManager.get_discovered_of_kind(_section)
 	ids.reverse()  # newest first
 	return ids

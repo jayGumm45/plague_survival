@@ -604,7 +604,11 @@ func _build_dead_tree(pos: Vector3) -> void:
 		add_child(branch)
 
 
-func _build_fence_run(a: Vector3, b: Vector3) -> void:
+## `gate_world`/`gate_width`, when `has_gate` is true, leave a walkable gap
+## centred on the point of the run closest to `gate_world` (posts skipped,
+## rails split in two) -- used so a paddock fence can have an opening
+## instead of blocking whatever it runs past.
+func _build_fence_run(a: Vector3, b: Vector3, has_gate: bool = false, gate_world: Vector3 = Vector3.ZERO, gate_width: float = 1.4) -> void:
 	var dist := a.distance_to(b)
 	if dist < 0.01:
 		return
@@ -612,8 +616,14 @@ func _build_fence_run(a: Vector3, b: Vector3) -> void:
 	var post_spacing := 3.2
 	var steps := maxi(1, int(dist / post_spacing))
 	var mat := Surf.p("plank_weathered")
+	var gate_at: float = clampf((gate_world - a).dot(dir), 0.0, dist) if has_gate else -1.0
+	var gate_lo := gate_at - gate_width * 0.5
+	var gate_hi := gate_at + gate_width * 0.5
 	for i in range(steps + 1):
-		var p := a + dir * (dist * float(i) / float(steps))
+		var t := dist * float(i) / float(steps)
+		if has_gate and t > gate_lo and t < gate_hi:
+			continue
+		var p := a + dir * t
 		var post := CSGBox3D.new()
 		post.size = Vector3(0.12, 0.9, 0.12)
 		post.position = p + Vector3(0, 0.45, 0)
@@ -621,22 +631,43 @@ func _build_fence_run(a: Vector3, b: Vector3) -> void:
 		post.material = mat
 		add_child(post)
 
-	var mid := a.lerp(b, 0.5)
 	var yaw: float = rad_to_deg(atan2(dir.x, dir.z))
-	for rail_y in [0.3, 0.68]:
-		var rail := CSGBox3D.new()
-		rail.size = Vector3(0.06, 0.06, dist)
-		rail.position = mid + Vector3(0, rail_y, 0)
-		rail.rotation_degrees = Vector3(0, yaw, 0)
-		rail.use_collision = true
-		rail.material = mat
-		add_child(rail)
+	if has_gate and gate_lo > 0.05 and gate_hi < dist - 0.05:
+		var seg_starts: Array[float] = [0.0, gate_hi]
+		var seg_ends: Array[float] = [gate_lo, dist]
+		for si in range(2):
+			var seg_len: float = seg_ends[si] - seg_starts[si]
+			var seg_mid: Vector3 = a + dir * (seg_starts[si] + seg_len * 0.5)
+			for rail_y in [0.3, 0.68]:
+				var rail := CSGBox3D.new()
+				rail.size = Vector3(0.06, 0.06, seg_len)
+				rail.position = seg_mid + Vector3(0, rail_y, 0)
+				rail.rotation_degrees = Vector3(0, yaw, 0)
+				rail.use_collision = true
+				rail.material = mat
+				add_child(rail)
+	else:
+		var mid := a.lerp(b, 0.5)
+		for rail_y in [0.3, 0.68]:
+			var rail := CSGBox3D.new()
+			rail.size = Vector3(0.06, 0.06, dist)
+			rail.position = mid + Vector3(0, rail_y, 0)
+			rail.rotation_degrees = Vector3(0, yaw, 0)
+			rail.use_collision = true
+			rail.material = mat
+			add_child(rail)
 
 
-func _build_fence_rect(center: Vector3, dims: Vector2) -> void:
+## `gate_south_world`/`gate_width`: leave a gate-sized gap in the rectangle's
+## south run (the `-hd` edge) nearest that world point. Used for the paddock
+## fence so its near edge doesn't wall off whatever door it runs past.
+func _build_fence_rect(center: Vector3, dims: Vector2, gate_south_world: Vector3 = Vector3.ZERO, gate_width: float = 0.0) -> void:
 	var hw := dims.x * 0.5
 	var hd := dims.y * 0.5
-	_build_fence_run(center + Vector3(-hw, 0, -hd), center + Vector3(hw, 0, -hd))
+	if gate_width > 0.0:
+		_build_fence_run(center + Vector3(-hw, 0, -hd), center + Vector3(hw, 0, -hd), true, gate_south_world, gate_width)
+	else:
+		_build_fence_run(center + Vector3(-hw, 0, -hd), center + Vector3(hw, 0, -hd))
 	_build_fence_run(center + Vector3(-hw, 0, hd), center + Vector3(hw, 0, hd))
 	_build_fence_run(center + Vector3(-hw, 0, -hd), center + Vector3(-hw, 0, hd))
 	_build_fence_run(center + Vector3(hw, 0, -hd), center + Vector3(hw, 0, hd))
@@ -911,7 +942,11 @@ func _build_tavern() -> void:
 
 func _build_stables() -> void:
 	FarmBuildings.stables(self)
-	_build_fence_rect(Vector3(-18, 0, 38), Vector2(14, 8))
+	# The paddock's near (south) edge runs right past the stable's own front
+	# door at x=-18, z~=33 -- leave a gate there so fixing fence collision
+	# (posts/rails previously had none, so this never mattered) didn't wall
+	# the player out of the building they're meant to walk into.
+	_build_fence_rect(Vector3(-18, 0, 38), Vector2(14, 8), Vector3(-18, 0, 34), 2.0)
 
 
 ## A roof over the village well, with a windlass, rope and bucket, and a
