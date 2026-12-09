@@ -87,8 +87,14 @@ static func smithy(d: Node3D) -> Node3D:
 	for k in range(6):    # tools and horseshoes on the walls
 		Prims.box(root, Vector3(0.06, 0.55, 0.05), Surf.p("oak_light"), Vector3(2.9 + 0.0, 1.9, -1.4 + k * 0.28), Vector3(0, 0, 0))
 		Prims.box(root, Vector3(0.18, 0.1, 0.07), iron, Vector3(2.9, 2.2, -1.4 + k * 0.28))
+	# Was centred at z=-0.6..0.6 (y=1.7, same height as the left window),
+	# which put two of the five rings (z=0.3 and z=0.6) inside the window's
+	# opening (z=[0.1,0.9]) -- they hung in front of the glass instead of
+	# on solid wall. Shifted to z=-1.4..-0.2, clear of the window by 0.3m
+	# (including the ring's 0.09 outer radius), on the unbroken wall nearer
+	# the back corner.
 	for k in range(5):
-		Prims.torus(root, 0.04, 0.09, iron, Vector3(-2.95, 1.7, 0.0 + k * 0.3 - 0.6), Vector3(0, 0, 90))
+		Prims.torus(root, 0.04, 0.09, iron, Vector3(-2.95, 1.7, k * 0.3 - 1.4), Vector3(0, 0, 90))
 	Furnish.barrel(root, Vector3(2.9, 0, -2.4), 0.85, 0.32)
 	Furnish.rug(root, Vector3(0.2, 0, 0.6), 0.0, Vector2(2.0, 1.4), Color(0.18, 0.15, 0.12))
 	return root
@@ -149,8 +155,15 @@ static func stables(d: Node3D) -> Node3D:
 			Prims.box(root, Vector3(0.12, 1.6, 0.12), Surf.p("oak"), Vector3(sx * 1.2, 0.8, sz * 0.9), Vector3.ZERO, false, true)
 		Prims.box(root, Vector3(0.08, 0.08, 1.9), Surf.p("oak"), Vector3(sx * 1.2, 1.05, -1.55))
 		Prims.box(root, Vector3(0.08, 0.08, 1.9), Surf.p("oak"), Vector3(sx * 1.2, 0.6, -1.55))
-		Prims.box(root, Vector3(0.08, 0.08, 1.7), Surf.p("oak"), Vector3(sx * 1.2, 1.05, 1.45))
-		Prims.box(root, Vector3(0.08, 0.08, 1.7), Surf.p("oak"), Vector3(sx * 1.2, 0.6, 1.45))
+		# The back-side gate rails (centre -1.55, length 1.9) run from z=-2.5 to
+		# z=-0.6, which fully reaches the corner post at z=-2.43 (post spans
+		# [-2.49,-2.37], entirely inside the rail). These front-side rails were
+		# the mirror image but used center 1.45/length 1.7 (span [0.6, 2.3])
+		# instead of 1.55/1.9 (span [0.6, 2.5]) -- 0.07m short of the corner
+		# post at z=2.43 (post spans [2.37, 2.49]), so the rail floated clear
+		# of the post. Fixed to mirror the back pair exactly.
+		Prims.box(root, Vector3(0.08, 0.08, 1.9), Surf.p("oak"), Vector3(sx * 1.2, 1.05, 1.55))
+		Prims.box(root, Vector3(0.08, 0.08, 1.9), Surf.p("oak"), Vector3(sx * 1.2, 0.6, 1.55))
 		Prims.box(root, Vector3(0.4, 0.3, 1.3), Surf.p("plank_weathered"), Vector3(sx * 1.55, 0.7, -1.45), Vector3.ZERO, false, true)
 		Prims.box(root, Vector3(0.36, 0.05, 1.2), Surf.p("straw"), Vector3(sx * 1.55, 0.86, -1.45))
 	Furnish.horse(root, Vector3(-3.4, 0, -1.45), -90.0, Color(0.35, 0.22, 0.14))

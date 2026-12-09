@@ -34,8 +34,19 @@ const SUSPECTS: Dictionary = {
 	# The following only ever appear in the Suspects page when their NPC is
 	# actually present in the loaded level (see JournalPanel._entries) -- the
 	# original village never shows them.
-	"renata": {"name": "Renata", "role": "the midwife"},
-	"cob": {"name": "Cob", "role": "the smith"},
+	# -------------------------------------------- "The Port of Messina" level
+	"padre_costantino": {"name": "Padre Costantino", "role": "the harbor priest"},
+	"donna_isabella": {"name": "Donna Isabella", "role": "a Sicilian noblewoman"},
+	"capitano_grimaldi": {"name": "Capitano Grimaldi", "role": "the Genoese ship's captain"},
+	"notaio_ruggero": {"name": "Notaio Ruggero", "role": "the harbor notary"},
+	"cecco": {"name": "Mastro Cecco", "role": "the baker"},
+	"fra_benedetto": {"name": "Fra Benedetto", "role": "the ship's surgeon"},
+	"agata": {"name": "Donna Agata", "role": "the herb-woman"},
+	"pino": {"name": "Pino", "role": "the tavern keeper"},
+	"nino": {"name": "Nino", "role": "a dockhand"},
+	"turi": {"name": "Turi", "role": "a dockhand"},
+	"cola": {"name": "Cola", "role": "the plague-pit digger"},
+	"suor_maria": {"name": "Suor Maria", "role": "a nursing sister"},
 }
 
 const MARK_LABELS: Array[String] = ["Undecided", "Suspicious", "Prime suspect", "Cleared"]
@@ -237,21 +248,150 @@ const CLUE_DB: Dictionary = {
 		"text": "De Medicina (Celsus) -- 'E.V.', returned stained. Book of Hours -- a cross. On Anatomy -- a cross, NOT RETURNED. The Herbal -- a leaf. A Treatise on the Pestilence -- a sheaf of wheat. The Salernitan Rule of Health -- a sheaf of wheat, borrowed three times this winter.",
 		"kind": Kind.BOOK, "about": ["edgar", "aldric", "mira", "beatrice"],
 	},
-	# -------------------------------------------- "A Harder Winter" level
-	"renata_herb_satchel": {
-		"title": "Renata's Satchel",
-		"text": "The midwife carries angelica root and wormwood -- 'for a mother's fever and the cramping after,' she says. The same two herbs the old Herbal calls the sovereign remedy against the pestilence.",
-		"kind": Kind.TESTIMONY, "about": ["renata"],
+	# -------------------------------------------- "The Port of Messina" level
+	# The Genoese galleys made landfall weeks ago; the harbor is still half
+	# chaos, half quarantine. Twelve suspects, more evidence to cross-
+	# reference than the original village ever needed, and the true healer
+	# is the one person the harbor's own paperwork never bothered to name.
+	"turi_sea_chest": {
+		"title": "A Torn Page in a Dockhand's Chest",
+		"text": "In the dockhands' shed, under a coil of tarred rope: a torn page from a surgeon's 'Chirurgia', margins crowded with careful Latin notes in a hand far steadier than a dockhand's trade should allow. A corked vial of citron-peel tincture is wedged beside it.",
+		"kind": Kind.EVIDENCE, "about": ["turi"],
 	},
-	"cob_renata_sighting": {
-		"title": "Cob's Sighting",
-		"text": "The smith, Cob, says he saw Renata the midwife slip into the old Cole house after curfew, satchel in hand. No birth was due there that he ever heard of.",
-		"kind": Kind.TESTIMONY, "about": ["renata"],
+	"beaked_mask_quay": {
+		"title": "A Mask Among the Rope",
+		"text": "Half-buried in a coil of tarred rope behind the dockhands' shed: a beaked mask, its leather dark with sea-damp. The beak is packed with rue, mastic and dried citron peel -- and the whole thing reeks faintly of pitch and tar.",
+		"kind": Kind.EVIDENCE, "about": [],
 	},
-	"renata_admits_slip": {
-		"title": "A Long Silence",
-		"text": "Confronted with Cob's account, Renata went still, then said only: 'Agnes Cole had no babe coming. Make of it what you like.' She did not deny it.",
-		"kind": Kind.TESTIMONY, "about": ["renata"],
+	"genoa_signet": {
+		"title": "A Signet by the Cistern",
+		"text": "A heavy brass signet, dropped near the market cistern: a galley under sail, the mark of a Genoese shipping house.",
+		"kind": Kind.EVIDENCE, "about": ["capitano_grimaldi"],
+	},
+	"customs_manifest": {
+		"title": "The Dogana's Cargo Manifest",
+		"text": "A customs manifest for the galley 'San Giorgio': wool, alum, spiced wine -- and, underlined twice in a different ink, 'RATS DESTROYED BEFORE DOCKING, PER CAPTAIN'S OATH.' A notary's doubtful hand has added a question mark.",
+		"kind": Kind.EVIDENCE, "about": ["capitano_grimaldi", "notaio_ruggero"],
+	},
+	"isabella_bribery_letter": {
+		"title": "A Letter to the Notary",
+		"text": "A letter in a fine hand, addressed to 'my dear Ruggero': '...the usual gift should see the Lanza name kept well off your quarantine rolls, as before. Burn this after reading, as always.' He didn't.",
+		"kind": Kind.EVIDENCE, "about": ["donna_isabella", "notaio_ruggero"],
+	},
+	"benedetto_satchel_missing": {
+		"title": "The Surgeon's Empty Satchel",
+		"text": "Fra Benedetto's herb satchel, left hanging by his infirmary tent -- empty but for a few stray leaves of rue and citron peel. He swears it was full three nights ago.",
+		"kind": Kind.EVIDENCE, "about": ["fra_benedetto"],
+	},
+	"cola_pit_tally": {
+		"title": "The Fossore's Tally",
+		"text": "Cola's chalked tally of the plague pit: the Grimaldi crew (most of them), the Lanza stable-hands, old Tessaro the fisherman. But three quarantined households came through alive: the Conti row-house, the Fera family, and Santuzza the refugee.",
+		"kind": Kind.EVIDENCE, "about": [],
+	},
+	"santuzza_loaf": {
+		"title": "A Loaf at the Quarantine Rope",
+		"text": "Left just inside the rope marking Santuzza's quarantined doorway: a cloth-wrapped loaf, still warm, with a sprig of dried citron peel tucked into the knot.",
+		"kind": Kind.EVIDENCE, "about": [],
+	},
+	"costantino_burned_scroll": {
+		"title": "A Scroll in the Brazier",
+		"text": "Among the ashes of the church brazier, a charred scroll fragment. You can just make out '...ANATOMIA...' and the seal of a Bolognese medical faculty.",
+		"kind": Kind.EVIDENCE, "about": ["padre_costantino"],
+	},
+	"pino_gossip": {
+		"title": "Pino's Gossip",
+		"text": "Pino says Donna Isabella 'pays her coin to the right ears' to keep the Lanza name off the quarantine rolls, and that Fra Benedetto's candle burns in his infirmary tent long after every other light in the harbor is out.",
+		"kind": Kind.TESTIMONY, "about": ["donna_isabella", "fra_benedetto"],
+	},
+	"pino_nino_alibi": {
+		"title": "Pino on Nino",
+		"text": "Pino says Nino drinks at his table every night without fail, loud and visible until Pino bars the door at curfew. Whatever else Nino is, he isn't sneaking anywhere after dark.",
+		"kind": Kind.TESTIMONY, "about": ["nino"],
+	},
+	"nino_turi_sighting": {
+		"title": "Nino's Sighting",
+		"text": "Nino says his shed-mate Turi slips out most nights after the shed goes dark, always back by the dawn bell, smelling of tar and -- oddly -- citron peel. 'Sleeps in his boots half the time. Never asks why.'",
+		"kind": Kind.TESTIMONY, "about": ["turi"],
+	},
+	"nino_suspects": {
+		"title": "Nino's Suspicions",
+		"text": "Nino would put his coin on the ship's surgeon -- 'he's got the learning for it' -- or the captain, 'hiding sick men below deck same as he hid the rats.'",
+		"kind": Kind.TESTIMONY, "about": ["fra_benedetto", "capitano_grimaldi"],
+	},
+	"cecco_charity": {
+		"title": "Cecco's Charity",
+		"text": "Mastro Cecco bakes a few extra loaves each evening 'for whoever needs them' and leaves them at the bakery door after closing. He swears he's never once seen who actually carries them to the quarantined rows.",
+		"kind": Kind.TESTIMONY, "about": ["cecco"],
+	},
+	"agata_suspicions": {
+		"title": "Donna Agata's Suspicions",
+		"text": "Agata suspects the ship's surgeon ('too many of his patients die quietly') or the captain ('a man who'd drown his own sick rather than be turned from port').",
+		"kind": Kind.TESTIMONY, "about": ["fra_benedetto", "capitano_grimaldi"],
+	},
+	"benedetto_defends": {
+		"title": "Fra Benedetto's Account",
+		"text": "Benedetto swears his satchel was taken while he slept off a fever of his own. 'Some dockhand, probably -- they're in and out of that tent all day carrying the dead.' He doesn't say which one.",
+		"kind": Kind.TESTIMONY, "about": ["fra_benedetto"],
+	},
+	"ruggero_suspects": {
+		"title": "Notaio Ruggero's Suspicions",
+		"text": "Ruggero deflects quickly toward 'that Genoese captain, hiding God knows what below his own deck' and 'the Lanza woman, who thinks her name buys her out of anything.' He does not mention his own ledger.",
+		"kind": Kind.TESTIMONY, "about": ["capitano_grimaldi", "donna_isabella"],
+	},
+	"grimaldi_defends": {
+		"title": "Capitano Grimaldi's Account",
+		"text": "Grimaldi admits, grudgingly, that he ordered the sick crew kept below deck and the dead rats quietly over the side before docking -- 'or they'd have turned my whole galley back out to sea to rot.' Fear of the harbor master, he insists, not of being caught as any physician.",
+		"kind": Kind.TESTIMONY, "about": ["capitano_grimaldi"],
+	},
+	"isabella_suspects": {
+		"title": "Donna Isabella's Suspicions",
+		"text": "Isabella waves a scented cloth and names 'that herb-woman, Agata -- who else grubs about with such things,' and 'the pit-digger, Cola -- who else would want the bodies to keep coming.'",
+		"kind": Kind.TESTIMONY, "about": ["agata", "cola"],
+	},
+	"cola_suspects": {
+		"title": "Cola's Suspicions",
+		"text": "Cola points out that Padre Costantino is in every quarantined house before anyone else, giving rites, and that Fra Benedetto 'doses his patients with things no ship's surgeon ought to know so well.'",
+		"kind": Kind.TESTIMONY, "about": ["padre_costantino", "fra_benedetto"],
+	},
+	"costantino_rites": {
+		"title": "Padre Costantino's Rounds",
+		"text": "Costantino gives last rites in every quarantined house along the harbor row. Most of the dying speak of a quiet, masked visitor in the night. Most he buries. A few live: the Conti row-house, the Fera family, Santuzza.",
+		"kind": Kind.TESTIMONY, "about": ["padre_costantino"],
+	},
+	"costantino_suspects": {
+		"title": "Padre Costantino's Suspicions",
+		"text": "Costantino distrusts Agata's 'pagan cures' and mutters that Cola 'has grown too comfortable among the dead' for a Christian gravedigger.",
+		"kind": Kind.TESTIMONY, "about": ["agata", "cola"],
+	},
+	"costantino_burned": {
+		"title": "Costantino Burned the Scroll",
+		"text": "Costantino admits he took a surgeon's anatomical scroll from a dead ship's clerk and burned it: 'A man who cuts open the dead to learn from them courts worse than plague. Let it be ash.'",
+		"kind": Kind.TESTIMONY, "about": ["padre_costantino"],
+	},
+	"suor_maria_herbs": {
+		"title": "Suor Maria's Satchel",
+		"text": "The nursing sister carries rue and citron peel 'for the lazaretto's fevers, same as every sister here' -- the very herbs the old Herbal names as a true remedy against the pestilence.",
+		"kind": Kind.TESTIMONY, "about": ["suor_maria"],
+	},
+	"suor_maria_alibi": {
+		"title": "Suor Maria's Watch",
+		"text": "Fra Benedetto confirms, almost annoyed to be asked, that Suor Maria is never alone at the lazaretto after dark -- the sisters watch each other's shifts by his own order, 'turn and turn about, every night without fail.'",
+		"kind": Kind.TESTIMONY, "about": ["suor_maria"],
+	},
+	"santuzza_testimony": {
+		"title": "Santuzza and the Visitor",
+		"text": "Santuzza, recovering behind her quarantine rope, describes a small, quiet figure in a beaked mask who comes at night, makes her drink something bitter, and smells unmistakably of tar and citron peel -- 'like the men who unload the galleys.'",
+		"kind": Kind.TESTIMONY, "about": [],
+	},
+	"customs_ledger": {
+		"title": "The Dogana's Ledger of Fees",
+		"text": "Every soul who does business through the harbor is entered here -- Capitano Grimaldi's docking fees, Donna Isabella's 'gift' beside Ruggero's own initials, Fra Benedetto's surgeon's stipend, even Mastro Cecco's guild tithe. Pages and pages of names. One dockhand's name never once appears: Turi's. Men like him aren't thought worth entering.",
+		"kind": Kind.BOOK, "about": ["capitano_grimaldi", "donna_isabella", "notaio_ruggero", "fra_benedetto", "cecco"],
+	},
+	"portolan_manifest": {
+		"title": "A Genoese Portolan and Cargo Register",
+		"text": "A sea-chart of the eastern ports beside a register of what each galley carries and whom it answers to. A scrawled note in the margin, not in the clerk's hand: 'God have mercy on whoever is left to tend the sick when the ink runs out.'",
+		"kind": Kind.BOOK, "about": [],
 	},
 	# --------------------------------------- "The Secret Passage" level
 	"secret_passage": {

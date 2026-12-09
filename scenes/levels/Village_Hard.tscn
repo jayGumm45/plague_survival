@@ -1,55 +1,50 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/npc/NPC.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/ClueItem.tscn" id="3"]
-[ext_resource type="Script" path="res://scripts/world/village_decor.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/world/messina_decor.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/interactables/inspectable.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/world/day_night.gd" id="6"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
-background_color = Color(0.06, 0.07, 0.1, 1)
+background_color = Color(0.5, 0.68, 0.78, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.26, 0.25, 0.3, 1)
-ambient_light_energy = 0.55
+ambient_light_color = Color(0.68, 0.6, 0.48, 1)
+ambient_light_energy = 0.75
 fog_enabled = true
-fog_light_color = Color(0.45, 0.46, 0.5, 1)
-fog_density = 0.008
+fog_light_color = Color(0.82, 0.76, 0.6, 1)
+fog_density = 0.004
 
-[sub_resource type="StandardMaterial3D" id="Mat_Ground"]
-albedo_color = Color(0.22, 0.24, 0.17, 1)
-roughness = 1.0
-
-[sub_resource type="StandardMaterial3D" id="Mat_Well"]
-albedo_color = Color(0.4, 0.4, 0.42, 1)
+[sub_resource type="StandardMaterial3D" id="Mat_Cistern"]
+albedo_color = Color(0.62, 0.58, 0.5, 1)
 roughness = 0.8
 
-[node name="Village" type="Node3D"]
+[node name="Messina" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_1")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 position = Vector3(0, 10, 0)
-rotation_degrees = Vector3(-55, 35, 0)
-light_color = Color(0.85, 0.75, 0.65, 1)
-light_energy = 0.75
+rotation_degrees = Vector3(-62, 40, 0)
+light_color = Color(0.98, 0.9, 0.72, 1)
+light_energy = 1.0
 shadow_enabled = true
 
 [node name="Ground" type="CSGBox3D" parent="."]
-position = Vector3(0, -0.5, 0)
+position = Vector3(0, -0.5, 10)
 use_collision = true
-size = Vector3(190, 1, 190)
-material = SubResource("Mat_Ground")
+size = Vector3(170, 1, 190)
 
-[node name="Well" type="CSGCylinder3D" parent="."]
+[node name="Cistern" type="CSGCylinder3D" parent="."]
 position = Vector3(0, 0.4, 0)
 use_collision = true
-radius = 1.0
+radius = 1.1
 height = 0.8
 sides = 16
-material = SubResource("Mat_Well")
+material = SubResource("Mat_Cistern")
 
 [node name="Decor" type="Node3D" parent="."]
 script = ExtResource("4")
@@ -60,74 +55,105 @@ sun_path = NodePath("../Sun")
 environment_path = NodePath("../WorldEnvironment")
 
 [node name="Player" parent="." instance=ExtResource("1")]
-position = Vector3(0, 0, 9)
+position = Vector3(2, 0, -4)
+rotation_degrees = Vector3(0, 180, 0)
 
 [node name="NPCs" type="Node3D" parent="."]
 
-[node name="Aldric" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(2, 0, -25.3)
-npc_id = "aldric"
-display_name = "Father Aldric"
-body_color = Color(0.12, 0.12, 0.14, 1)
-
-[node name="Mira" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(-21.4, 0, 9.6)
-npc_id = "mira"
-display_name = "Mira the Herbalist"
-body_color = Color(0.33, 0.48, 0.3, 1)
-height_scale = 0.9
+[node name="PadreCostantino" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(12, 0, -19)
+npc_id = "padre_costantino"
+display_name = "Padre Costantino"
+body_color = Color(0.1, 0.1, 0.12, 1)
 use_night_position = true
-night_position = Vector3(-28, 0, -8.2)
+night_position = Vector3(12, 0, -29)
 
-[node name="Tomas" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(17.6, 0, -36.8)
-npc_id = "tomas"
-display_name = "Old Tomas"
-body_color = Color(0.4, 0.36, 0.3, 1)
-height_scale = 1.05
-use_night_position = true
-night_position = Vector3(-2, 0, -43)
-carries_lantern = true
+[node name="DonnaIsabella" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(-32, 0, -26)
+npc_id = "donna_isabella"
+display_name = "Donna Isabella"
+body_color = Color(0.5, 0.1, 0.15, 1)
 
-[node name="Beatrice" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(-12.3, 0, -6.3)
-npc_id = "beatrice"
-display_name = "Beatrice the Baker"
-body_color = Color(0.86, 0.79, 0.62, 1)
-height_scale = 0.85
-presence = 1
-
-[node name="Edgar" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(-44.9, 0, -32.4)
-npc_id = "edgar"
-display_name = "Edgar the Apothecary"
-body_color = Color(0.22, 0.33, 0.29, 1)
+[node name="CapitanoGrimaldi" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(10, 0, 50)
+npc_id = "capitano_grimaldi"
+display_name = "Capitano Grimaldi"
+body_color = Color(0.15, 0.15, 0.18, 1)
 height_scale = 1.08
+
+[node name="NotaioRuggero" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(20, 0, 31)
+npc_id = "notaio_ruggero"
+display_name = "Notaio Ruggero"
+body_color = Color(0.3, 0.26, 0.2, 1)
+
+[node name="Cecco" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(-7, 0, 6)
+npc_id = "cecco"
+display_name = "Mastro Cecco"
+body_color = Color(0.85, 0.78, 0.6, 1)
+height_scale = 1.05
+
+[node name="FraBenedetto" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(-16, 0, 30.5)
+npc_id = "fra_benedetto"
+display_name = "Fra Benedetto"
+body_color = Color(0.4, 0.37, 0.3, 1)
+
+[node name="Agata" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(-22.5, 0, -2)
+npc_id = "agata"
+display_name = "Donna Agata"
+body_color = Color(0.35, 0.45, 0.3, 1)
+height_scale = 0.9
+
+[node name="Pino" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(14, 0, 21)
+npc_id = "pino"
+display_name = "Pino"
+body_color = Color(0.55, 0.34, 0.18, 1)
+
+[node name="Nino" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(25, 0, 44)
+npc_id = "nino"
+display_name = "Nino"
+body_color = Color(0.6, 0.45, 0.3, 1)
 use_night_position = true
-night_position = Vector3(-38.3, 0, 7.3)
+night_position = Vector3(10, 0, 14)
+
+[node name="Turi" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(23, 0, 44)
+npc_id = "turi"
+display_name = "Turi"
+is_doctor = true
+body_color = Color(0.45, 0.38, 0.3, 1)
+use_night_position = true
+night_position = Vector3(24, 0, 49)
 carries_lantern = true
 
-[node name="Anselm" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(21, 0, -13.5)
-npc_id = "anselm"
-display_name = "Brother Anselm"
-body_color = Color(0.42, 0.3, 0.2, 1)
+[node name="Cola" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(-43, 0, -43)
+npc_id = "cola"
+display_name = "Cola"
+body_color = Color(0.3, 0.26, 0.2, 1)
+carries_lantern = true
 
-[node name="Hal" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(-29.5, 0, -10.75)
-npc_id = "hal"
-display_name = "Hal the Tavern Keeper"
-body_color = Color(0.58, 0.36, 0.2, 1)
+[node name="SuorMaria" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(46, 0, -20)
+npc_id = "suor_maria"
+display_name = "Suor Maria"
+body_color = Color(0.85, 0.82, 0.78, 1)
+height_scale = 0.92
 
-[node name="Agnes" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(-4.3, 0, 25)
-npc_id = "agnes"
-display_name = "Agnes Cole"
-body_color = Color(0.82, 0.8, 0.74, 1)
-height_scale = 0.88
+[node name="Santuzza" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(44, 0, -20)
+npc_id = "santuzza"
+display_name = "Santuzza"
+body_color = Color(0.8, 0.7, 0.6, 1)
+height_scale = 0.86
 
 [node name="MaskedFigure" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(-2.6, 0, 30.2)
+position = Vector3(6, 0, -3)
 npc_id = "masked_figure"
 display_name = "The Beaked Figure"
 body_color = Color(0.05, 0.05, 0.06, 1)
@@ -135,120 +161,148 @@ height_scale = 0.85
 presence = 2
 carries_lantern = true
 
-[node name="Renata" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(-10, 0, 34)
-npc_id = "renata"
-display_name = "Renata the Midwife"
-is_doctor = true
-body_color = Color(0.5, 0.42, 0.55, 1)
-height_scale = 0.86
-use_night_position = true
-night_position = Vector3(-5.5, 0, 26.5)
-carries_lantern = true
+[node name="Enzo" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(12, 0, 48)
+npc_id = "enzo"
+display_name = "Enzo"
+body_color = Color(0.6, 0.5, 0.38, 1)
 
-[node name="Cob" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(-55, 0, 0)
-npc_id = "cob"
-display_name = "Cob the Smith"
-body_color = Color(0.35, 0.25, 0.2, 1)
-height_scale = 1.1
-use_night_position = true
-night_position = Vector3(-56, 0, -2.5)
-carries_lantern = true
+[node name="Rizzo" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(2, 0, 49)
+npc_id = "rizzo"
+display_name = "Rizzo"
+body_color = Color(0.55, 0.46, 0.34, 1)
+
+[node name="DonnaPietra" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(-58, 0, 5)
+npc_id = "donna_pietra"
+display_name = "Donna Pietra"
+body_color = Color(0.45, 0.4, 0.4, 1)
+height_scale = 0.9
+
+[node name="Micheli" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(2, 0, -3)
+npc_id = "micheli"
+display_name = "Micheli"
+body_color = Color(0.68, 0.56, 0.42, 1)
+height_scale = 0.7
+
+[node name="Bando" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(-3, 0, 4)
+npc_id = "bando"
+display_name = "Bando"
+body_color = Color(0.5, 0.42, 0.3, 1)
+
+[node name="Peppe" parent="NPCs" instance=ExtResource("2")]
+position = Vector3(-10, 0, 48)
+npc_id = "peppe"
+display_name = "Peppe"
+body_color = Color(0.58, 0.5, 0.4, 1)
 
 [node name="Clues" type="Node3D" parent="."]
 
-[node name="ClueRing" parent="Clues" instance=ExtResource("3")]
-position = Vector3(1.2, 0.05, 1.3)
-clue_id = "signet_ring"
-prompt_text = "Pick up the glinting ring"
+[node name="GenoaSignet" parent="Clues" instance=ExtResource("3")]
+position = Vector3(1.5, 0.05, 2.5)
+clue_id = "genoa_signet"
+prompt_text = "Pick up the fallen signet"
 
-[node name="BakeryOven" type="StaticBody3D" parent="Clues"]
-position = Vector3(-9.1, 0.6, -4.5)
+[node name="TuriChest" type="StaticBody3D" parent="Clues"]
+position = Vector3(25.6, 0.25, 43.6)
 script = ExtResource("5")
-display_name = "Bread Oven"
-prompt = "Touch the bread oven"
-tree_id = "oven"
-size = Vector3(1.3, 1.2, 0.6)
+display_name = "Turi's Sea Chest"
+prompt = "Search the sea chest"
+tree_id = "turi_chest"
+size = Vector3(0.9, 0.5, 0.5)
 show_mesh = false
 
-[node name="DeliverySlate" type="StaticBody3D" parent="Clues"]
-position = Vector3(-12.1, 1.4, -10.2)
-script = ExtResource("5")
-display_name = "Chalk Slate"
-prompt = "Read the chalk slate"
-tree_id = "delivery_slate"
-size = Vector3(0.9, 0.65, 0.08)
-color = Color(0.16, 0.17, 0.18, 1)
-
-[node name="CarawaySack" type="StaticBody3D" parent="Clues"]
-position = Vector3(-9.8, 0.35, -9.1)
-script = ExtResource("5")
-display_name = "Sack of Seed"
-prompt = "Look at the seed sack"
-tree_id = "caraway_sack"
-size = Vector3(0.6, 0.7, 0.6)
-color = Color(0.62, 0.52, 0.36, 1)
-
-[node name="BeakedMask" type="StaticBody3D" parent="Clues"]
-position = Vector3(19.6, 1.1, -39)
+[node name="BeakedMaskQuay" type="StaticBody3D" parent="Clues"]
+position = Vector3(26, 0.15, 46.5)
 script = ExtResource("5")
 display_name = "Beaked Mask"
-prompt = "Examine the beaked mask"
-tree_id = "beaked_mask"
+prompt = "Examine the beaked mask by the rope coil"
+tree_id = "beaked_mask_quay"
 size = Vector3(0.3, 0.3, 0.55)
 color = Color(0.2, 0.15, 0.1, 1)
+presence = 2
 
-[node name="EdgarBench" type="StaticBody3D" parent="Clues"]
-position = Vector3(-48.2, 0.45, -34.6)
+[node name="CustomsManifest" type="StaticBody3D" parent="Clues"]
+position = Vector3(21.4, 0.88, 33.5)
 script = ExtResource("5")
-display_name = "Edgar's Workbench"
-prompt = "Read the notes on the workbench"
-tree_id = "edgar_bench"
-size = Vector3(1.4, 0.9, 0.7)
-color = Color(0.28, 0.2, 0.13, 1)
+display_name = "Customs Manifest"
+prompt = "Read the customs manifest"
+tree_id = "customs_manifest"
+size = Vector3(0.5, 0.05, 0.35)
+color = Color(0.82, 0.76, 0.6, 1)
 
-[node name="Brazier" type="StaticBody3D" parent="Clues"]
-position = Vector3(-1.4, 0.5, -36.4)
+[node name="IsabellaLetter" type="StaticBody3D" parent="Clues"]
+position = Vector3(-32, 0.86, -29)
 script = ExtResource("5")
-display_name = "Iron Brazier"
-prompt = "Search the brazier"
-tree_id = "brazier"
-size = Vector3(0.7, 1.0, 0.7)
-color = Color(0.13, 0.11, 0.1, 1)
+display_name = "Isabella's Letter"
+prompt = "Read the sealed letter"
+tree_id = "isabella_letter"
+size = Vector3(0.3, 0.02, 0.2)
+color = Color(0.88, 0.84, 0.72, 1)
 
-[node name="MiraLedger" type="StaticBody3D" parent="Clues"]
-position = Vector3(-23, 0.45, 7.4)
+[node name="BenedettoSatchel" type="StaticBody3D" parent="Clues"]
+position = Vector3(-14.2, 0.65, 30.4)
 script = ExtResource("5")
-display_name = "Mira's Ledger"
-prompt = "Read the ledger on the table"
-tree_id = "mira_ledger"
-size = Vector3(1.2, 0.9, 0.7)
-color = Color(0.36, 0.26, 0.16, 1)
+display_name = "Surgeon's Satchel"
+prompt = "Open the surgeon's satchel"
+tree_id = "benedetto_satchel"
+size = Vector3(0.4, 0.3, 0.25)
+color = Color(0.32, 0.24, 0.16, 1)
 
-[node name="BreadDoorstep" type="StaticBody3D" parent="Clues"]
-position = Vector3(-3, 0.1, 29)
+[node name="ColaTally" type="StaticBody3D" parent="Clues"]
+position = Vector3(-44, 0.4, -44)
 script = ExtResource("5")
-display_name = "Loaf on the Doorstep"
-prompt = "Look at the loaf on the step"
-tree_id = "bread_doorstep"
-size = Vector3(0.4, 0.2, 0.3)
+display_name = "Pit Tally Board"
+prompt = "Read the tally board"
+tree_id = "cola_tally"
+size = Vector3(0.5, 0.4, 0.05)
+color = Color(0.35, 0.28, 0.2, 1)
+
+[node name="SantuzzaLoaf" type="StaticBody3D" parent="Clues"]
+position = Vector3(44.5, 0.08, -19)
+script = ExtResource("5")
+display_name = "Loaf by the Pallet"
+prompt = "Look at the loaf"
+tree_id = "santuzza_loaf"
+size = Vector3(0.3, 0.15, 0.2)
 color = Color(0.78, 0.62, 0.38, 1)
-presence = 1
 
-[node name="Library" type="Node3D" parent="."]
-
-[node name="LendingLedger" type="StaticBody3D" parent="Library"]
-position = Vector3(22.8, 0.55, -16)
+[node name="CostantinoScroll" type="StaticBody3D" parent="Clues"]
+position = Vector3(12.3, 0.3, -28.3)
 script = ExtResource("5")
-display_name = "Lending Ledger"
-prompt = "Read the lending ledger"
-tree_id = "library_ledger"
-size = Vector3(0.7, 1.1, 0.6)
-color = Color(0.35, 0.24, 0.15, 1)
+display_name = "Scroll by the Brazier"
+prompt = "Read the scroll"
+tree_id = "costantino_scroll"
+size = Vector3(0.3, 0.08, 0.08)
+color = Color(0.85, 0.78, 0.6, 1)
 
-[node name="BookPestilence" type="StaticBody3D" parent="Library"]
-position = Vector3(24.85, 1.35, -18.5)
+[node name="Archive" type="Node3D" parent="."]
+
+[node name="CustomsLedger" type="StaticBody3D" parent="Archive"]
+position = Vector3(21, 0.9, 37.7)
+script = ExtResource("5")
+display_name = "The Customs Ledger"
+prompt = "Read the customs ledger"
+tree_id = "customs_ledger"
+size = Vector3(0.3, 0.45, 0.3)
+color = Color(0.35, 0.24, 0.15, 1)
+glow_color = Color(1, 0.8, 0.5, 0.25)
+
+[node name="PortolanManifest" type="StaticBody3D" parent="Archive"]
+position = Vector3(20.3, 0.9, 37.7)
+script = ExtResource("5")
+display_name = "The Portolan Manifest"
+prompt = "Read the portolan manifest"
+tree_id = "portolan_manifest"
+size = Vector3(0.3, 0.45, 0.3)
+color = Color(0.15, 0.3, 0.42, 1)
+glow_color = Color(1, 0.8, 0.5, 0.25)
+
+[node name="BookPestilence" type="StaticBody3D" parent="Archive"]
+position = Vector3(19.6, 0.9, 37.7)
 script = ExtResource("5")
 display_name = "A Treatise on the Pestilence"
 prompt = "Read 'A Treatise on the Pestilence'"
@@ -257,54 +311,34 @@ size = Vector3(0.3, 0.45, 0.3)
 color = Color(0.45, 0.12, 0.1, 1)
 glow_color = Color(1, 0.8, 0.5, 0.25)
 
-[node name="BookSalerno" type="StaticBody3D" parent="Library"]
-position = Vector3(24.85, 1.35, -13.8)
+[node name="BookSalerno" type="StaticBody3D" parent="Archive"]
+position = Vector3(19, 0.9, 37.7)
 script = ExtResource("5")
 display_name = "The Salernitan Rule of Health"
 prompt = "Read 'The Salernitan Rule of Health'"
 tree_id = "book_salerno"
 size = Vector3(0.3, 0.45, 0.3)
-color = Color(0.15, 0.25, 0.45, 1)
-glow_color = Color(1, 0.8, 0.5, 0.25)
-
-[node name="BookHerbal" type="StaticBody3D" parent="Library"]
-position = Vector3(20.6, 1.35, -19.85)
-script = ExtResource("5")
-display_name = "The Herbal"
-prompt = "Read 'The Herbal'"
-tree_id = "book_herbal"
-size = Vector3(0.3, 0.45, 0.3)
 color = Color(0.2, 0.4, 0.18, 1)
-glow_color = Color(1, 0.8, 0.5, 0.25)
-
-[node name="BookBakers" type="StaticBody3D" parent="Library"]
-position = Vector3(23.6, 1.35, -12.15)
-script = ExtResource("5")
-display_name = "Rule of the Bakers' Guild"
-prompt = "Read 'Rule of the Bakers' Guild'"
-tree_id = "book_bakers"
-size = Vector3(0.3, 0.45, 0.3)
-color = Color(0.6, 0.48, 0.2, 1)
 glow_color = Color(1, 0.8, 0.5, 0.25)
 
 [node name="RestSpots" type="Node3D" parent="."]
 
 [node name="TavernCot" type="StaticBody3D" parent="RestSpots"]
-position = Vector3(-33, 0.25, -6.5)
+position = Vector3(12.2, 0.25, 26.2)
 script = ExtResource("5")
 display_name = "Straw Cot"
 prompt = "Rest on the cot"
 tree_id = "rest_tavern"
 stamina_cost = 0.0
-size = Vector3(1, 0.5, 2)
-color = Color(0.62, 0.52, 0.3, 1)
+size = Vector3(0.9, 0.5, 1.7)
+show_mesh = false
 
 [node name="ChurchPew" type="StaticBody3D" parent="RestSpots"]
-position = Vector3(4.4, 0.25, -36.3)
+position = Vector3(13.2, 0.25, -23.5)
 script = ExtResource("5")
 display_name = "Church Pew"
 prompt = "Sit and rest in the pew"
 tree_id = "rest_church"
 stamina_cost = 0.0
-size = Vector3(3, 0.5, 0.5)
-color = Color(0.32, 0.22, 0.14, 1)
+size = Vector3(1.8, 0.5, 0.4)
+show_mesh = false

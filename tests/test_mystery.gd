@@ -57,11 +57,13 @@ func _ready() -> void:
 	for round in DialogueDatabase.DOCTOR_PROOF["beatrice"]:
 		for id in round:
 			check(JournalManager.CLUE_DB.has(id), "proof clue exists: " + id)
-	# Every clue is obtainable somewhere (ring comes from a ClueItem;
-	# secret_passage is granted by SecretDoor.interact() in level variants
-	# that place one, not by a dialogue/object tree's give_clue).
+	# Every clue is obtainable somewhere. A few clues are granted outside any
+	# dialogue/object tree's give_clue, so this static scan can't see them:
+	# signet_ring and genoa_signet are picked up via a ClueItem.clue_id placed
+	# directly in a level scene; secret_passage is granted by
+	# SecretDoor.interact() in level variants that place one.
 	for id in JournalManager.CLUE_DB:
-		check(referenced.has(id) or id in ["signet_ring", "secret_passage"], "clue obtainable: " + id)
+		check(referenced.has(id) or id in ["signet_ring", "genoa_signet", "secret_passage"], "clue obtainable: " + id)
 
 	var beatrice = village.get_node("NPCs/Beatrice")
 	var masked = village.get_node("NPCs/MaskedFigure")

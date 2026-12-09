@@ -25,9 +25,9 @@ const LEVELS: Array[Dictionary] = [
 	},
 	{
 		"id": "hard",
-		"title": "A Harder Winter",
-		"subtitle": "More suspects, a colder trail",
-		"description": "Two more villagers to interview, a doctor who isn't one of the usual names, and a confession you can only reach by chasing down an eyewitness first.",
+		"title": "The Port of Messina, 1347",
+		"subtitle": "Where the plague first came ashore",
+		"description": "A Genoese galley has just made landfall, and the harbor is unraveling. Twelve suspects, a crowded quay of sailors and refugees, and a secret healer who isn't a name on anyone's ledger.",
 		"scene_path": "res://scenes/levels/Village_Hard.tscn",
 		"is_default": false,
 	},

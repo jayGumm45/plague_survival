@@ -71,14 +71,19 @@ const DOCTOR_PROOF: Dictionary = {
 		# The mask was stuffed with baker's seed, and her oven is cold when the bird is out.
 		["beaked_mask", "cold_oven", "caraway_sack"],
 	],
-	# -------------------------------------------------- "A Harder Winter" level
-	"renata": [
-		# Her own trade already carries the sovereign remedy.
-		["renata_herb_satchel"],
-		# An eyewitness (or Agnes's own account) puts her at a sickbed with no birth due.
-		["cob_renata_sighting", "agnes_bird"],
-		# Confronted with the sighting, she doesn't deny it.
-		["renata_admits_slip"],
+	# ------------------------------------------------- "The Port of Messina" level
+	"turi": [
+		# His hidden medical learning: the torn surgeon's manual in his sea
+		# chest, or the plain fact he appears in no harbor ledger at all --
+		# everyone else does, which is itself a kind of hiding.
+		["turi_sea_chest", "customs_ledger"],
+		# The patients who lived, traced back through whoever actually
+		# carried the bread and the cures to their doors.
+		["santuzza_loaf", "santuzza_testimony", "cecco_charity", "cola_pit_tally"],
+		# The mask itself: tar and citron on his shed-mate's account, the
+		# mask found in the dockhands' own rope, and the surgeon's herbs
+		# that went missing from right under the dockhands' noses.
+		["beaked_mask_quay", "nino_turi_sighting", "benedetto_satchel_missing"],
 	],
 	# ------------------------------------------------- "The Secret Passage" level
 	"anselm": [
@@ -590,112 +595,521 @@ const _TREES: Dictionary = {
 		},
 	},
 
-	# ------------------------------------------------------------------ RENATA
-	# "A Harder Winter" level only -- the original village never instances her.
-	"renata": {
+	# ---------------------------------------------------------- PADRE COSTANTINO
+	# "The Port of Messina" level only -- the original village never instances him.
+	"padre_costantino": {
 		"start": {
-			"speaker": "Renata",
-			"text": "A midwife's hands are never idle, not even in plague years. Birthing doesn't stop for pestilence, more's the pity. What do you need?",
+			"speaker": "Padre Costantino",
+			"text": "(The harbor priest looks hollowed out, his cassock smelling of brazier-smoke and the sea.) God's business doesn't pause for a plague ship. What is it?",
 			"choices": [
-				{"text": "What herbs do you carry?", "next": "herbs"},
-				{"text": "Where do you go at night?", "next": "nights"},
-				{"text": "Someone says they saw you near a crossed house.", "next": "confronted", "requires_clue": "cob_renata_sighting"},
-				{"text": "Are you the secret healer?", "next": "self"},
+				{"text": "What have you seen among the quarantined?", "next": "rites"},
+				{"text": "Who do you suspect?", "next": "suspect"},
+				{"text": "What's this about a burned scroll?", "next": "burned", "requires_clue": "costantino_burned_scroll"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"rites": {
+			"speaker": "Padre Costantino",
+			"text": "Last rites in every quarantined house on the harbor row. Most of the dying speak of a quiet masked visitor in the night before I ever get there. Most I bury. A few live -- the Conti row-house, the Fera family, the girl Santuzza.",
+			"give_clue": "costantino_rites",
+			"choices": [_BACK],
+		},
+		"suspect": {
+			"speaker": "Padre Costantino",
+			"text": "I distrust that herb-woman Agata and her pagan cures. And Cola has grown far too comfortable among the dead for a Christian gravedigger.",
+			"give_clue": "costantino_suspects",
+			"choices": [_BACK],
+		},
+		"burned": {
+			"speaker": "Padre Costantino",
+			"text": "I took it from a dead ship's clerk and burned it myself. A man who cuts open the dead to learn from them courts worse than plague. Let it be ash, and let that be the end of it.",
+			"give_clue": "costantino_burned",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Padre Costantino",
+			"text": "I bury the dead and comfort the dying. You'd accuse a priest of playing physician behind God's back?",
+			"choices": [_BACK],
+		},
+	},
+
+	# ------------------------------------------------------------ DONNA ISABELLA
+	"donna_isabella": {
+		"start": {
+			"speaker": "Donna Isabella",
+			"text": "(She presses a scented cloth to her nose, keeping well clear of you.) I don't make a habit of speaking with men who smell of the sickness. Be quick.",
+			"choices": [
+				{"text": "Your house never appears on the quarantine rolls.", "next": "confronted", "requires_clue": "isabella_bribery_letter"},
+				{"text": "What do you make of the harbor?", "next": "dismiss"},
+				{"text": "Who do you suspect?", "next": "suspect"},
 				{"text": "Accuse her of being the plague doctor", "action": "accuse"},
 				{"text": "Leave", "action": "end"},
 			],
 		},
-		"night": {
-			"speaker": "Renata",
-			"text": "(She is lacing a leather satchel shut, in a hurry.) A birth won't wait for curfew, and neither will I. Say what you need quickly.",
+		"confronted": {
+			"speaker": "Donna Isabella",
+			"text": "(Her composure slips, just for a breath.) A small gift to a harbor notary is hardly a crime. Everyone of consequence does the same. You'll find no healer's secret in my coin purse, only sense.",
+			"choices": [_BACK],
+		},
+		"dismiss": {
+			"speaker": "Donna Isabella",
+			"text": "A rabble of sailors, refugees and corpses, and not nearly enough men of quality to keep order. I count the days until I may leave for my villa in the hills and never smell this quay again.",
+			"choices": [_BACK],
+		},
+		"suspect": {
+			"speaker": "Donna Isabella",
+			"text": "That herb-woman, Agata -- who else grubs about with roots and leaves like a peasant witch? Or the pit-digger, Cola -- who else would want the bodies to keep coming?",
+			"give_clue": "isabella_suspects",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Donna Isabella",
+			"text": "I? Tending the sick with my own hands? You have mistaken me for a washerwoman.",
+			"choices": [_BACK],
+		},
+	},
+
+	# ------------------------------------------------------------ CAPITANO GRIMALDI
+	"capitano_grimaldi": {
+		"start": {
+			"speaker": "Capitano Grimaldi",
+			"text": "(He stands at the gangplank of the San Giorgio, arms crossed, watching the quay like he expects it to turn on him.) State your business, or let me see to my ship.",
 			"choices": [
-				{"text": "Someone says they saw you near a crossed house.", "next": "confronted", "requires_clue": "cob_renata_sighting"},
+				{"text": "Tell me about your voyage.", "next": "voyage"},
+				{"text": "Why is this manifest underlined twice?", "next": "rats", "requires_clue": "customs_manifest"},
+				{"text": "Who do you suspect?", "next": "suspect"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"voyage": {
+			"speaker": "Capitano Grimaldi",
+			"text": "Out of the Black Sea, three weeks with the pestilence already aboard before we ever saw the strait. I buried more of my own crew at sea than I brought ashore alive.",
+			"choices": [_BACK],
+		},
+		"rats": {
+			"speaker": "Capitano Grimaldi",
+			"text": "(He goes quiet, then grim.) Aye -- I had the sick crew kept below and the dead rats put quietly over the side before we ever touched the quay. Or the harbor master turns the whole galley back out to rot at sea with everyone aboard. Fear of him, not of being caught as any physician.",
+			"give_clue": "grimaldi_defends",
+			"choices": [_BACK],
+		},
+		"suspect": {
+			"speaker": "Capitano Grimaldi",
+			"text": "The ship's surgeon has the learning for it, and the baker feeds half the quarantined row for reasons he won't explain. I'd look to either before a man of my own crew.",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Capitano Grimaldi",
+			"text": "I've buried enough of my own crew at sea without you pinning a healer's mask on me for it. Off my gangplank.",
+			"choices": [_BACK],
+		},
+	},
+
+	# -------------------------------------------------------------- NOTAIO RUGGERO
+	"notaio_ruggero": {
+		"start": {
+			"speaker": "Notaio Ruggero",
+			"text": "(He doesn't look up from his ledgers.) Every soul who crosses this harbor passes through my book sooner or later. What do you need entered, or asked?",
+			"choices": [
+				{"text": "About your ledger...", "next": "ledger"},
+				{"text": "Who do you suspect?", "next": "suspect"},
+				{"text": "I found a letter addressed to you.", "next": "confronted", "requires_clue": "isabella_bribery_letter"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"ledger": {
+			"speaker": "Notaio Ruggero",
+			"text": "Docking fees, guild tithes, quarantine rolls -- every fee and every exemption, all in my own hand. A harbor runs on paper as much as on tide.",
+			"choices": [_BACK],
+		},
+		"suspect": {
+			"speaker": "Notaio Ruggero",
+			"text": "That Genoese captain, hiding God knows what below his own deck. Or the Lanza woman, who thinks her name buys her out of anything. I'd not look twice at anyone humbler.",
+			"give_clue": "ruggero_suspects",
+			"choices": [_BACK],
+		},
+		"confronted": {
+			"speaker": "Notaio Ruggero",
+			"text": "(He closes the ledger very carefully.) ...A notary's wage doesn't stretch far on its own. That is between myself and the Lanza household, and no one else's affair.",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Notaio Ruggero",
+			"text": "I keep accounts, not cures. Whatever else you've found in my ledgers, you won't find a physician's hand there.",
+			"choices": [_BACK],
+		},
+	},
+
+	# ------------------------------------------------------------------- MASTRO CECCO
+	"cecco": {
+		"start": {
+			"speaker": "Mastro Cecco",
+			"text": "(Flour to his elbows, even now.) The ovens still need feeding whatever else burns in this town. Bread, or questions?",
+			"choices": [
+				{"text": "What do you do with your extra loaves?", "next": "charity"},
+				{"text": "Who carries them to the quarantined rows?", "next": "unknown"},
+				{"text": "Who do you suspect?", "next": "suspect"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"charity": {
+			"speaker": "Mastro Cecco",
+			"text": "A few extra loaves each evening, left by the bakery door 'for whoever needs them.' A man can't eat his guild's good name, after all.",
+			"give_clue": "cecco_charity",
+			"choices": [_BACK],
+		},
+		"unknown": {
+			"speaker": "Mastro Cecco",
+			"text": "Truth told, I've never once seen who actually carries them off. They're simply gone by morning, and a few empty cloths left folded on my step in thanks.",
+			"choices": [_BACK],
+		},
+		"suspect": {
+			"speaker": "Mastro Cecco",
+			"text": "I keep to my ovens and my own business. If I had to guess, I'd guess at someone with more reason than most to move about the quarantined rows unquestioned.",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Mastro Cecco",
+			"text": "I bake bread, friend. If that's healing, half this harbor's grandmothers are secret physicians.",
+			"choices": [_BACK],
+		},
+	},
+
+	# ------------------------------------------------------------------ FRA BENEDETTO
+	"fra_benedetto": {
+		"start": {
+			"speaker": "Fra Benedetto",
+			"text": "(The ship's surgeon looks like he hasn't slept since the San Giorgio docked.) Speak quickly -- I've patients enough for three of me.",
+			"choices": [
+				{"text": "What happened to your satchel?", "next": "satchel"},
+				{"text": "What about Suor Maria, alone at night?", "next": "maria"},
+				{"text": "Who do you suspect?", "next": "suspect"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"satchel": {
+			"speaker": "Fra Benedetto",
+			"text": "Taken while I slept off a fever of my own, three nights past. Some dockhand, probably -- they're in and out of my tent all day carrying the dead. I couldn't swear to which.",
+			"give_clue": "benedetto_defends",
+			"choices": [_BACK],
+		},
+		"maria": {
+			"speaker": "Fra Benedetto",
+			"text": "Suor Maria? Never alone after dark, by my own order -- the sisters watch each other's shifts at the lazaretto, turn and turn about, every night without fail. Whatever you suspect her of, she hasn't the hours free for it.",
+			"give_clue": "suor_maria_alibi",
+			"choices": [_BACK],
+		},
+		"suspect": {
+			"speaker": "Fra Benedetto",
+			"text": "I'd sooner suspect the captain, who hid sick men below his own deck, than any soul trying to help the dying.",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Fra Benedetto",
+			"text": "I am the only surgeon this harbor has left, and you'd accuse me of hiding my own trade? I do it in plain sight, badly paid and thanked by no one.",
+			"choices": [_BACK],
+		},
+	},
+
+	# ------------------------------------------------------------------- DONNA AGATA
+	"agata": {
+		"start": {
+			"speaker": "Donna Agata",
+			"text": "(She's grinding something green and bitter-smelling.) Herbs, gossip, or trouble -- which did you come for?",
+			"choices": [
+				{"text": "What herbs do you keep?", "next": "herbs"},
+				{"text": "Who do you suspect?", "next": "suspect"},
 				{"text": "Accuse her of being the plague doctor", "action": "accuse"},
 				{"text": "Leave", "action": "end"},
 			],
 		},
 		"herbs": {
-			"speaker": "Renata",
-			"text": "Angelica root for a mother's fever after a hard birth, wormwood for the cramping after. Nothing to raise eyebrows -- every midwife carries the same.",
-			"give_clue": "renata_herb_satchel",
+			"speaker": "Donna Agata",
+			"text": "Rue for the belly, mastic for the gums, a little citron peel for whoever can stomach it. Common enough stock for a harbor herb-woman. No secrets here worth hanging me over.",
 			"choices": [_BACK],
 		},
-		"nights": {
-			"speaker": "Renata",
-			"text": "Wherever a child decides to come, it doesn't ask my leave, curfew or no. I go where I'm sent for, and I don't account for it to anyone but the mothers.",
-			"choices": [_BACK],
-		},
-		"self": {
-			"speaker": "Renata",
-			"text": "Me, under a beak and gloves, creeping about? I've delivered half this village into the world. If I wanted them dead, I'd have let nature take its slower course.",
-			"choices": [_BACK],
-		},
-		"confronted": {
-			"speaker": "Renata",
-			"text": "(Her hands go still on the satchel's buckle for a long moment.) ...Agnes Cole had no babe coming. If you saw me there, you saw what you saw. Make of it what you like.",
-			"give_clue": "renata_admits_slip",
+		"suspect": {
+			"speaker": "Donna Agata",
+			"text": "I'd look to the ship's surgeon first -- too many of his patients die quietly for my liking -- or the captain, who'd drown his own sick sooner than be turned from port.",
+			"give_clue": "agata_suspicions",
 			"choices": [_BACK],
 		},
 		"accuse_fail": {
-			"speaker": "Renata",
-			"text": "I bring children INTO this world. I don't decide who leaves it. You'd accuse the one soul trying to balance that ledger?",
+			"speaker": "Donna Agata",
+			"text": "I sell rue and mastic to anyone with a coin, openly, at my own stall. That's not a healer hiding -- that's a woman making a living.",
 			"choices": [_BACK],
-		},
-		"confess": {
-			"speaker": "Renata",
-			"text": "(She sets the satchel down and finally meets your eyes.) ...Yes. A midwife learns physic whether she's licensed for it or not -- more of it than most physicians, in my experience. I couldn't stand by while a 'learned' man bled the dying dry for coin.",
-			"choices": [{"text": "Why the mask, the secrecy?", "next": "confess2"}],
-		},
-		"confess2": {
-			"speaker": "Renata",
-			"text": "A midwife who heals the crossed houses is a witch to some and a rival to the guild apothecary. Either one can hang me. Here -- angelica, wormwood, and a mother's trick or two besides. Drink it all, and don't make me regret this.",
-			"choices": [{"text": "Take the vial", "action": "cure"}],
 		},
 	},
 
-	# --------------------------------------------------------------------- COB
-	# "A Harder Winter" level only -- the original village never instances him.
-	"cob": {
+	# -------------------------------------------------------------------------- PINO
+	"pino": {
 		"start": {
-			"speaker": "Cob",
-			"text": "(The forge is cold more often than not, these days -- half my custom is dead or dying.) Need iron, or just talk? I've little patience for either.",
+			"speaker": "Pino",
+			"text": "(The tavern's half-empty, but Pino still wipes the same mug.) Ale, or just ears? Either costs you something these days.",
 			"choices": [
-				{"text": "You're out at odd hours.", "next": "hours"},
-				{"text": "Seen anything strange at night?", "next": "sighting"},
+				{"text": "What's the gossip?", "next": "gossip"},
+				{"text": "What about Nino?", "next": "nino"},
+				{"text": "Who do you suspect?", "next": "suspect"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"gossip": {
+			"speaker": "Pino",
+			"text": "Donna Isabella pays her coin to the right ears to keep the Lanza name off the quarantine rolls -- everyone on the quay knows it. And Fra Benedetto's candle burns in his tent long after every other light in the harbor's gone dark.",
+			"give_clue": "pino_gossip",
+			"choices": [_BACK],
+		},
+		"nino": {
+			"speaker": "Pino",
+			"text": "Nino drinks at my table every night without fail, loud enough to wake the dead themselves, until I bar the door at curfew myself. Whatever else that one is, he's not sneaking anywhere after dark.",
+			"give_clue": "pino_nino_alibi",
+			"choices": [_BACK],
+		},
+		"suspect": {
+			"speaker": "Pino",
+			"text": "I pour the ale and keep my opinions to myself. Harder to run a tavern once you've named half your custom a murderer.",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Pino",
+			"text": "Me? I can't even cure a hangover. Go on, drink some water and sleep it off.",
+			"choices": [_BACK],
+		},
+	},
+
+	# -------------------------------------------------------------------------- NINO
+	"nino": {
+		"start": {
+			"speaker": "Nino",
+			"text": "(He's hauling crates off a lighter, sweat-soaked despite the cold.) Talk fast, I'm docked for an hour and the foreman counts every minute.",
+			"choices": [
+				{"text": "Seen anything odd?", "next": "sighting"},
 				{"text": "Who do you suspect?", "next": "suspect"},
 				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
 				{"text": "Leave", "action": "end"},
 			],
 		},
 		"night": {
-			"speaker": "Cob",
-			"text": "(He bangs a dull cinder with no real purpose.) Can't sleep with this cough. Might as well swing a hammer as lie awake listening for the bell.",
+			"speaker": "Nino",
+			"text": "(He's three ales deep at Pino's table, loud as ever.) Off duty, off my feet, and not going anywhere till curfew drags me home. What is it?",
 			"choices": [
-				{"text": "Seen anything strange at night?", "next": "sighting"},
+				{"text": "Seen anything odd?", "next": "sighting"},
+				{"text": "Who do you suspect?", "next": "suspect"},
 				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
 				{"text": "Leave", "action": "end"},
 			],
 		},
-		"hours": {
-			"speaker": "Cob",
-			"text": "Forge doesn't know day from night, and neither do I any more. Sleep's for men who aren't afraid of their own dreams.",
-			"choices": [_BACK],
-		},
 		"sighting": {
-			"speaker": "Cob",
-			"text": "Aye -- the midwife, Renata, slipping into the old Cole house past curfew, satchel and all. No child due there that I ever heard of. Make of it what you will.",
-			"give_clue": "cob_renata_sighting",
+			"speaker": "Nino",
+			"text": "My shed-mate Turi slips out most nights once the shed's gone dark, always back by the dawn bell, smelling of tar and -- oddly -- citron peel. Sleeps in his boots half the time. Never asks why, honestly. None of my business.",
+			"give_clue": "nino_turi_sighting",
 			"choices": [_BACK],
 		},
 		"suspect": {
-			"speaker": "Cob",
-			"text": "I'd not put it past the apothecary, truth told -- a man who sells poison for a living knows his doses too well. But I keep my head down and my hammer up.",
+			"speaker": "Nino",
+			"text": "I'd put my coin on the ship's surgeon -- he's got the learning for it -- or the captain, hiding sick men below deck same as he hid the rats.",
+			"give_clue": "nino_suspects",
 			"choices": [_BACK],
 		},
 		"accuse_fail": {
-			"speaker": "Cob",
-			"text": "Me, a healer? I can barely patch a horseshoe. Go sleep it off before the fever cooks your wits for good.",
+			"speaker": "Nino",
+			"text": "Me, a healer? I can barely read my own name on the foreman's tally. Go lie down somewhere, the fever's cooking your wits.",
 			"choices": [_BACK],
+		},
+	},
+
+	# -------------------------------------------------------------------------- TURI
+	# The secret healer of this level. A dockhand, once a surgeon's apprentice
+	# in Genoa before debt and scandal put him on the galleys instead -- now
+	# hiding the one skill that could get him hanged either as an unlicensed
+	# quack or a witch, depending who's asking.
+	"turi": {
+		"start": {
+			"speaker": "Turi",
+			"text": "(He's coiling wet rope, not looking up.) If it's cargo you want hauled, find the foreman. I'm due a rest, same as any man.",
+			"choices": [
+				{"text": "Where do you sleep?", "next": "shed"},
+				{"text": "Why do you smell of citron, out on the rope all day?", "next": "citron", "requires_clue": "nino_turi_sighting"},
+				{"text": "Are you the secret healer?", "next": "self"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"night": {
+			"speaker": "Turi",
+			"text": "(He startles at your lantern, then forces himself still, a satchel half-hidden behind his leg.) Curfew's near. Say your business and let a tired man be.",
+			"choices": [
+				{"text": "Why do you smell of citron, out on the rope all day?", "next": "citron", "requires_clue": "nino_turi_sighting"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"shed": {
+			"speaker": "Turi",
+			"text": "The dockhands' shed, same as every man who hauls crates for his bread. Nothing grand about it. Why -- looking for somewhere to sleep yourself?",
+			"choices": [_BACK],
+		},
+		"citron": {
+			"speaker": "Turi",
+			"text": "(A beat too long before he answers.) ...Chew it against the stink of the hold. Half the dockhands do. Ask Nino if you don't believe me.",
+			"choices": [_BACK],
+		},
+		"self": {
+			"speaker": "Turi",
+			"text": "Me? A dockhand who can't afford a physician himself, playing physician to the whole harbor? That's a story for Pino's tavern, not for daylight.",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Turi",
+			"text": "(Something flickers behind his eyes, then goes carefully blank.) A dockhand, healing? I can barely read my own name on the foreman's tally. Go find your physician somewhere grander than a rope shed.",
+			"choices": [_BACK],
+		},
+		"confess": {
+			"speaker": "Turi",
+			"text": "(He sets the coiled rope down slowly, and for once looks straight at you.) ...All right. Yes. Three years a surgeon's apprentice in Genoa, before debt and a dead patient I didn't kill put me on the galleys instead, where no one asks a dockhand his letters. I couldn't watch this harbor die for want of what I already knew.",
+			"choices": [{"text": "Why hide it, then?", "next": "confess2"}],
+		},
+		"confess2": {
+			"speaker": "Turi",
+			"text": "A dockhand who heals is either a witch or a quack to whoever's asking -- the guild hangs one, the church the other, and I'd rather keep my neck either way. Here. Citron, rue, and what I remember of my old master's craft. Drink it, and don't tell them where you got it.",
+			"choices": [{"text": "Take the vial", "action": "cure"}],
+		},
+	},
+
+	# -------------------------------------------------------------------------- COLA
+	"cola": {
+		"start": {
+			"speaker": "Cola",
+			"text": "(Waist-deep in the plague pit, he doesn't stop digging to talk.) Come to dig, or just to watch an old man work?",
+			"choices": [
+				{"text": "Tell me about the dead.", "next": "dead"},
+				{"text": "Who do you suspect?", "next": "suspect"},
+				{"text": "Accuse him of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"dead": {
+			"speaker": "Cola",
+			"text": "More than I can chalk fast enough, some days. A few households surprise me, though -- come through alive when I'd have sworn I'd be digging for them within the week.",
+			"choices": [_BACK],
+		},
+		"suspect": {
+			"speaker": "Cola",
+			"text": "Padre Costantino's in every quarantined house before anyone else, giving rites. And Fra Benedetto doses his patients with things no ship's surgeon ought to know so well.",
+			"give_clue": "cola_suspects",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Cola",
+			"text": "I bury them, friend, I don't save them. If I had a healer's trick in me, don't you think I'd have used it on myself first? My own cough's worse than half the pit.",
+			"choices": [_BACK],
+		},
+	},
+
+	# --------------------------------------------------------------------- SUOR MARIA
+	"suor_maria": {
+		"start": {
+			"speaker": "Suor Maria",
+			"text": "(She's changing a poultice with quick, practiced hands.) The lazaretto doesn't stop for visitors, but I can spare a moment. What is it?",
+			"choices": [
+				{"text": "What herbs do you carry?", "next": "herbs"},
+				{"text": "Are you ever alone at night?", "next": "alone"},
+				{"text": "Are you the secret healer?", "next": "self"},
+				{"text": "Accuse her of being the plague doctor", "action": "accuse"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"herbs": {
+			"speaker": "Suor Maria",
+			"text": "Rue and citron peel, same as every sister here carries for the fevers. Nothing I keep hidden -- Fra Benedetto issues it to us himself, by the satchel-full.",
+			"give_clue": "suor_maria_herbs",
+			"choices": [_BACK],
+		},
+		"alone": {
+			"speaker": "Suor Maria",
+			"text": "Never, by the surgeon's own order -- we watch each other's shifts, turn and turn about, every night without fail. Ask him yourself if you doubt a nun's word.",
+			"choices": [_BACK],
+		},
+		"self": {
+			"speaker": "Suor Maria",
+			"text": "I nurse the dying in plain sight, under a dozen other sisters' eyes, every hour God sends. Whoever you're hunting hides far better than that.",
+			"choices": [_BACK],
+		},
+		"accuse_fail": {
+			"speaker": "Suor Maria",
+			"text": "I haven't an hour unwatched to hide anything in, let alone a healer's secret. Ask the surgeon -- he keeps our watches himself.",
+			"choices": [_BACK],
+		},
+	},
+
+	# ------------------------------------------------------------------ SANTUZZA
+	# A quarantined refugee, not a suspect -- her testimony is the match for
+	# Nino's sighting of Turi.
+	"santuzza": {
+		"start": {
+			"speaker": "Santuzza",
+			"text": "(She sits just inside the quarantine rope, thinner than she should be, but breathing.) They say I should be dead by now. I keep telling them I'm not finished yet.",
+			"choices": [
+				{"text": "Who has been tending you?", "next": "visitor"},
+				{"text": "Leave", "action": "end"},
+			],
+		},
+		"visitor": {
+			"speaker": "Santuzza",
+			"text": "A small, quiet one, beaked and masked, comes at night and makes me drink something bitter. Smells of tar and citron peel -- like the men who unload the galleys, not like any physician I ever saw before the sickness.",
+			"give_clue": "santuzza_testimony",
+			"choices": [_BACK],
+		},
+	},
+
+	# ------------------------------------------------------------------- AMBIENT
+	# Flavor-only harbor folk -- no dialogue trees, no clues, no suspicion.
+	# They exist to make the quay feel crowded, not to be interrogated.
+	"enzo": {
+		"start": {
+			"speaker": "Enzo",
+			"text": "(He hauls a crate off the San Giorgio without slowing.) Can't stop, friend -- the foreman docks our pay for every idle minute on the quay.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"rizzo": {
+		"start": {
+			"speaker": "Rizzo",
+			"text": "(Coiling rope at the quayside, eyeing the moored galleys warily.) Half of us would rather starve ashore than sail back out on that ship. God knows what else it's carrying.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"donna_pietra": {
+		"start": {
+			"speaker": "Donna Pietra",
+			"text": "(A refugee clutching a bundle of belongings, eyes fixed on the road inland.) We're walking to Catania, or Taormina, or anywhere the sickness hasn't reached yet. God willing, that's still somewhere.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"micheli": {
+		"start": {
+			"speaker": "Micheli",
+			"text": "(A boy, no older than ten, sits on an overturned crate watching the ships.) My papà says the big ship brought the sickness. I think it's just a ship. Ships don't do anything.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"bando": {
+		"start": {
+			"speaker": "Bando the Crier",
+			"text": "(He bellows toward the square, barely pausing for you.) By order of the harbor master -- no soul boards or leaves the quarantined row without the notary's seal! Let no one say Messina kept no order!",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"peppe": {
+		"start": {
+			"speaker": "Peppe",
+			"text": "(He mends a net that hasn't seen the water in days.) No one's buying fish while they're busy burying each other. Can't say I blame them.",
+			"choices": [{"text": "Leave", "action": "end"}],
 		},
 	},
 
@@ -788,6 +1202,93 @@ const _OBJECTS: Dictionary = {
 			"speaker": "Loaf on the Doorstep",
 			"text": "A loaf wrapped in clean cloth sits on the step of the crossed house, still warm. A sprig of rosemary is tucked into the knot -- not something a baker usually bothers with.",
 			"give_clue": "bread_on_doorstep",
+			"choices": [],
+		},
+	},
+
+	# ------------------------------------------------- "The Port of Messina" level
+	"turi_chest": {
+		"start": {
+			"speaker": "A Dockhand's Sea Chest",
+			"text": "Under a coil of tarred rope: a torn page from a surgeon's 'Chirurgia', its margins crowded with careful Latin notes in a hand far steadier than a dockhand's trade should allow. A corked vial of citron-peel tincture sits wedged beside it.",
+			"give_clue": "turi_sea_chest",
+			"choices": [],
+		},
+	},
+	"beaked_mask_quay": {
+		"start": {
+			"speaker": "A Mask Among the Rope",
+			"text": "Half-buried in a coil of tarred rope behind the dockhands' shed: a beaked mask, its leather dark with sea-damp. The beak is packed with rue, mastic and dried citron peel -- and the whole thing reeks faintly of pitch and tar.",
+			"give_clue": "beaked_mask_quay",
+			"choices": [],
+		},
+	},
+	"customs_manifest": {
+		"start": {
+			"speaker": "Cargo Manifest",
+			"text": "A customs manifest for the galley 'San Giorgio': wool, alum, spiced wine -- and, underlined twice in a different ink, 'RATS DESTROYED BEFORE DOCKING, PER CAPTAIN'S OATH.' A notary's doubtful hand has added a question mark beside it.",
+			"give_clue": "customs_manifest",
+			"choices": [],
+		},
+	},
+	"isabella_letter": {
+		"start": {
+			"speaker": "A Letter to the Notary",
+			"text": "A letter in a fine hand, addressed to 'my dear Ruggero': '...the usual gift should see the Lanza name kept well off your quarantine rolls, as before. Burn this after reading, as always.' He didn't.",
+			"give_clue": "isabella_bribery_letter",
+			"choices": [],
+		},
+	},
+	"benedetto_satchel": {
+		"start": {
+			"speaker": "An Empty Satchel",
+			"text": "Fra Benedetto's herb satchel hangs by his infirmary tent, empty but for a few stray leaves of rue and citron peel. He swore it was full three nights ago.",
+			"give_clue": "benedetto_satchel_missing",
+			"choices": [],
+		},
+	},
+	"cola_tally": {
+		"start": {
+			"speaker": "The Fossore's Tally",
+			"text": "Cola's chalked tally beside the plague pit: the Grimaldi crew (most of them), the Lanza stable-hands, old Tessaro the fisherman. But three quarantined households came through alive -- the Conti row-house, the Fera family, and Santuzza the refugee.",
+			"give_clue": "cola_pit_tally",
+			"choices": [],
+		},
+	},
+	"santuzza_loaf": {
+		"start": {
+			"speaker": "A Loaf at the Quarantine Rope",
+			"text": "Left just inside the rope marking Santuzza's quarantined doorway: a cloth-wrapped loaf, still warm, with a sprig of dried citron peel tucked into the knot.",
+			"give_clue": "santuzza_loaf",
+			"choices": [],
+		},
+	},
+	"costantino_scroll": {
+		"start": {
+			"speaker": "Iron Brazier",
+			"text": "A cold brazier near the church altar. Among the ashes, a charred scroll fragment. You can just make out '...ANATOMIA...' and the seal of a Bolognese medical faculty.",
+			"give_clue": "costantino_burned_scroll",
+			"choices": [],
+		},
+	},
+	"customs_ledger": {
+		"start": {
+			"speaker": "The Dogana's Ledger of Fees",
+			"text": "Every soul who does business through the harbor is entered here -- Capitano Grimaldi's docking fees, Donna Isabella's 'gift' beside Ruggero's own initials, Fra Benedetto's surgeon's stipend, even Mastro Cecco's guild tithe. Pages and pages of names.",
+			"give_clue": "customs_ledger",
+			"choices": [{"text": "(Keep turning pages)", "next": "p2"}],
+		},
+		"p2": {
+			"speaker": "The Dogana's Ledger of Fees",
+			"text": "You turn page after page looking for one more name, and never find it. One dockhand's name never once appears in this entire ledger: Turi's. Men like him aren't thought worth entering.",
+			"choices": [{"text": "(Close the ledger)", "action": "end"}],
+		},
+	},
+	"portolan_manifest": {
+		"start": {
+			"speaker": "A Genoese Portolan and Cargo Register",
+			"text": "A sea-chart of the eastern ports beside a register of what each galley carries and whom it answers to. A scrawled note in the margin, not in the clerk's hand: 'God have mercy on whoever is left to tend the sick when the ink runs out.'",
+			"give_clue": "portolan_manifest",
 			"choices": [],
 		},
 	},

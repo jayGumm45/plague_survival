@@ -96,6 +96,125 @@ const LOOKS: Dictionary = {
 		"prop": "wand", "carries_lantern": true,
 		"idle": "still", "turn_speed": 1.0,
 	},
+
+	# -------------------------------------------- "The Port of Messina" level
+	# Weary harbor priest: black cassock, tonsure, hands clasped in prayer.
+	"padre_costantino": {
+		"outfit": "cassock", "build": "slim",
+		"skin": Color(0.86, 0.72, 0.6), "trim_color": Color(0.28, 0.25, 0.23),
+		"hair": "tonsure", "hair_color": Color(0.55, 0.52, 0.5),
+		"cross": true, "brow": -0.5, "mouth": -0.2, "eyes": "tired",
+		"idle": "pray",
+	},
+	# Haughty noblewoman: fine dress, kept well apart from the sickness.
+	"donna_isabella": {
+		"outfit": "dress", "build": "slim",
+		"skin": Color(0.95, 0.85, 0.76), "trim_color": Color(0.5, 0.15, 0.2),
+		"hair": "long", "hair_color": Color(0.15, 0.1, 0.08),
+		"headwear": "kerchief", "headwear_color": Color(0.6, 0.1, 0.15),
+		"brow": 0.4, "mouth": -0.35, "idle": "sway",
+	},
+	# Weathered Genoese captain: dark coat, stern, arms-crossed stance.
+	"capitano_grimaldi": {
+		"outfit": "coat", "build": "stout",
+		"skin": Color(0.78, 0.6, 0.47), "legs_color": Color(0.12, 0.12, 0.13),
+		"trim_color": Color(0.1, 0.1, 0.12),
+		"hair": "short", "hair_color": Color(0.3, 0.28, 0.26),
+		"beard": "short", "beard_color": Color(0.3, 0.28, 0.26),
+		"headwear": "cap", "headwear_color": Color(0.1, 0.1, 0.12),
+		"brow": 0.5, "mouth": -0.3, "idle": "lean",
+	},
+	# Fussy notary: a long coat, always with a ledger under one arm.
+	"notaio_ruggero": {
+		"outfit": "coat", "build": "slim",
+		"skin": Color(0.88, 0.76, 0.64), "legs_color": Color(0.2, 0.18, 0.16),
+		"trim_color": Color(0.22, 0.18, 0.12),
+		"hair": "short", "hair_color": Color(0.4, 0.37, 0.33),
+		"headwear": "cap", "headwear_color": Color(0.22, 0.18, 0.12),
+		"prop": "book", "brow": 0.2, "mouth": -0.1, "eyes": "tired",
+		"idle": "fidget",
+	},
+	# Floury baker: coif and apron, kneading dough same as any village baker.
+	"cecco": {
+		"outfit": "tunic", "build": "stout",
+		"skin": Color(0.92, 0.75, 0.64), "trim_color": Color(0.5, 0.38, 0.22),
+		"hair": "short", "hair_color": Color(0.3, 0.26, 0.2),
+		"headwear": "coif", "headwear_color": Color(0.95, 0.93, 0.88),
+		"apron": true, "apron_color": Color(0.96, 0.94, 0.88),
+		"flour": true, "prop": "dough", "brow": -0.1, "mouth": 0.6,
+		"idle": "knead",
+	},
+	# Exhausted ship's surgeon: a plain coat, a flask always close at hand.
+	"fra_benedetto": {
+		"outfit": "robe", "build": "average",
+		"skin": Color(0.82, 0.68, 0.56), "trim_color": Color(0.3, 0.27, 0.22),
+		"hair": "tonsure", "hair_color": Color(0.5, 0.47, 0.44),
+		"beard": "short", "beard_color": Color(0.5, 0.47, 0.44),
+		"prop": "flask", "brow": -0.2, "mouth": -0.2, "eyes": "tired",
+		"idle": "fidget",
+	},
+	# Harbor herb-woman: plain dress, apron, a basket always at her hip.
+	"agata": {
+		"outfit": "dress", "build": "slim",
+		"skin": Color(0.84, 0.68, 0.55), "trim_color": Color(0.35, 0.3, 0.18),
+		"hair": "braid", "hair_color": Color(0.38, 0.3, 0.2),
+		"headwear": "straw_hat", "headwear_color": Color(0.4, 0.42, 0.26),
+		"apron": true, "apron_color": Color(0.55, 0.5, 0.36),
+		"prop": "basket", "brow": -0.15, "mouth": 0.3, "idle": "sway",
+	},
+	# Jovial harbor tavern keeper: apron, mug in hand, same trade anywhere.
+	"pino": {
+		"outfit": "tunic", "build": "stout",
+		"skin": Color(0.9, 0.66, 0.52), "legs_color": Color(0.28, 0.22, 0.18),
+		"trim_color": Color(0.26, 0.16, 0.08),
+		"hair": "short", "hair_color": Color(0.2, 0.15, 0.1),
+		"beard": "short", "beard_color": Color(0.2, 0.15, 0.1), "mustache": true,
+		"apron": true, "apron_color": Color(0.85, 0.82, 0.74),
+		"prop": "mug", "brow": -0.1, "mouth": 0.8, "idle": "wipe",
+	},
+	# Sweat-soaked dockhand, loud and visible by nature.
+	"nino": {
+		"outfit": "tunic", "build": "stout",
+		"skin": Color(0.76, 0.56, 0.42), "legs_color": Color(0.3, 0.26, 0.2),
+		"trim_color": Color(0.25, 0.2, 0.15),
+		"hair": "wild", "hair_color": Color(0.25, 0.2, 0.15),
+		"brow": 0.3, "mouth": 0.4, "idle": "fidget",
+	},
+	# The secret healer: a plain dockhand's tunic, deliberately unremarkable.
+	"turi": {
+		"outfit": "tunic", "build": "average",
+		"skin": Color(0.72, 0.54, 0.4), "legs_color": Color(0.26, 0.22, 0.18),
+		"trim_color": Color(0.2, 0.17, 0.14),
+		"hair": "short", "hair_color": Color(0.22, 0.17, 0.13),
+		"brow": -0.2, "mouth": -0.15, "eyes": "tired",
+		"carries_lantern": true, "idle": "lean",
+	},
+	# Grizzled fossore: broad hat, bent back, a shovel never far away.
+	"cola": {
+		"outfit": "tunic", "build": "average",
+		"skin": Color(0.7, 0.55, 0.42), "legs_color": Color(0.2, 0.18, 0.15),
+		"trim_color": Color(0.18, 0.15, 0.12),
+		"hair": "wild", "hair_color": Color(0.65, 0.63, 0.6),
+		"beard": "long", "beard_color": Color(0.6, 0.58, 0.55),
+		"headwear": "broad_hat", "headwear_color": Color(0.22, 0.18, 0.13),
+		"prop": "shovel", "brow": 0.3, "mouth": -0.3, "eyes": "tired",
+		"carries_lantern": true, "idle": "lean",
+	},
+	# Nursing sister: plain habit, quick and practiced hands.
+	"suor_maria": {
+		"outfit": "robe", "build": "slim",
+		"skin": Color(0.88, 0.76, 0.66), "trim_color": Color(0.85, 0.82, 0.78),
+		"hair": "none", "headwear": "kerchief", "headwear_color": Color(0.9, 0.88, 0.84),
+		"brow": -0.1, "mouth": 0.1, "idle": "wring",
+	},
+	# Quarantined refugee, thin but breathing, sitting up on her pallet.
+	"santuzza": {
+		"outfit": "dress", "build": "slim", "seated": true,
+		"skin": Color(0.88, 0.78, 0.7), "trim_color": Color(0.45, 0.4, 0.34),
+		"hair": "long", "hair_color": Color(0.3, 0.22, 0.16),
+		"headwear": "kerchief", "headwear_color": Color(0.65, 0.6, 0.5),
+		"brow": -0.6, "mouth": -0.2, "eyes": "tired", "idle": "wring",
+	},
 }
 
 const DEFAULT_LOOK: Dictionary = {"idle": "sway"}
