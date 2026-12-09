@@ -17,6 +17,10 @@ extends CharacterBody3D
 @export var sprint_fov_bonus: float = 8.0
 ## Strength of the fever's camera sway. Set to 0 if it causes motion sickness.
 @export var fever_sway: float = 1.0
+## Swimming speed (slower than walking) and vertical kick speed once
+## submerged in a level's water -- see `enter_water`/`exit_water`.
+@export var swim_speed: float = 2.0
+@export var swim_vertical_speed: float = 1.6
 
 const GRAVITY: float = 9.8
 
@@ -46,6 +50,13 @@ const TALK_FRAMING: float = 0.25
 
 
 var _lantern: OmniLight3D
+
+## True while standing inside a level's water Area3D (set by `enter_water`/
+## `exit_water`, called from that zone -- see `messina_harbor.gd`). Swapped
+## in by whichever level has open water; on levels without any, this never
+## becomes true and movement is unaffected.
+var _in_water: bool = false
+static var _underwater_env: Environment
 
 
 func _ready() -> void:
@@ -162,6 +173,14 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
+	if _in_water:
+		_swim_physics(delta)
+	else:
+		_land_physics(delta)
+	_update_interact_prompt()
+
+
+func _land_physics(delta: float) -> void:
 	# Double-tap sprint lasts only while forward stays held.
 	if _double_tap_sprint and not Input.is_action_pressed("move_forward"):
 		_double_tap_sprint = false
@@ -196,7 +215,68 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_footsteps(delta)
-	_update_interact_prompt()
+
+
+## Full-3D swimming: no gravity, no fall damage/landing logic, slower than
+## walking. Forward/back follow where the player is looking (so looking
+## down and swimming "forward" dives), left/right stay level; jump/sprint
+## (there's no dedicated up/down input mapped) give an extra vertical kick
+## to surface or dive.
+func _swim_physics(delta: float) -> void:
+	_air_speed = 0.0
+	_was_airborne = false
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var look_basis := head.global_transform.basis
+	var move := look_basis.x * input_dir.x + (-look_basis.z) * input_dir.y
+	if move.length() > 0.001:
+		move = move.normalized()
+	var vertical := 0.0
+	if Input.is_action_pressed("jump"):
+		vertical += 1.0
+	if Input.is_action_pressed("sprint"):
+		vertical -= 1.0
+	var target_vel := move * swim_speed + Vector3.UP * vertical * swim_vertical_speed
+	velocity = velocity.lerp(target_vel, clampf(6.0 * delta, 0.0, 1.0))
+	camera.fov = lerpf(camera.fov, _base_fov, clampf(8.0 * delta, 0.0, 1.0))
+	move_and_slide()
+
+
+## Called by a level's water Area3D (see `messina_harbor.gd`) when the
+## player's body enters it: switches to swim movement and tints the view.
+func enter_water() -> void:
+	if _in_water:
+		return
+	_in_water = true
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	camera.environment = _get_underwater_environment()
+
+
+## Called by a level's water Area3D when the player's body leaves it:
+## back to normal on-land movement and the ordinary view.
+func exit_water() -> void:
+	if not _in_water:
+		return
+	_in_water = false
+	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	camera.environment = null
+
+
+## A murky teal tint and heavier fog, applied only as this camera's own
+## environment override so it never touches the level's shared
+## WorldEnvironment (which the day/night system keeps adjusting).
+static func _get_underwater_environment() -> Environment:
+	if _underwater_env == null:
+		var env := Environment.new()
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.04, 0.16, 0.2)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.12, 0.32, 0.38)
+		env.ambient_light_energy = 0.9
+		env.fog_enabled = true
+		env.fog_light_color = Color(0.08, 0.28, 0.34)
+		env.fog_density = 0.09
+		_underwater_env = env
+	return _underwater_env
 
 
 func _update_interact_prompt() -> void:

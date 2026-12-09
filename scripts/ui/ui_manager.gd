@@ -105,6 +105,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## off the deferred `_show_intro()` below until a level has been chosen.
 func hold_for_level_select() -> void:
 	_level_select_active = true
+	# GameManager is an autoload, already ticking by default (state starts
+	# PLAYING) before any level has even loaded -- without this the in-game
+	# clock ran straight through the level-select screen.
+	GameManager.clock_paused = true
 
 
 ## Switches to `scene_path` (one of the level scenes) and then shows the
@@ -120,6 +124,7 @@ func _show_intro() -> void:
 	if _level_select_active:
 		return
 	if not show_story_intro:
+		GameManager.clock_paused = false
 		_show_first_card()
 		return
 	hud.hide_title_card()

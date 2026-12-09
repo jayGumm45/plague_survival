@@ -1,15 +1,26 @@
 extends RefCounted
 ## The stone quay, its sea wall and water, and the moored Genoese galleys
-## for "The Port of Messina, 1347".
+## for "The Port of Messina, 1347". The water is real: a carved-out basin
+## with a sandy floor several metres down, a swim-trigger Area3D the player
+## controller reacts to (see `player.gd`'s `enter_water`/`exit_water`), and
+## a school of fish plus a jellyfish drifting in the deep (see `sea_life.gd`).
 
 const Surf := preload("res://scripts/world/surf.gd")
 const Prims := preload("res://scripts/world/prims.gd")
 const Furnish := preload("res://scripts/world/furnish.gd")
+const SeaLife := preload("res://scripts/world/sea_life.gd")
+
+## How far below the quay's water-line the sea floor sits.
+const WATER_FLOOR_Y: float = -3.6
+## The water's visual surface height (matches the old purely-cosmetic plane).
+const WATER_SURFACE_Y: float = 0.04
 
 
-## A dressed strip of the harborfront: bollards, a low sea wall (keeps the
-## player from wandering onto the "water"), the water itself, and coiled
-## mooring rope and dropped cargo along the stones.
+## A dressed strip of the harborfront: bollards, a low sea-wall lip
+## (cosmetic only now -- it no longer blocks the player, who can walk
+## straight off the quay into the water), the water itself (a real, deep,
+## swimmable volume with fish), and coiled mooring rope and dropped cargo
+## along the stones.
 static func quay(parent: Node3D, x0: float, x1: float, wall_z: float) -> void:
 	var bollard_mat := Surf.p("ashlar_pale")
 	var n := int((x1 - x0) / 4.0)
@@ -18,10 +29,23 @@ static func quay(parent: Node3D, x0: float, x1: float, wall_z: float) -> void:
 		Prims.cyl(parent, 0.1, 0.14, 0.55, bollard_mat, Vector3(x, 0.27, wall_z - 0.4), Vector3.ZERO, 10, false, true)
 		Prims.sph(parent, 0.12, Surf.iron(), Vector3(x, 0.58, wall_z - 0.4))
 
-	Prims.box(parent, Vector3(x1 - x0 + 2.0, 0.65, 0.5), bollard_mat, Vector3((x0 + x1) * 0.5, 0.32, wall_z), Vector3.ZERO, false, true)
+	# Low sea-wall lip: kept for the look of the quay's edge, but no longer
+	# solid, so the player can walk off the quay into the water.
+	Prims.box(parent, Vector3(x1 - x0 + 2.0, 0.65, 0.5), bollard_mat, Vector3((x0 + x1) * 0.5, 0.32, wall_z), Vector3.ZERO, false, false)
 
-	var water := Surf.color(Color(0.1, 0.22, 0.28, 0.88), 0.15)
-	Prims.box(parent, Vector3(x1 - x0 + 40.0, 0.04, 46.0), water, Vector3((x0 + x1) * 0.5, 0.04, wall_z + 24.0))
+	var water_cx := (x0 + x1) * 0.5
+	var water_cz := wall_z + 24.0
+	var water_w := x1 - x0 + 40.0
+	var water_d := 46.0
+
+	# Translucent enough to see fish from above (and the surface from below).
+	var water := Surf.color(Color(0.1, 0.24, 0.3, 0.55), 0.1)
+	Prims.box(parent, Vector3(water_w, 0.04, water_d), water, Vector3(water_cx, WATER_SURFACE_Y, water_cz))
+
+	_carve_basin(parent, water_cx, water_cz, water_w, water_d)
+	_sea_floor(parent, water_cx, water_cz, water_w, water_d)
+	_water_zone(parent, water_cx, water_cz, water_w, water_d)
+	SeaLife.populate(parent, Vector3(water_cx, WATER_FLOOR_Y + 1.4, water_cz), Vector3(water_w * 0.5 - 3.0, 1.1, water_d * 0.5 - 3.0))
 
 	for i in range(5):
 		var x2 := lerpf(x0 + 1.5, x1 - 1.5, float(i) / 4.0)
@@ -32,6 +56,55 @@ static func quay(parent: Node3D, x0: float, x1: float, wall_z: float) -> void:
 	Furnish.barrel(parent, Vector3(x0 + 3.6, 0, wall_z - 3.2))
 	Furnish.sack(parent, Vector3(x1 - 2.0, 0, wall_z - 3.0), Color(0.68, 0.6, 0.42), 0.32)
 	Furnish.sack(parent, Vector3(x1 - 2.8, 0, wall_z - 2.3), Color(0.68, 0.6, 0.42), 0.32)
+
+
+## Hollows a hole, the size of the water's footprint, straight through the
+## level's "Ground" slab (a single flat CSGBox3D covering the whole town)
+## so there is no solid collision under the water. The sea floor built by
+## `_sea_floor` sits well below the bottom of this hole.
+static func _carve_basin(parent: Node3D, cx: float, cz: float, w: float, d: float) -> void:
+	var ground := parent.get_node_or_null("../Ground")
+	if not ground:
+		return
+	var pit := CSGBox3D.new()
+	pit.operation = CSGShape3D.OPERATION_SUBTRACTION
+	pit.size = Vector3(w, 3.0, d)
+	pit.position = Vector3(cx, -0.5, cz) - ground.position
+	ground.add_child(pit)
+
+
+## A sandy sea floor a few metres down, with real collision, so swimming
+## has a bottom instead of an endless drop.
+static func _sea_floor(parent: Node3D, cx: float, cz: float, w: float, d: float) -> void:
+	var sand := Surf.color(Color(0.56, 0.5, 0.36), 0.95)
+	var thickness := 0.6
+	Prims.box(parent, Vector3(w - 2.0, thickness, d - 2.0), sand,
+			Vector3(cx, WATER_FLOOR_Y - thickness * 0.5, cz), Vector3.ZERO, false, true)
+
+
+## The swim-trigger: an Area3D spanning the water's full depth (sea floor to
+## just above the surface). Tells anything with `enter_water`/`exit_water`
+## methods (the player) when it's submerged, without touching movement
+## physics itself -- no collision shape here blocks the player at all.
+static func _water_zone(parent: Node3D, cx: float, cz: float, w: float, d: float) -> void:
+	var zone_top := WATER_SURFACE_Y + 1.0
+	var zone_bottom := WATER_FLOOR_Y
+	var zone := Area3D.new()
+	zone.collision_layer = 0
+	zone.collision_mask = 1
+	zone.position = Vector3(cx, (zone_top + zone_bottom) * 0.5, cz)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(w - 1.0, zone_top - zone_bottom, d - 1.0)
+	shape.shape = box
+	zone.add_child(shape)
+	parent.add_child(zone)
+	zone.body_entered.connect(func(body: Node) -> void:
+		if body.has_method("enter_water"):
+			body.enter_water())
+	zone.body_exited.connect(func(body: Node) -> void:
+		if body.has_method("exit_water"):
+			body.exit_water())
 
 
 static func _rope_coil(parent: Node3D, pos: Vector3) -> void:

@@ -1117,14 +1117,20 @@ func _build_grave(pos: Vector3, yaw: float, k: int) -> void:
 
 
 func _build_cottages() -> void:
+	# Positions pulled closer to their nearest neighbor (roughly a third
+	# tighter) than the original layout, while keeping clear of the
+	# hardcoded story/farm buildings in story_buildings.gd/farm_buildings.gd
+	# (those positions aren't ours to move) so the trail network -- built
+	# fresh from _buildings in _build_trails_and_signs() -- still reaches
+	# every door.
 	var specs := [
-		{"pos": Vector3(-40, 0, 4), "yaw": 15.0, "cross": true},
-		{"pos": Vector3(-38, 0, 22), "yaw": -25.0, "cross": false},
+		{"pos": Vector3(-39.65, 0, 7.15), "yaw": 15.0, "cross": true},
+		{"pos": Vector3(-38.35, 0, 18.85), "yaw": -25.0, "cross": false},
 		{"pos": Vector3(-18, 0, -22), "yaw": 30.0, "cross": false},
-		{"pos": Vector3(6, 0, 18), "yaw": -15.0, "cross": false},
-		{"pos": Vector3(-4, 0, 26), "yaw": 5.0, "cross": true},
-		{"pos": Vector3(20, 0, 14), "yaw": 40.0, "cross": false},
-		{"pos": Vector3(32, 0, 20), "yaw": -20.0, "cross": false},
+		{"pos": Vector3(4.25, 0, 19.4), "yaw": -15.0, "cross": false},
+		{"pos": Vector3(-2.25, 0, 24.6), "yaw": 5.0, "cross": true},
+		{"pos": Vector3(22.1, 0, 15.05), "yaw": 40.0, "cross": false},
+		{"pos": Vector3(29.9, 0, 18.95), "yaw": -20.0, "cross": false},
 	]
 	for i in range(specs.size()):
 		var s = specs[i]

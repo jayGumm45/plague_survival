@@ -43,21 +43,26 @@ func _square() -> void:
 
 
 func _buildings() -> void:
-	Buildings.church(self, Vector3(12, 0, -24), 0.0)
-	Buildings.villa_isabella(self, Vector3(-32, 0, -28), 0.0)
-	Buildings.dogana(self, Vector3(20, 0, 34), 180.0)
-	Buildings.bakery(self, Vector3(-9, 0, 6), 90.0)
-	Buildings.tavern(self, Vector3(14, 0, 24), 180.0)
-	Buildings.dockhands_shed(self, Vector3(24, 0, 42), 0.0)
-	Buildings.herbalist_hut(self, Vector3(-24, 0, -2), 90.0)
-	Buildings.infirmary_tent(self, Vector3(-16, 0, 32), 0.0)
+	# Pulled in noticeably from the original, sprawled-out layout -- this
+	# is the level that got the biggest spacing complaint, so these moves
+	# are bigger than Village's or Cairo's. Every new position was checked
+	# by hand against every other building's footprint (half-size plus a
+	# clearance margin for the player capsule) so nothing overlaps.
+	Buildings.church(self, Vector3(10, 0, -20), 0.0)
+	Buildings.villa_isabella(self, Vector3(-24, 0, -21), 0.0)
+	Buildings.dogana(self, Vector3(15, 0, 28), 180.0)
+	Buildings.bakery(self, Vector3(-6, 0, 4), 90.0)
+	Buildings.tavern(self, Vector3(9, 0, 18), 180.0)
+	Buildings.dockhands_shed(self, Vector3(19, 0, 36), 0.0)
+	Buildings.herbalist_hut(self, Vector3(-18, 0, -2), 90.0)
+	Buildings.infirmary_tent(self, Vector3(-12, 0, 24), 0.0)
 
 
 func _harbor() -> void:
 	Harbor.quay(self, -14.0, 36.0, 52.0)
 	Harbor.galley(self, Vector3(8, 0, 60), 0.0, 14.0)
 	Harbor.galley(self, Vector3(26, 0, 61), 12.0, 13.0)
-	Buildings.watchtower(self, Vector3(33, 0, 50), 0.0)
+	Buildings.watchtower(self, Vector3(28, 0, 44), 0.0)
 
 
 func _graveyard_area() -> void:
@@ -70,25 +75,48 @@ func _lazaretto_area() -> void:
 
 
 func _quarantined_house() -> void:
-	Buildings.quarantined_house(self, Vector3(6, 0, -6), 0.0)
+	Buildings.quarantined_house(self, Vector3(5, 0, -7), 0.0)
 
 
+## The original layout put the 16-tree bulk of the treeline at z -58..-50,
+## which is 8-16 units north of every NPC and building in the level (the
+## northernmost of either is Cola/the graveyard at z=-42) -- the trees
+## weren't broken, they were just placed well outside the area the player
+## ever actually walks into. Re-placed here along the paths between
+## buildings, around the square, and near the harbor plaza/villa/graveyard
+## where the player will actually pass them, with every spot checked by
+## hand against the (now-tighter) building footprints above so none of
+## them end up buried in a wall.
 func _trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1347
-	# A treeline north of the town, and scattered olives near the villa
-	# and plague pit.
-	for i in range(16):
-		var x := rng.randf_range(-55, 55)
-		var z := rng.randf_range(-58, -50)
-		if rng.randf() > 0.4:
-			_cypress(Vector3(x, 0, z), rng)
-		else:
-			_olive(Vector3(x, 0, z), rng)
+
+	# Cypress along the paths linking the square to the church, the
+	# quarantined house, the harbor plaza, and the villa/herbalist corner.
+	var cypress_spots := [
+		Vector3(2, 0, -16), Vector3(-2, 0, 14), Vector3(18, 0, 10),
+		Vector3(-18, 0, 16), Vector3(28, 0, 28), Vector3(-6, 0, 38),
+		Vector3(31, 0, 47), Vector3(15, 0, 43), Vector3(38, 0, 36),
+		Vector3(-28, 0, -14), Vector3(0, 0, -30),
+	]
+	for p in cypress_spots:
+		_cypress(p + Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)), rng)
+
+	# Olive trees around Donna Isabella's villa, kept clear of its walls
+	# and loggia.
+	for off in [Vector3(-8, 0, 0), Vector3(8, 0, -2), Vector3(0, 0, -7),
+			Vector3(-7, 0, -6), Vector3(5, 0, -7), Vector3(-9, 0, 6)]:
+		_olive(Vector3(-24, 0, -21) + off, rng)
+
+	# A thinner backdrop treeline on the northern skyline -- still visible
+	# from the villa and the graveyard, unlike the original's far-off strip.
 	for i in range(6):
-		_olive(Vector3(-32 + rng.randf_range(-7, 11), 0, -28 + rng.randf_range(-5, 7)), rng)
-	for i in range(5):
-		_cypress(Vector3(-46 + rng.randf_range(-7, 7), 0, -42 + rng.randf_range(-7, -3)), rng)
+		var x := rng.randf_range(-40, 40)
+		_cypress(Vector3(x, 0, -48), rng)
+
+	# A few more olives near the plague pit, where Cola keeps watch.
+	for i in range(4):
+		_olive(Vector3(-46 + rng.randf_range(-6, 6), 0, -38 + rng.randf_range(-3, 3)), rng)
 
 
 ## A tall, thin, dark cypress -- a tapering cone instead of the original

@@ -44,7 +44,7 @@ func _souk() -> void:
 	Souk.spice_sacks(self, Vector3(-3.6, 0, -0.6))
 	Souk.cloth_stall(self, Vector3(-10, 0, -1), 0.0)
 	Souk.scribe_kiosk(self, Vector3(10, 0, -1), 0.0)
-	Buildings.bakery(self, Vector3(-17, 0, -6), 0.0)
+	Buildings.bakery(self, Vector3(-14, 0, -5), 0.0)
 	Furnish.crate(self, Vector3(5, 0, -4))
 	Furnish.cart(self, Vector3(-4, 0, 4), 15.0, true)
 
@@ -54,15 +54,18 @@ func _mosque_area() -> void:
 
 
 func _residential() -> void:
+	# Pulled closer together than the original spread-out layout -- each
+	# move checked by hand against its neighbors' footprints (half-size
+	# plus a clearance margin) so nothing overlaps or blocks a doorway.
 	Buildings.courtyard_house(self, Vector3(28, 0, -15), 0.0, Vector3(8, 3.6, 8))
-	Buildings.clinic(self, Vector3(38, 0, -9), 0.0)
-	Buildings.loom_house(self, Vector3(50, 0, 4), 0.0)
-	Buildings.abandoned_house(self, Vector3(38, 0, 16), 0.0)
+	Buildings.clinic(self, Vector3(37, 0, -10), 0.0)
+	Buildings.loom_house(self, Vector3(45, 0, -2), 0.0)
+	Buildings.abandoned_house(self, Vector3(36, 0, 7), 0.0)
 
 
 func _caravanserai_and_gate() -> void:
-	Buildings.caravanserai_corner(self, Vector3(-35, 0, 8))
-	Buildings.guardpost(self, Vector3(-50, 0, 0), 0.0)
+	Buildings.caravanserai_corner(self, Vector3(-40, 0, 6))
+	Buildings.guardpost(self, Vector3(-47, 0, 1), 0.0)
 	Buildings.gate(self, Vector3(-63, 0, 0), 0.0, 4.0)
 
 
