@@ -33,9 +33,9 @@ const LEVELS: Array[Dictionary] = [
 	},
 	{
 		"id": "secret",
-		"title": "The Secret Passage",
-		"subtitle": "A hidden room in the library",
-		"description": "Somewhere in the library, a loose flagstone hides a passage -- and the proof you need is sealed behind it. A different healer altogether, and this one has been hiding in plain sight.",
+		"title": "The Alleys of Cairo, 1348",
+		"subtitle": "Winter in a city of a third its people",
+		"description": "The Sultan has fled to Siryaqus and left the quarter to its qadis and its dead. Twelve suspects, a hidden cellar behind a collapsed courtyard wall, and a healer who has been hiding in the most ordinary trade in the city.",
 		"scene_path": "res://scenes/levels/Village_Secret.tscn",
 		"is_default": false,
 	},

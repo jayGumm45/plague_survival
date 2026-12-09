@@ -47,6 +47,19 @@ const SUSPECTS: Dictionary = {
 	"turi": {"name": "Turi", "role": "a dockhand"},
 	"cola": {"name": "Cola", "role": "the plague-pit digger"},
 	"suor_maria": {"name": "Suor Maria", "role": "a nursing sister"},
+	# -------------------------------------------- "The Alleys of Cairo" level
+	"rashid": {"name": "Imam Rashid al-Din", "role": "a religious scholar"},
+	"butrus": {"name": "Hakim Butrus", "role": "a physician"},
+	"kulthum": {"name": "Umm Kulthum", "role": "a midwife"},
+	"khalil": {"name": "Khalil", "role": "a baker"},
+	"fatima": {"name": "Fatima", "role": "a cloth merchant"},
+	"qaraja": {"name": "Sergeant Qaraja", "role": "a Mamluk soldier"},
+	"ibrahim": {"name": "Ibrahim", "role": "a scribe"},
+	"yusuf": {"name": "Yusuf al-Maghribi", "role": "a traveling pilgrim"},
+	"idris": {"name": "Idris", "role": "a water-carrier"},
+	"zaynab": {"name": "Zaynab", "role": "a weaver"},
+	"marzuq": {"name": "Old Marzuq", "role": "the gatekeeper"},
+	"dawud": {"name": "Dawud", "role": "the grave-digger"},
 }
 
 const MARK_LABELS: Array[String] = ["Undecided", "Suspicious", "Prime suspect", "Cleared"]
@@ -393,31 +406,245 @@ const CLUE_DB: Dictionary = {
 		"text": "A sea-chart of the eastern ports beside a register of what each galley carries and whom it answers to. A scrawled note in the margin, not in the clerk's hand: 'God have mercy on whoever is left to tend the sick when the ink runs out.'",
 		"kind": Kind.BOOK, "about": [],
 	},
-	# --------------------------------------- "The Secret Passage" level
+	# --------------------------------------------- "The Alleys of Cairo" level
+	# Winter 1347-48, the real historical peak of the Black Death in Cairo.
+	# Twelve suspects crowded into the alleys around the souk and the
+	# mosque, and a secret healer who earns his freedom of the city by
+	# carrying water, not by any trade worth suspecting.
 	"secret_passage": {
 		"title": "A Hidden Way",
-		"text": "Behind the library's shelf, a flagstone grinds aside to reveal a narrow passage and a hidden room beyond -- someone built this to stay unseen.",
-		"kind": Kind.EVIDENCE, "about": ["anselm"],
+		"text": "Behind a collapsed wall in an abandoned courtyard house, a loose course of mudbrick gives way to a narrow stair and a hidden cellar beyond -- someone built this to stay unseen.",
+		"kind": Kind.EVIDENCE, "about": ["idris"],
 	},
-	"anselm_hidden_journal": {
-		"title": "A Journal in a Secret Hand",
-		"text": "Behind the false shelf: a journal in a neat Latin hand. Doses of angelica and wormwood, recorded by name and by date -- and every date matches a night the bell was not rung for a burial.",
-		"kind": Kind.EVIDENCE, "about": ["anselm"],
+	"signet_ring_cairo": {
+		"title": "A Signet Dropped in the Alley",
+		"text": "A small silver ring, its face cut with a physician's mortar and pestle -- the mark the Bimaristan al-Mansuri issues to its apprentices on completing their training. Whoever dropped it was never meant to still have it.",
+		"kind": Kind.EVIDENCE, "about": [],
 	},
-	"anselm_true_remedies": {
-		"title": "A Locked Cabinet of Herbs",
-		"text": "Bundles of angelica root and wormwood, freshly cut and carefully labelled -- far more than one blind old monk could ever gather for himself.",
-		"kind": Kind.EVIDENCE, "about": ["anselm"],
+	"fatima_stall_ledger": {
+		"title": "Fatima's Stall Ledger",
+		"text": "A cloth merchant's tidy accounts: bolts of linen and cotton sold by the cubit, indigo-dyed wool bought back from a weaver at a loss. Nothing in it smells of medicine -- only of a careful woman keeping her trade afloat in a dying city.",
+		"kind": Kind.EVIDENCE, "about": ["fatima", "zaynab"],
 	},
-	"anselm_secret_coat": {
-		"title": "A Coat on a Hidden Peg",
-		"text": "A waxed coat, gloves, and a spare beaked mask, its beak stuffed with rosemary and mint. The coat is cut small, for a stooped, slight frame.",
-		"kind": Kind.EVIDENCE, "about": ["anselm"],
+	"khalil_oven": {
+		"title": "The Baker's Cold Oven",
+		"text": "Khalil's oven, stone cold long after the muezzin's last call. No fire banked, no dough rising -- and no baker anywhere behind his own stall.",
+		"kind": Kind.EVIDENCE, "about": ["khalil"],
 	},
-	"anselm_candlelight": {
-		"title": "A Steady Hand in the Dark",
-		"text": "Hal mentions, almost in passing, that the library window burns long after curfew some nights -- and that whoever trims that wick does it with a far steadier hand than a blind man's.",
-		"kind": Kind.TESTIMONY, "about": ["anselm"],
+	"khalil_slate": {
+		"title": "The Baker's Alms Tally",
+		"text": "A board chalked with names of households owed a loaf 'for the sake of God' -- the old custom of charitable bread. Several names belong to houses the quarter had already given up for the sickness.",
+		"kind": Kind.EVIDENCE, "about": ["khalil"],
+	},
+	"sultan_decree": {
+		"title": "A Posted Decree",
+		"text": "A crier's decree nailed to the mosque wall: the Sultan An-Nasir Hasan has removed himself and his household to Siryaqus until God lifts the pestilence from Cairo. The city is left to its amirs, its qadis, and whoever still has the nerve to walk its alleys at night.",
+		"kind": Kind.BOOK, "about": [],
+	},
+	"idris_water_station": {
+		"title": "A Water-Carrier's Station",
+		"text": "Idris's water jars, lined up by the fountain, each one wiped clean. Tucked behind the last jar, out of sight of the street, a second waterskin -- this one smelling faintly of angelica, not of the river.",
+		"kind": Kind.EVIDENCE, "about": ["idris"],
+	},
+	"souk_spice_sack": {
+		"title": "A Sack in the Spice Souk",
+		"text": "A merchant's sack stencilled with the mark of a Fustat spice trader: cumin and coriander for cooking, and underneath, half-hidden, a false bottom holding dried wormwood and citron peel -- far more than any kitchen needs.",
+		"kind": Kind.EVIDENCE, "about": [],
+	},
+	"mosque_registry": {
+		"title": "The Mosque's Charity Registry",
+		"text": "Imam Rashid's own hand, recording the waqf's alms: bread, coin and cloth given to the poor of the quarter, each name and each date entered faithfully. Nothing here is hidden -- it is the opposite of hiding, every gift recorded for God and the quarter both to see.",
+		"kind": Kind.BOOK, "about": ["rashid"],
+	},
+	"book_qanun": {
+		"title": "Al-Qanun fi al-Tibb",
+		"text": "Ibn Sina's great Canon of Medicine: fevers are to be cooled, not sweated; angelica root and wormwood are named among the sovereign remedies against a pestilential air. Whoever last read this copy left a water-carrier's wet thumbprint on the margin.",
+		"kind": Kind.BOOK, "about": ["idris"],
+	},
+	"book_tasrif": {
+		"title": "Al-Tasrif",
+		"text": "Al-Zahrawi's great surgical treatise, its pages on wound-dressing and the lancing of buboes worn soft from handling -- the handling of someone who returns to it again and again, not someone leafing through it once out of curiosity.",
+		"kind": Kind.BOOK, "about": [],
+	},
+	"book_hisba": {
+		"title": "A Manual of Market Regulation",
+		"text": "A muhtasib's handbook on weights, measures and honest trade in the souk -- which spice-sellers may be trusted, which bakers short their customers, and a note in the margin on 'physicians who practice without the license of the chief hakim.'",
+		"kind": Kind.BOOK, "about": ["butrus"],
+	},
+	"butrus_bench": {
+		"title": "Hakim Butrus's Examination Bench",
+		"text": "Butrus's public bench in the souk: lancets, a scale for weighing doses, a line of patients waiting in plain daylight. Everything here is done in the open, under a dozen watching eyes.",
+		"kind": Kind.EVIDENCE, "about": ["butrus"],
+	},
+	"butrus_summons": {
+		"title": "A Summons from the Citadel",
+		"text": "A sealed note ordering Hakim Butrus to attend the Citadel after dark, 'on a matter of the amir's household, to be spoken of to no one.' It explains three nights the souk swore he'd vanished -- and has nothing at all to do with the alleys below.",
+		"kind": Kind.EVIDENCE, "about": ["butrus"],
+	},
+	"qaraja_bimaristan_record": {
+		"title": "A Roster from the Bimaristan",
+		"text": "Sergeant Qaraja's old duty roster from his years guarding the Bimaristan al-Mansuri: among the apprentice hakims dismissed after a patient's death under suspicious circumstances, one name stands out for how ordinary it now sounds -- Idris.",
+		"kind": Kind.EVIDENCE, "about": ["idris", "qaraja"],
+	},
+	"ibrahim_burial_gap": {
+		"title": "A Gap in the Burial Register",
+		"text": "Ibrahim's careful burial register for the quarter, month by month -- except for a run of nights where households that should, by every account, have lost someone, simply did not. The gap matches no feast day, no holiday, nothing but someone else's work.",
+		"kind": Kind.EVIDENCE, "about": [],
+	},
+	"marzuq_night_rounds": {
+		"title": "The Gatekeeper's Night Log",
+		"text": "Old Marzuq's log of who passes the quarter gate after the curfew drum: night-soil men, the watch, and -- again and again, every few nights -- 'the water-carrier, on his rounds,' waved through without a second look, same as always.",
+		"kind": Kind.EVIDENCE, "about": ["idris", "marzuq"],
+	},
+	"dawud_tally": {
+		"title": "The Grave-Digger's Chalk Tally",
+		"text": "Dawud's tally of the dead, quarter by quarter -- and a handful of households that, against every expectation, never appear on it at all. He's dug for their neighbors on both sides.",
+		"kind": Kind.EVIDENCE, "about": [],
+	},
+	"dawud_beaked_mask": {
+		"title": "A Mask Among the Grave-Cloths",
+		"text": "Half-buried among old burial shrouds at the edge of the cemetery: a plague mask in the old Latin style, its beak stuffed with dried citron and wormwood -- an odd thing to find in a Cairene graveyard, further still from any grave-digger's own trade.",
+		"kind": Kind.EVIDENCE, "about": [],
+	},
+	"zaynab_dye_ledger": {
+		"title": "Zaynab's Dye Accounts",
+		"text": "A weaver's dye ledger: indigo bought by the basket, her hands stained blue-black for weeks at a time as a plain mark of her trade -- not, as some in the quarter whisper, a healer's stained gloves.",
+		"kind": Kind.EVIDENCE, "about": ["zaynab"],
+	},
+	"kulthum_basket": {
+		"title": "Umm Kulthum's Basket",
+		"text": "A midwife's basket: clean linen, a birthing stool's leather strap, and a modest pouch of fennel and fenugreek for laboring mothers -- an honest trade's tools, nothing stranger.",
+		"kind": Kind.EVIDENCE, "about": ["kulthum"],
+	},
+	"yusuf_satchel": {
+		"title": "Yusuf's Satchel",
+		"text": "A pilgrim's worn satchel: a Qur'an, a water-stained itinerary from Fez to Mecca and back, and two foreign medical pamphlets picked up in a Tunis market -- the satchel of a man who has simply seen a great deal of the world, not practiced in it.",
+		"kind": Kind.EVIDENCE, "about": ["yusuf"],
+	},
+	"idris_hidden_journal": {
+		"title": "A Hakim's Journal in a Water-Carrier's Hand",
+		"text": "Behind the cellar's false brick: a journal recording doses of angelica and wormwood by name and by date, in a hand trained far beyond what any water-carrier is taught. Every date matches a night Dawud's tally stayed one name shorter than it should have.",
+		"kind": Kind.EVIDENCE, "about": ["idris"],
+	},
+	"idris_remedy_cache": {
+		"title": "A Cache of True Remedies",
+		"text": "Bundles of angelica root and wormwood, carefully dried and labelled in the same hand as the hidden journal -- far more than one humble trade could ever need, or afford.",
+		"kind": Kind.EVIDENCE, "about": ["idris"],
+	},
+	"idris_mask_coat": {
+		"title": "A Coat on a Cellar Peg",
+		"text": "A plain dark coat and a cloth mask stuffed with citron peel and wormwood, hanging on a peg beside a spare waterskin -- a healer's disguise built from a water-carrier's own ordinary belongings.",
+		"kind": Kind.EVIDENCE, "about": ["idris"],
+	},
+	"rashid_almsgiving": {
+		"title": "The Imam's Night Rounds",
+		"text": "Rashid admits he walks the quarter himself after dark sometimes, delivering the waqf's alms quietly so the receiving household isn't shamed before its neighbors. 'Charity given loudly is charity half-spoiled,' he says.",
+		"kind": Kind.TESTIMONY, "about": ["rashid"],
+	},
+	"rashid_suspects": {
+		"title": "The Imam's Suspicions",
+		"text": "Rashid wonders aloud about Hakim Butrus, 'a physician no one can account for on three separate nights,' and about the weaver Zaynab, 'whose hands are never clean of some strange stain.'",
+		"kind": Kind.TESTIMONY, "about": ["butrus", "zaynab"],
+	},
+	"butrus_defense": {
+		"title": "Butrus's Account",
+		"text": "Pressed on his absences, Butrus grows tight-lipped: 'I attend whoever summons me, and some summonses are not mine to speak of.' He won't say the Citadel's name, only that it is not what the souk imagines.",
+		"kind": Kind.TESTIMONY, "about": ["butrus"],
+	},
+	"butrus_suspects": {
+		"title": "Butrus's Suspicions",
+		"text": "Butrus, half joking and half not, nods toward Idris: 'A water-carrier goes everywhere a hakim can't, and nobody thinks to search a man carrying water.' He says it like a compliment, not an accusation.",
+		"kind": Kind.TESTIMONY, "about": ["idris"],
+	},
+	"kulthum_remedies": {
+		"title": "Umm Kulthum on Her Trade",
+		"text": "Kulthum says plainly that a midwife who didn't know fennel from foxglove would have buried half the quarter's mothers by now. 'My medicine is for the living who are about to be born. Ask the water-carrier about the dying, if you want a healer.'",
+		"kind": Kind.TESTIMONY, "about": ["kulthum", "idris"],
+	},
+	"kulthum_suspects": {
+		"title": "Umm Kulthum's Suspicions",
+		"text": "Kulthum says the scribe Ibrahim 'counts the dead too carefully for an honest man's comfort,' and that the gatekeeper Marzuq 'waves through at the curfew drum whoever he pleases, water-carrier or thief alike.'",
+		"kind": Kind.TESTIMONY, "about": ["ibrahim", "marzuq"],
+	},
+	"khalil_gossip": {
+		"title": "Khalil's Gossip",
+		"text": "Everyone talks at the oven sooner or later, and Khalil repeats it all: the sultan's own flight to Siryaqus, Butrus's mysterious nights, Zaynab's stained hands, and old Marzuq's habit of waving the water-carrier through the gate without so much as a glance.",
+		"kind": Kind.TESTIMONY, "about": ["butrus", "zaynab", "marzuq"],
+	},
+	"khalil_suspects": {
+		"title": "Khalil's Suspicions",
+		"text": "If pressed, Khalil guesses at Hakim Butrus -- 'too many nights unaccounted for a man who treats the sick in broad daylight' -- or the pilgrim Yusuf, 'carrying foreign medicine books nobody here can even read.'",
+		"kind": Kind.TESTIMONY, "about": ["butrus", "yusuf"],
+	},
+	"fatima_suspicions": {
+		"title": "Fatima's Suspicions",
+		"text": "Fatima suspects Zaynab -- 'her hands are stained like a healer's gloves, and she sells me back dyed wool at a loss, as if money means less to her than it should' -- or Imam Rashid, 'who walks the alleys after the drum beats curfew, charity or not.'",
+		"kind": Kind.TESTIMONY, "about": ["zaynab", "rashid"],
+	},
+	"fatima_testimony": {
+		"title": "Fatima on the Souk's Rumors",
+		"text": "Fatima says half the souk whispers about Zaynab's indigo-stained hands, 'as if dye and medicine stain a woman's skin the same color.' She's sold Zaynab enough wool herself to know better.",
+		"kind": Kind.TESTIMONY, "about": ["zaynab"],
+	},
+	"qaraja_duty": {
+		"title": "Sergeant Qaraja's Duty",
+		"text": "Qaraja says his watch keeps the quarter's gates and little else -- he hasn't the time, or frankly the learning, to play physician. He served years at the Bimaristan al-Mansuri as a guard, though, and remembers more of it than he lets on.",
+		"kind": Kind.TESTIMONY, "about": ["qaraja"],
+	},
+	"qaraja_suspects": {
+		"title": "Sergeant Qaraja's Suspicions",
+		"text": "Qaraja would look first at Hakim Butrus, 'a man with the learning and three nights he won't account for,' before he'd ever suspect a water-carrier of anything grander than carrying water.",
+		"kind": Kind.TESTIMONY, "about": ["butrus"],
+	},
+	"ibrahim_testimony": {
+		"title": "Ibrahim's Account",
+		"text": "Ibrahim says he simply records what the quarter's households report to him -- births, deaths, and the occasional miracle he's long since stopped trying to explain. 'God is more generous some months than others. Or someone is.'",
+		"kind": Kind.TESTIMONY, "about": [],
+	},
+	"ibrahim_suspects": {
+		"title": "Ibrahim's Suspicions",
+		"text": "Ibrahim points to the pilgrim Yusuf, 'who reads foreign medicine like scripture,' and to Imam Rashid, 'whose charity could easily carry more than bread to a crossed door after dark.'",
+		"kind": Kind.TESTIMONY, "about": ["yusuf", "rashid"],
+	},
+	"yusuf_sighting": {
+		"title": "Yusuf's Sighting",
+		"text": "Yusuf, restless some nights with a traveler's habits, admits he once saw the water-carrier Idris slip into the ruined courtyard house near the mosque well after the curfew drum, moving like a man who knew exactly where his feet were going in the dark.",
+		"kind": Kind.TESTIMONY, "about": ["idris"],
+	},
+	"yusuf_suspects": {
+		"title": "Yusuf's Suspicions",
+		"text": "Yusuf shrugs and says he's a stranger here, but if he had to guess, he'd look at Hakim Butrus first -- 'the only man in this quarter with a physician's excuse for anything he's asked about.'",
+		"kind": Kind.TESTIMONY, "about": ["butrus"],
+	},
+	"zaynab_testimony": {
+		"title": "Zaynab on Her Hands",
+		"text": "Zaynab holds up her stained fingers without being asked. 'Indigo, not a healer's gloves. I've dyed wool since I was a girl. Ask Fatima how much of it she's sold for me.'",
+		"kind": Kind.TESTIMONY, "about": ["zaynab", "fatima"],
+	},
+	"zaynab_suspects": {
+		"title": "Zaynab's Suspicions",
+		"text": "Zaynab thinks it's Umm Kulthum -- 'who else in this quarter already has every herb a healer would need, and a reason to be out at all hours' -- though she admits she has no proof beyond a midwife's basket.",
+		"kind": Kind.TESTIMONY, "about": ["kulthum"],
+	},
+	"marzuq_testimony": {
+		"title": "Old Marzuq's Account",
+		"text": "Marzuq says he's kept this gate for eleven years and waves through whoever the curfew allows -- the watch, the night-soil men, and the water-carrier, 'who has more business with that gate at odd hours than any ten other men in this quarter put together, now that you mention it.'",
+		"kind": Kind.TESTIMONY, "about": ["idris"],
+	},
+	"marzuq_suspects": {
+		"title": "Old Marzuq's Suspicions",
+		"text": "Marzuq would sooner suspect the scribe Ibrahim, 'who knows every death in this quarter before the family's finished weeping,' than any of the ordinary souls who pass his gate each night.",
+		"kind": Kind.TESTIMONY, "about": ["ibrahim"],
+	},
+	"dawud_gossip": {
+		"title": "Dawud's Gossip",
+		"text": "Dawud, waist-deep in a fresh grave, says the dead tell him plenty if you know how to listen: Butrus's unexplained nights, the imam's alms that look a great deal like house calls, and a water-carrier who's awfully easy to overlook.",
+		"kind": Kind.TESTIMONY, "about": ["butrus", "rashid"],
+	},
+	"dawud_suspects": {
+		"title": "Dawud's Suspicions",
+		"text": "Dawud says if he had to bet, he'd bet on Hakim Butrus -- 'a man with the learning, the herbs, and more unaccounted nights than a grave-digger has graves.'",
+		"kind": Kind.TESTIMONY, "about": ["butrus"],
 	},
 }
 
