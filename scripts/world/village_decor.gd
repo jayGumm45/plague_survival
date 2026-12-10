@@ -53,6 +53,8 @@ const WALL_THICKNESS: float = 0.3
 const DOOR_WIDTH: float = 1.3
 const DOOR_HEIGHT: float = 2.15
 
+const Boundary := preload("res://scripts/world/boundary.gd")
+
 var _rng := RandomNumberGenerator.new()
 var _mat_cache: Dictionary = {}
 var _house_counter: int = 0
@@ -114,6 +116,7 @@ func _ready() -> void:
 	_build_well_cover()
 	_build_trails_and_signs()
 	_build_rats()
+	Boundary.village(self)
 	_cull_small_details()
 
 

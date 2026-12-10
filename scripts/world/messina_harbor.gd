@@ -21,7 +21,9 @@ const WATER_SURFACE_Y: float = 0.04
 ## straight off the quay into the water), the water itself (a real, deep,
 ## swimmable volume with fish), and coiled mooring rope and dropped cargo
 ## along the stones.
-static func quay(parent: Node3D, x0: float, x1: float, wall_z: float) -> void:
+## `x0`..`x1` is the dressed quay; the sea itself runs from `sea_x0` to
+## `sea_x1`, wall to wall.
+static func quay(parent: Node3D, x0: float, x1: float, wall_z: float, sea_x0: float, sea_x1: float) -> void:
 	var bollard_mat := Surf.p("ashlar_pale")
 	var n := int((x1 - x0) / 4.0)
 	for i in range(n + 1):
@@ -31,11 +33,11 @@ static func quay(parent: Node3D, x0: float, x1: float, wall_z: float) -> void:
 
 	# Low sea-wall lip: kept for the look of the quay's edge, but no longer
 	# solid, so the player can walk off the quay into the water.
-	Prims.box(parent, Vector3(x1 - x0 + 2.0, 0.65, 0.5), bollard_mat, Vector3((x0 + x1) * 0.5, 0.32, wall_z), Vector3.ZERO, false, false)
+	Prims.box(parent, Vector3(sea_x1 - sea_x0, 0.65, 0.5), bollard_mat, Vector3((sea_x0 + sea_x1) * 0.5, 0.32, wall_z), Vector3.ZERO, false, false)
 
-	var water_cx := (x0 + x1) * 0.5
+	var water_cx := (sea_x0 + sea_x1) * 0.5
 	var water_cz := wall_z + 24.0
-	var water_w := x1 - x0 + 40.0
+	var water_w := sea_x1 - sea_x0
 	var water_d := 46.0
 
 	# Translucent enough to see fish from above (and the surface from below).
@@ -78,7 +80,7 @@ static func _carve_basin(parent: Node3D, cx: float, cz: float, w: float, d: floa
 static func _sea_floor(parent: Node3D, cx: float, cz: float, w: float, d: float) -> void:
 	var sand := Surf.color(Color(0.56, 0.5, 0.36), 0.95)
 	var thickness := 0.6
-	Prims.box(parent, Vector3(w - 2.0, thickness, d - 2.0), sand,
+	Prims.box(parent, Vector3(w + 2.0, thickness, d + 2.0), sand,
 			Vector3(cx, WATER_FLOOR_Y - thickness * 0.5, cz), Vector3.ZERO, false, true)
 
 

@@ -51,6 +51,11 @@ const TALK_FRAMING: float = 0.25
 
 var _lantern: OmniLight3D
 
+## Anything below this is under the world; the sea floor is well above it.
+const FALL_LIMIT: float = -8.0
+## Last place the player stood on solid ground, to return to after a fall.
+var _safe_position: Vector3
+
 ## True while standing inside a level's water Area3D (set by `enter_water`/
 ## `exit_water`, called from that zone -- see `messina_harbor.gd`). Swapped
 ## in by whichever level has open water; on levels without any, this never
@@ -60,6 +65,7 @@ static var _underwater_env: Environment
 
 
 func _ready() -> void:
+	_safe_position = global_position
 	add_to_group("player")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_base_fov = camera.fov
@@ -177,6 +183,7 @@ func _physics_process(delta: float) -> void:
 		_swim_physics(delta)
 	else:
 		_land_physics(delta)
+	_guard_against_falling()
 	_update_interact_prompt()
 
 
@@ -215,6 +222,15 @@ func _land_physics(delta: float) -> void:
 
 	move_and_slide()
 	_update_footsteps(delta)
+
+
+## A safety net in case anything ever slips through the world.
+func _guard_against_falling() -> void:
+	if global_position.y < FALL_LIMIT:
+		global_position = _safe_position + Vector3.UP * 0.2
+		velocity = Vector3.ZERO
+	elif is_on_floor() and global_position.y > -0.5:
+		_safe_position = global_position
 
 
 ## Full-3D swimming: no gravity, no fall damage/landing logic, slower than

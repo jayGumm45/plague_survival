@@ -14,6 +14,7 @@ extends Node3D
 const Surf := preload("res://scripts/world/surf.gd")
 const Furnish := preload("res://scripts/world/furnish.gd")
 const Buildings := preload("res://scripts/world/cairo_buildings.gd")
+const Boundary := preload("res://scripts/world/boundary.gd")
 const Souk := preload("res://scripts/world/cairo_souk.gd")
 
 
@@ -26,6 +27,7 @@ func _ready() -> void:
 	_graveyard()
 	_lamps()
 	_palms()
+	Boundary.cairo(self)
 
 
 func _ground() -> void:

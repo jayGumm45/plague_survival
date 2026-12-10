@@ -78,7 +78,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if end_screen.visible or intro_screen.visible or _resting:
+	if _level_select_active or end_screen.visible or intro_screen.visible or _resting:
 		return
 	if close_up.visible:
 		if event.is_action_pressed("ui_cancel"):
@@ -109,12 +109,26 @@ func hold_for_level_select() -> void:
 	# PLAYING) before any level has even loaded -- without this the in-game
 	# clock ran straight through the level-select screen.
 	GameManager.clock_paused = true
+	# The HUD belongs to a level, not to the menu.
+	hud.visible = false
+
+
+## Leaves a finished run: wipes its state and shows the level select.
+func return_to_level_select() -> void:
+	hold_for_level_select()
+	GameManager.reset()
+	JournalManager.reset()
+	reset_ui()
+	hold_for_level_select()  # the resets above restart the clock
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file("res://scenes/ui/LevelSelect.tscn")
 
 
 ## Switches to `scene_path` (one of the level scenes) and then shows the
 ## story intro for the freshly-loaded level.
 func begin_level(scene_path: String) -> void:
 	_level_select_active = false
+	hud.visible = true
 	get_tree().change_scene_to_file(scene_path)
 	call_deferred("_show_intro")
 

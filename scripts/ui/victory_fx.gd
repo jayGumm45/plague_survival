@@ -3,7 +3,7 @@ extends Control
 ## dawn miniature, a wax seal to begin again, and flecks of gold leaf and
 ## petals drifting down.
 
-signal restart_requested
+signal level_select_requested
 
 const Manuscript := preload("res://scripts/ui/manuscript.gd")
 
@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_child(_page)
 
 	_seal = Button.new()
-	_seal.text = "Begin the Tale Anew"
+	_seal.text = "Return to Level Select"
 	_seal.position = Vector2(315, 506)
 	_seal.size = Vector2(250, 46)
 	_seal.add_theme_font_override("font", Manuscript.blackletter())
@@ -47,7 +47,7 @@ func _ready() -> void:
 		wax.shadow_color = Color(0, 0, 0, 0.35)
 		wax.shadow_size = 5
 		_seal.add_theme_stylebox_override(state, wax)
-	_seal.pressed.connect(func(): restart_requested.emit())
+	_seal.pressed.connect(func(): level_select_requested.emit())
 	_page.add_child(_seal)
 
 	# Drawn above the page.

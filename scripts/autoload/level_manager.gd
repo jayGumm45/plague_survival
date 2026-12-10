@@ -1,8 +1,7 @@
 extends Node
 ## Autoload singleton: remembers which level (village variant) the player
-## picked on the level-select screen, so a restart or an "End Screen ->
-## Try Again" reload stays on the same level. Pure bookkeeping -- it owns
-## no gameplay rules of its own; those live in each level's own scene and
+## picked on the level-select screen.
+## Pure bookkeeping -- it owns no gameplay rules of its own; those live in each level's own scene and
 ## in DialogueDatabase (see LevelDatabase for the full list of levels).
 
 var current_level_id: String = "original"

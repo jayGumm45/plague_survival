@@ -9,6 +9,7 @@ const Surf := preload("res://scripts/world/surf.gd")
 const Prims := preload("res://scripts/world/prims.gd")
 const Furnish := preload("res://scripts/world/furnish.gd")
 const Buildings := preload("res://scripts/world/messina_buildings.gd")
+const Boundary := preload("res://scripts/world/boundary.gd")
 const Harbor := preload("res://scripts/world/messina_harbor.gd")
 
 
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_lazaretto_area()
 	_quarantined_house()
 	_trees()
+	Boundary.messina(self)
 
 
 func _ground() -> void:
@@ -59,7 +61,7 @@ func _buildings() -> void:
 
 
 func _harbor() -> void:
-	Harbor.quay(self, -14.0, 36.0, 52.0)
+	Harbor.quay(self, -14.0, 36.0, Boundary.MESSINA_SHORE, Boundary.MESSINA_WEST, Boundary.MESSINA_EAST)
 	Harbor.galley(self, Vector3(8, 0, 60), 0.0, 14.0)
 	Harbor.galley(self, Vector3(26, 0, 61), 12.0, 13.0)
 	Buildings.watchtower(self, Vector3(28, 0, 44), 0.0)
