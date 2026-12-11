@@ -269,8 +269,10 @@ func _build_emblem(key: String) -> Node3D:
 	var cream := Color(0.9, 0.85, 0.7)
 	match key:
 		"cross":
+			# Same depth (0.05) and z-centre as the upright below -- nudge the
+			# crossbar a hair toward the viewer so the two don't Z-fight.
 			_em_box(e, Vector3(0.07, 0.38, 0.05), cream, Vector3(0, 0, 0))
-			_em_box(e, Vector3(0.24, 0.07, 0.05), cream, Vector3(0, 0.07, 0))
+			_em_box(e, Vector3(0.24, 0.07, 0.05), cream, Vector3(0, 0.07, 0.01))
 		"shovel":
 			_em_box(e, Vector3(0.04, 0.36, 0.04), Color(0.6, 0.45, 0.25), Vector3(0, 0.04, 0), Vector3(0, 0, 18))
 			_em_box(e, Vector3(0.15, 0.17, 0.03), Color(0.55, 0.55, 0.58), Vector3(-0.06, -0.16, 0), Vector3(0, 0, 18))
@@ -298,7 +300,9 @@ func _build_emblem(key: String) -> Node3D:
 			var tip := PrismMesh.new()
 			tip.size = Vector3(0.28, 0.17, 0.04)
 			_em(e, tip, Color(0.55, 0.1, 0.1), Vector3(0, -0.115, 0), Vector3(0, 0, 180))
-			_em_box(e, Vector3(0.3, 0.045, 0.05), gold, Vector3(0, 0.06, 0))
+			# The gold cross's bar and upright share the same depth and
+			# z-centre -- nudge the bar forward a touch to stop them Z-fighting.
+			_em_box(e, Vector3(0.3, 0.045, 0.05), gold, Vector3(0, 0.06, 0.01))
 			_em_box(e, Vector3(0.045, 0.36, 0.05), gold, Vector3(0, 0, 0))
 		"mug":
 			_em_cyl(e, 0.1, 0.09, 0.22, Color(0.62, 0.45, 0.25), Vector3(0, -0.02, 0))
@@ -316,14 +320,20 @@ func _build_emblem(key: String) -> Node3D:
 			for k in [-1.0, 0.0, 1.0]:
 				_em_sphere(e, 0.014, Color(0.6, 0.6, 0.6), Vector3(sin(k * 1.0) * 0.12, -cos(k * 1.0) * 0.12 + 0.0, 0.03))
 		"pitchfork":
+			# Handle and the fork's cross-strap share the same depth (0.035)
+			# and z-centre where they overlap -- nudge the strap forward
+			# slightly so it doesn't Z-fight with the handle behind it.
 			_em_box(e, Vector3(0.035, 0.36, 0.035), Color(0.6, 0.45, 0.25), Vector3(0, -0.03, 0))
-			_em_box(e, Vector3(0.2, 0.03, 0.035), iron, Vector3(0, 0.12, 0))
+			_em_box(e, Vector3(0.2, 0.03, 0.035), iron, Vector3(0, 0.12, 0.008))
 			for k in [-1.0, 0.0, 1.0]:
 				_em_box(e, Vector3(0.02, 0.13, 0.025), iron, Vector3(k * 0.09, 0.19, 0))
 		"wheel":
 			_em_ring(e, 0.115, 0.15, Color(0.45, 0.32, 0.18), Vector3.ZERO)
+			# All 4 spokes only roll about Z (the sign-normal axis), so their
+			# depth faces never move apart on their own -- stagger each one
+			# a hair in z or all four would Z-fight across the hub.
 			for k in 4:
-				_em_box(e, Vector3(0.025, 0.28, 0.03), Color(0.45, 0.32, 0.18), Vector3.ZERO, Vector3(0, 0, k * 45.0))
+				_em_box(e, Vector3(0.025, 0.28, 0.03), Color(0.45, 0.32, 0.18), Vector3(0, 0, (k - 1.5) * 0.004), Vector3(0, 0, k * 45.0))
 			_em_cyl(e, 0.03, 0.03, 0.05, iron, Vector3.ZERO, Vector3(90, 0, 0))
 	return e
 
@@ -377,8 +387,10 @@ func _add_sign(root: Node3D, size: Vector3, title: String, plain: String) -> voi
 	_em_box(plank, Vector3(plank_w, plank_h, 0.07), wood, Vector3.ZERO)
 	_em_box(plank, Vector3(plank_w + 0.08, 0.045, 0.09), dark, Vector3(0, plank_h * 0.5, 0))
 	_em_box(plank, Vector3(plank_w + 0.08, 0.045, 0.09), dark, Vector3(0, -plank_h * 0.5, 0))
+	# The side trim shares the top/bottom trim's depth (0.09) and z-centre, so
+	# at the mitred corners they'd otherwise sit exactly flush and Z-fight.
 	for sx in [-1.0, 1.0]:
-		_em_box(plank, Vector3(0.045, plank_h, 0.09), dark, Vector3(sx * plank_w * 0.5, 0, 0))
+		_em_box(plank, Vector3(0.045, plank_h, 0.09), dark, Vector3(sx * plank_w * 0.5, 0, 0.006))
 		_em_cyl(plank, 0.018, 0.018, 0.02, iron, Vector3(sx * (plank_w * 0.5 - 0.1), 0, 0.045), Vector3(90, 0, 0))
 	plank.add_child(_sign_text(title, 64, ps, Vector3(0, 0, 0.041), 0.0, paint))
 
@@ -404,9 +416,11 @@ func _add_sign(root: Node3D, size: Vector3, title: String, plain: String) -> voi
 	_swingers.append({"node": swing, "phase": jitter.randf() * TAU})
 	var board_y := -0.14 - board_h * 0.5
 	_em_box(swing, Vector3(0.07, board_h, board_w), wood, Vector3(0, board_y, 0))
+	# The side strips share the top/bottom strips' depth (0.09) and z-centre,
+	# so at the mitred corners they'd otherwise sit exactly flush and Z-fight.
 	for d in [-1.0, 1.0]:  # frame
 		_em_box(swing, Vector3(0.09, 0.045, board_w + 0.08), dark, Vector3(0, board_y + d * board_h * 0.5, 0))
-		_em_box(swing, Vector3(0.09, board_h, 0.045), dark, Vector3(0, board_y, d * board_w * 0.5))
+		_em_box(swing, Vector3(0.09, board_h, 0.045), dark, Vector3(0.006, board_y, d * board_w * 0.5))
 		_em_box(swing, Vector3(0.012, 0.16, 0.012), iron, Vector3(0, -0.07, d * board_w * 0.4))  # chains
 	# plain name, wrapped onto two lines when long
 	var lines := plain

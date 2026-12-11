@@ -1,6 +1,9 @@
 extends ColorRect
-## The fever on screen: a sickly pulsing edge that closes in as the days
-## pass, with a slow heat-haze wobble by the last day.
+## The fever on screen: a static (non-moving -- the old UV wobble/haze was
+## nauseating and has been removed) deep blood-red bruise at the screen's
+## LEFT/RIGHT edges that deepens as the days pass, plus a cough flash and
+## a slow desaturation toward grey. No pixel displacement, so this can't
+## induce motion sickness the way camera sway or a UV-offset haze would.
 
 const CODE := """
 shader_type canvas_item;
@@ -10,16 +13,25 @@ uniform float cough = 0.0;
 uniform float night = 0.0;
 
 void fragment() {
-	float haze = (smoothstep(0.45, 1.0, fever) + cough) * (1.0 + 0.2 * night * fever);
-	vec2 d = SCREEN_UV - vec2(0.5);
-	float edge = smoothstep(0.25, 0.75, length(d));
-	vec2 wobble = vec2(sin(SCREEN_UV.y * 14.0 + TIME * 1.7), cos(SCREEN_UV.x * 11.0 + TIME * 1.3));
-	vec2 uv = SCREEN_UV + wobble * 0.004 * haze * edge;
-	vec3 col = texture(screen_tex, uv).rgb;
-	col = mix(col, texture(screen_tex, uv + d * 0.018 * haze).rgb, 0.5 * edge);
-	float pulse = 0.85 + 0.15 * sin(TIME * (2.0 + 3.0 * fever));
-	float strength = clamp(edge * (fever * 0.85 + cough * 0.5) * pulse, 0.0, 0.9);
-	col = mix(col, vec3(0.16, 0.03, 0.03), strength);
+	vec3 col = texture(screen_tex, SCREEN_UV).rgb;
+
+	// Weighted toward the horizontal edges ("the sides of the camera"),
+	// not a generic radial vignette: x-distance counts for far more than
+	// y-distance, so the red gathers at the left/right rather than the
+	// corners or top/bottom.
+	float dx = abs(SCREEN_UV.x - 0.5) * 2.0;
+	float dy = abs(SCREEN_UV.y - 0.5) * 2.0;
+	float side = smoothstep(0.35, 0.95, dx * 1.0 + dy * 0.25);
+
+	float pulse = 0.88 + 0.12 * sin(TIME * (1.1 + 1.6 * fever));
+	float night_bias = 1.0 + 0.25 * night * fever;
+	float strength = clamp(side * fever * pulse * night_bias + cough * 0.4, 0.0, 0.92);
+
+	// Deep, dried-blood red rather than a bright cartoon red -- stays
+	// ominous instead of looking like a UI warning flash.
+	vec3 sick_red = vec3(0.12, 0.015, 0.02);
+	col = mix(col, sick_red, strength);
+
 	float grey = dot(col, vec3(0.3, 0.59, 0.11));
 	col = mix(col, vec3(grey), fever * 0.3);
 	COLOR = vec4(col, 1.0);

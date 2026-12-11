@@ -24,6 +24,7 @@ func _ready() -> void:
 	_mosque_area()
 	_residential()
 	_caravanserai_and_gate()
+	_lanes()
 	_graveyard()
 	_lamps()
 	_palms()
@@ -77,6 +78,43 @@ func _residential() -> void:
 	# the old grand house, closing up what used to be a wide empty gap.
 	Buildings.workshop(self, Vector3(29, 0, -3), 0.0)
 	Buildings.courtyard_house(self, Vector3(37, 0, -1.5), 180.0, Vector3(6, 3.4, 6))
+
+
+## Nine new buildings closing the three big empty gaps that used to sit
+## between the souk, the mosque, the residential quarter, and the
+## caravanserai/gate -- a hammam and a zawiya flanking a new mosque-lane,
+## two more houses further down that same lane, a granary and a house
+## bridging the souk-to-residential gap, and two houses (plus a third
+## further north) bridging the souk-to-caravanserai gap. Each sits clear
+## of every existing building, NPC, clue, lamp, and palm footprint (hand
+## -checked against cairo_decor.gd's own coordinates above), and every
+## door keeps a clear straight approach of several metres since none of
+## these back directly onto another wall.
+func _lanes() -> void:
+	# The mosque lane: souk (around z = -9) to the mosque forecourt
+	# (z = -40.5) used to be a bare 28m walk of nothing. Two facing pairs
+	# of buildings now line it roughly 3-4m apart, like side streets
+	# leading up to a Friday mosque.
+	Buildings.hammam(self, Vector3(-4.5, 0, -17), 0.0)
+	Buildings.zawiya(self, Vector3(4.5, 0, -17), 0.0)
+	Buildings.house(self, Vector3(-4.5, 0, -27), 0.0, Vector3(5, 3.4, 5), 2)
+	Buildings.house(self, Vector3(4.5, 0, -27), 0.0, Vector3(5, 3.4, 5), 3)
+
+	# Souk-to-residential gap (scribe kiosk at x=10 to Umm Kulthum's house
+	# at x=28).
+	Buildings.granary(self, Vector3(18, 0, -4), 0.0)
+	Buildings.house(self, Vector3(20, 0, -11.5), 0.0, Vector3(5, 3.4, 5), 1)
+
+	# Souk-to-caravanserai gap (bakery at x=-14 to the caravanserai corner
+	# at x=-40).
+	Buildings.house(self, Vector3(-22, 0, -2), 0.0, Vector3(5, 3.4, 5), 0)
+	Buildings.house(self, Vector3(-30, 0, 4), 180.0, Vector3(5, 3.4, 5), 2)
+	Buildings.house(self, Vector3(-22, 0, 8), 0.0, Vector3(5, 3.4, 5), 1)
+
+	# Extra lamps for the new mosque lane -- bright pools between deep
+	# shadowed gaps, instead of lighting the whole stretch evenly.
+	for p in [Vector3(0, 0, -17), Vector3(0, 0, -27)]:
+		Buildings.street_lamp(self, p)
 
 
 func _caravanserai_and_gate() -> void:

@@ -133,10 +133,14 @@ static func church(d: Node3D) -> Node3D:
 	Prims.cyl(rw, 0.14, 0.14, 0.14, ashlar, Vector3(0, 0, 0.0), Vector3(90, 0, 0), 10)
 	var rose_glass := Surf.color(Color(0.55, 0.2, 0.55), 0.2, 0.0, 0.55)
 	Prims.cyl(rw, 0.92, 0.92, 0.03, rose_glass, Vector3(0, 0, -0.1), Vector3(90, 0, 0), 20)
-	# a gable cross on the front and back apex
+	# a gable cross on the front and back apex -- the upright and the
+	# crossbar share the same z-thickness (0.14), so without a small
+	# forward nudge the crossbar's front face would sit exactly flush
+	# with the upright's and Z-fight.
 	for gz in [hz + 0.2, -hz - 0.2]:
+		var cross_dz := 0.012 if gz > 0.0 else -0.012
 		Prims.box(root, Vector3(0.14, 1.0, 0.14), ashlar, Vector3(0, 12.4, gz), Vector3.ZERO, true)
-		Prims.box(root, Vector3(0.6, 0.14, 0.14), ashlar, Vector3(0, 12.6, gz), Vector3.ZERO, true)
+		Prims.box(root, Vector3(0.6, 0.14, 0.14), ashlar, Vector3(0, 12.6, gz + cross_dz), Vector3.ZERO, true)
 
 	# --- bell tower, set at the front-right corner --------------------------
 	var tower := CSGBox3D.new()

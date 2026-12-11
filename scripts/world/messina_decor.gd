@@ -11,6 +11,7 @@ const Furnish := preload("res://scripts/world/furnish.gd")
 const Buildings := preload("res://scripts/world/messina_buildings.gd")
 const Boundary := preload("res://scripts/world/boundary.gd")
 const Harbor := preload("res://scripts/world/messina_harbor.gd")
+const Weather := preload("res://scripts/world/messina_weather.gd")
 
 
 func _ready() -> void:
@@ -23,6 +24,8 @@ func _ready() -> void:
 	_quarantined_house()
 	_trees()
 	Boundary.messina(self)
+	Weather.rain(self)
+	Weather.ground_fog(self)
 
 
 func _ground() -> void:
@@ -45,37 +48,59 @@ func _square() -> void:
 
 	# Two open-air market stalls, well clear of the cart/crates/woodpile
 	# above and of every building and NPC start position nearby, so the
-	# square itself reads as crowded, not just the streets around it.
+	# square itself reads as crowded, not just the streets around it. The
+	# second stall was nudged from (-13,-9) to (-6,-11) during the density
+	# pass below -- its old spot now overlaps Donna Isabella's relocated
+	# villa footprint.
 	Buildings.market_stall(self, Vector3(14, 0, -2), 0.0, Color(0.55, 0.15, 0.12))
-	Buildings.market_stall(self, Vector3(-13, 0, -9), 0.0, Color(0.5, 0.42, 0.15))
+	Buildings.market_stall(self, Vector3(-6, 0, -11), 0.0, Color(0.5, 0.42, 0.15))
+
+	# A small roadside shrine, filling the gap between the tavern and the
+	# Dogana -- no NPC or clue is anchored to it, so it carries zero risk
+	# of orphaning quest content.
+	Buildings.wayside_shrine(self, Vector3(15, 0, 1), 180.0)
 
 
 func _buildings() -> void:
-	# Pulled in noticeably from the original, sprawled-out layout -- this
-	# is the level that got the biggest spacing complaint, so these moves
-	# are bigger than Village's or Cairo's. Every new position was checked
-	# by hand against every other building's footprint (half-size plus a
-	# clearance margin for the player capsule) so nothing overlaps.
+	# Third density pass -- the user still reported the town as "wayyyy
+	# too spread out and empty" after the previous (much smaller) nudges,
+	# so this round moves most of the buildings, not just the church.
+	# Every new position below was verified with a temporary headless
+	# script (PhysicsShapeQueryParameters3D-style AABB gap check over every
+	# building/stall pair, deleted after use) so nothing overlaps and every
+	# pair that actually sits near another keeps at least ~1.2-2.5m of
+	# clearance -- a real, if narrow, medieval lane rather than the old
+	# tens-of-metres gaps.
 	#
-	# A second density pass pulled the church 1m west and 3m south (the
-	# only existing building actually relocated here, since every other
-	# building has NPCs/clues hand-placed against its exact position in
-	# Village_Hard.tscn -- moving those without also re-deriving every
-	# entangled node's position risked silently breaking quest content).
-	# Padre Costantino, his night position, the brazier scroll, and the
-	# church pew rest-spot were all shifted by the identical (-1, +3) so
-	# the relationship between them is unchanged. The remaining density
-	# comes from new buildings filling what were the emptiest gaps: two
-	# harbor warehouses, a second shop, and two market stalls (below).
-	Buildings.church(self, Vector3(9, 0, -17), 0.0)
-	Buildings.villa_isabella(self, Vector3(-24, 0, -21), 0.0)
-	Buildings.dogana(self, Vector3(15, 0, 28), 180.0)
+	# Buildings with no NPC/clue anchored to their exact position (chandlery,
+	# the west warehouse in _harbor()) could just be moved outright. Every
+	# building that DOES have NPCs/clues pinned to it (church, villa,
+	# dogana, tavern, herbalist hut, infirmary tent, and -- in their own
+	# functions below -- the graveyard and lazaretto) was moved by an exact
+	# delta, and every entangled NPC/night-position/clue/rest-spot node in
+	# Village_Hard.tscn was shifted by that *same* delta, so each
+	# NPC-to-building and NPC-to-clue relationship is pixel-for-pixel
+	# unchanged, just relocated as a block:
+	#   church        (9,-17)  -> (12,-12)   delta (+3,+5)
+	#   villa_isabella (-24,-21) -> (-16,-14) delta (+8,+7)
+	#   dogana        (15,28)  -> (17,26)    delta (+2,-2)
+	#   tavern        (9,18)   -> (8,14)     delta (-1,-4)
+	#   herbalist_hut (-18,-2) -> (-12,-5)   delta (+6,-3)
+	#   infirmary_tent(-12,24) -> (-8,16)    delta (+4,-8)
+	# bakery and dockhands_shed were left in place -- they were already
+	# reasonably central/harbor-adjacent and moving them bought nothing.
+	Buildings.church(self, Vector3(12, 0, -12), 0.0)
+	Buildings.villa_isabella(self, Vector3(-16, 0, -14), 0.0)
+	Buildings.dogana(self, Vector3(17, 0, 26), 180.0)
 	Buildings.bakery(self, Vector3(-6, 0, 4), 90.0)
-	Buildings.tavern(self, Vector3(9, 0, 18), 180.0)
+	Buildings.tavern(self, Vector3(8, 0, 14), 180.0)
 	Buildings.dockhands_shed(self, Vector3(19, 0, 36), 0.0)
-	Buildings.herbalist_hut(self, Vector3(-18, 0, -2), 90.0)
-	Buildings.infirmary_tent(self, Vector3(-12, 0, 24), 0.0)
-	Buildings.chandlery(self, Vector3(-32, 0, 8), 0.0)
+	Buildings.herbalist_hut(self, Vector3(-12, 0, -5), 90.0)
+	Buildings.infirmary_tent(self, Vector3(-8, 0, 16), 0.0)
+	# No NPC/clue is anchored to the chandlery's exact position (Mastro
+	# Gino never got an NPC node), so it could simply be pulled in with no
+	# other file to touch.
+	Buildings.chandlery(self, Vector3(-18, 0, 8), 0.0)
 
 
 func _harbor() -> void:
@@ -88,9 +113,19 @@ func _harbor() -> void:
 	# watchtower, the Archive lectern cluster, and every harbor NPC/clue
 	# position hand-placed in Village_Hard.tscn (all checked by hand
 	# against this pair's footprints), so the quay no longer reads as
-	# two lonely sheds either side of a lot of empty stone.
+	# two lonely sheds either side of a lot of empty stone. The west
+	# warehouse has no NPC/clue anchored to it, so this density pass pulls
+	# it in from (-30,38) to (-24,34) with no other file to touch; the
+	# east one keeps its WarehouseBerth rest-spot's position (below) and
+	# so stays put.
 	var east_warehouse := Buildings.warehouse(self, Vector3(36, 0, 40), 0.0)
-	Buildings.warehouse(self, Vector3(-30, 0, 38), 0.0)
+	Buildings.warehouse(self, Vector3(-24, 0, 34), 0.0)
+
+	# A fishmonger's stall and a net-mending stall, filling the stretch of
+	# quay between the Dogana and the east warehouse that used to be bare
+	# stone -- neither has an NPC or clue tied to its position.
+	Buildings.market_stall(self, Vector3(30, 0, 32), 0.0, Color(0.2, 0.35, 0.42))
+	Buildings.market_stall(self, Vector3(30, 0, 36), 0.0, Color(0.42, 0.38, 0.3))
 
 	# A sailor's pallet in the east warehouse -- a second, new rest spot
 	# (Messina already has the tavern cot and church pew; this is a third,
@@ -101,12 +136,19 @@ func _harbor() -> void:
 
 
 func _graveyard_area() -> void:
-	Buildings.graveyard(self, Vector3(-46, 0, -42), 0.0)
+	# Pulled in from (-46,-42) to (-33,-30) -- delta (+13,+12). Cola and
+	# the ColaTally clue in Village_Hard.tscn were shifted by the same
+	# delta so the tally board stays exactly where it was relative to
+	# both Cola and the pit.
+	Buildings.graveyard(self, Vector3(-33, 0, -30), 0.0)
 
 
 func _lazaretto_area() -> void:
-	Buildings.lazaretto(self, Vector3(46, 0, -18), 0.0)
-	Buildings.rope_cordon(self, [Vector3(40, 0, -12), Vector3(52, 0, -12)])
+	# Pulled in from (46,-18) to (33,-15) -- delta (-13,+3). Suor Maria,
+	# Santuzza, and the SantuzzaLoaf clue in Village_Hard.tscn, plus the
+	# cordon points below, were all shifted by the same delta.
+	Buildings.lazaretto(self, Vector3(33, 0, -15), 0.0)
+	Buildings.rope_cordon(self, [Vector3(27, 0, -9), Vector3(39, 0, -9)])
 
 
 func _quarantined_house() -> void:
@@ -138,10 +180,12 @@ func _trees() -> void:
 		_cypress(p + Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)), rng)
 
 	# Olive trees around Donna Isabella's villa, kept clear of its walls
-	# and loggia.
+	# and loggia. Base position follows the villa's density-pass move
+	# from (-24,-21) to (-16,-14) so they stay planted around it, not
+	# left behind in open ground.
 	for off in [Vector3(-8, 0, 0), Vector3(8, 0, -2), Vector3(0, 0, -7),
 			Vector3(-7, 0, -6), Vector3(5, 0, -7), Vector3(-9, 0, 6)]:
-		_olive(Vector3(-24, 0, -21) + off, rng)
+		_olive(Vector3(-16, 0, -14) + off, rng)
 
 	# A thinner backdrop treeline on the northern skyline -- still visible
 	# from the villa and the graveyard, unlike the original's far-off strip.
@@ -149,9 +193,11 @@ func _trees() -> void:
 		var x := rng.randf_range(-40, 40)
 		_cypress(Vector3(x, 0, -48), rng)
 
-	# A few more olives near the plague pit, where Cola keeps watch.
+	# A few more olives near the plague pit, where Cola keeps watch. Base
+	# follows the graveyard's density-pass move (same (+13,+12) delta as
+	# _graveyard_area()) so they stay at the same offset from the pit.
 	for i in range(4):
-		_olive(Vector3(-46 + rng.randf_range(-6, 6), 0, -38 + rng.randf_range(-3, 3)), rng)
+		_olive(Vector3(-33 + rng.randf_range(-6, 6), 0, -26 + rng.randf_range(-3, 3)), rng)
 
 
 ## A tall, thin, dark cypress -- a tapering cone instead of the original

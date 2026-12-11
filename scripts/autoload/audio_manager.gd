@@ -31,6 +31,12 @@ var music_enabled: bool = true
 var _wind: AudioStreamPlayer
 var _murmur: AudioStreamPlayer
 var _heart: AudioStreamPlayer
+## The level-select theme. Kept apart from the gameplay crossfade in
+## `MUSIC_TRACKS`/`_update_music()` -- it has nothing to do with the day/
+## night/camera state that drives that logic -- and just fades in or out on
+## request from `play_menu_music()`/`stop_menu_music()`.
+var _menu_music: AudioStreamPlayer
+var _menu_music_wanted: bool = false
 var _lowpass: AudioEffectLowPassFilter
 var _rng := RandomNumberGenerator.new()
 var _bird_timer: float = 6.0
@@ -61,6 +67,7 @@ func _ready() -> void:
 	_wind = _make_loop("wind", AMBIENT_BUS)
 	_murmur = _make_loop("murmur", AMBIENT_BUS)
 	_heart = _make_loop("heartbeat", "Master")
+	_menu_music = _make_loop("music_menu", "Master")
 	_wind.play()
 	_murmur.play()
 	GameManager.period_changed.connect(_on_period_changed)
@@ -109,6 +116,26 @@ func wanted_track() -> String:
 	return "music_day"
 
 
+## Start/stop the level-select theme. It fades in and out rather than
+## cutting, same as the gameplay tracks, so call `stop_menu_music()` as soon
+## as a level is chosen -- see `LevelSelectScreen._on_level_chosen()`.
+func play_menu_music() -> void:
+	_menu_music_wanted = true
+
+
+func stop_menu_music() -> void:
+	_menu_music_wanted = false
+
+
+func _update_menu_music(delta: float) -> void:
+	var target := MUSIC_DB if (_menu_music_wanted and music_enabled) else -60.0
+	_menu_music.volume_db = move_toward(_menu_music.volume_db, target, (50.0 if target < _menu_music.volume_db else 24.0) * delta)
+	if _menu_music.volume_db > -59.0 and not _menu_music.playing:
+		_menu_music.play()
+	elif _menu_music.volume_db <= -59.0 and _menu_music.playing:
+		_menu_music.stop()
+
+
 func _update_music(delta: float) -> void:
 	var want := wanted_track()
 	var level := MUSIC_DB
@@ -146,6 +173,7 @@ func stop_heartbeat() -> void:
 
 func _process(delta: float) -> void:
 	_update_music(delta)
+	_update_menu_music(delta)
 	var camera := get_viewport().get_camera_3d()
 	var playing := camera != null and GameManager.state == GameManager.State.PLAYING
 	var night := GameManager.is_night()
@@ -213,6 +241,12 @@ func _build_streams() -> void:
 		if file and "loop" in file:
 			file.loop = true
 		_streams[track] = file if file else _wav(composer.compose(track, RATE), true)
+	# The level-select theme: composed the same way, but not part of
+	# MUSIC_TRACKS -- see `_menu_music`/`play_menu_music()`.
+	var menu_file := _load_file("music_menu")
+	if menu_file and "loop" in menu_file:
+		menu_file.loop = true
+	_streams["music_menu"] = menu_file if menu_file else _wav(composer.compose("music_menu", RATE), true)
 
 
 func _load_file(sound: String) -> AudioStream:

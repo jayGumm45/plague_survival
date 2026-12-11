@@ -15,8 +15,6 @@ extends CharacterBody3D
 @export var jump_speed_boost: float = 1.4
 ## Extra field of view while moving fast, so the speed-up is felt.
 @export var sprint_fov_bonus: float = 8.0
-## Strength of the fever's camera sway. Set to 0 if it causes motion sickness.
-@export var fever_sway: float = 1.0
 ## Swimming speed (slower than walking) and vertical kick speed once
 ## submerged in a level's water -- see `enter_water`/`exit_water`.
 @export var swim_speed: float = 2.0
@@ -33,7 +31,6 @@ var _last_forward_tap_ms: int = -100000
 var _double_tap_sprint: bool = false
 var _air_speed: float = 0.0  # > 0 while airborne from a boosted jump
 var _base_fov: float = 75.0
-var _cough_kick: float = 0.0
 ## Ground covered since the last footfall.
 var _stride: float = 0.0
 var _was_airborne: bool = false
@@ -63,6 +60,20 @@ var _safe_position: Vector3
 var _in_water: bool = false
 static var _underwater_env: Environment
 
+## Occasional unsettling glance down at the player's own sore-marked
+## forearm (a view-model mesh attached to the camera -- see
+## `_build_arm_mesh`). No camera sway/jolt is used elsewhere any more
+## (it was nauseating); this is the one deliberate, brief camera-down beat.
+var _arm_mesh: MeshInstance3D
+## Counts down (seconds) to the next glance; reset with some randomness
+## after each one, shorter while fever is high.
+var _arm_timer: float = 0.0
+## True while a glance is playing; `_arm_t` is seconds into it.
+var _arm_active: bool = false
+var _arm_t: float = 0.0
+const _ARM_GLANCE_DURATION: float = 2.2
+const _ARM_TILT: float = 18.0  # degrees the camera pitches down at full glance
+
 
 func _ready() -> void:
 	_safe_position = global_position
@@ -80,9 +91,48 @@ func _ready() -> void:
 	camera.add_child(_lantern)
 	_lantern.visible = GameManager.is_night()
 	GameManager.period_changed.connect(func(is_night: bool): _lantern.visible = is_night)
-	AudioManager.coughed.connect(func(): _cough_kick = 1.0)
 	# Re-render the interact prompt when stamina changes (cost hint / exhausted).
 	GameManager.stamina_changed.connect(func(_v: float, _m: float): _current_interactable = null)
+	_build_arm_mesh()
+	_arm_timer = randf_range(45.0, 90.0)
+	AudioManager.coughed.connect(func():
+		# A cough is a plausible moment to glance down at yourself, but
+		# shouldn't guarantee it every time -- that would feel gimmicky.
+		if not _arm_active and randf() < 0.35:
+			_arm_timer = minf(_arm_timer, randf_range(2.5, 6.0))
+	)
+
+
+## Builds a simple camera-locked view-model forearm: a skin-toned capsule
+## with a few small dark, blotchy "sore" spheres fused onto it. Stays a
+## child of the camera so it moves with the head but never the aim ray.
+## Hidden until `_update_arm_glance` reveals it.
+func _build_arm_mesh() -> void:
+	_arm_mesh = MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.055
+	capsule.height = 0.55
+	_arm_mesh.mesh = capsule
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.68, 0.53, 0.44)
+	skin.roughness = 0.95
+	_arm_mesh.material_override = skin
+	_arm_mesh.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	_arm_mesh.position = Vector3(0.12, -0.75, -0.35)
+	_arm_mesh.visible = false
+	camera.add_child(_arm_mesh)
+	for i in range(4):
+		var sore := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.026 + randf() * 0.016
+		sphere.height = sphere.radius * 2.0
+		sore.mesh = sphere
+		var sore_mat := StandardMaterial3D.new()
+		sore_mat.albedo_color = Color(0.22, 0.07, 0.08).lerp(Color(0.08, 0.04, 0.05), randf())
+		sore_mat.roughness = 1.0
+		sore.material_override = sore_mat
+		sore.position = Vector3(randf_range(-0.2, 0.2), randf_range(-0.03, 0.03), randf_range(-0.05, 0.05))
+		_arm_mesh.add_child(sore)
 
 
 ## Eases the view in on a speaker's face.
@@ -140,17 +190,48 @@ func _footfall(extra_db: float) -> void:
 	AudioManager.step(surface, extra_db)
 
 
-## The fever's sway and the jolt of a cough. Only tilts and offsets the
-## camera, so aiming stays under the player's control.
 func _process(delta: float) -> void:
 	_update_focus(delta)
-	_cough_kick = maxf(_cough_kick - delta * 1.4, 0.0)
-	var t := Time.get_ticks_msec() / 1000.0
-	var sick := maxf(GameManager.get_fever() - 0.2, 0.0) * fever_sway
-	camera.rotation.z = sin(t * 0.9) * 0.028 * sick
-	camera.h_offset = sin(t * 0.63) * 0.04 * sick
-	var jolt := absf(sin(_cough_kick * 14.0)) * _cough_kick * fever_sway
-	camera.v_offset = sin(t * 1.27) * 0.025 * sick - jolt * 0.07
+	_update_arm_glance(delta)
+
+
+## Periodically (roughly every 30-90s, sooner as fever climbs or right
+## after a cough) pitches the camera down for a couple of seconds and
+## raises the sore-marked forearm into view, like the character glancing
+## down at themselves, then eases back up. Deliberately rare and brief --
+## this replaces the old constant sway/jolt, which was nauseating.
+func _update_arm_glance(delta: float) -> void:
+	if _arm_active:
+		_arm_t += delta
+		var hold_end := _ARM_GLANCE_DURATION - 0.5
+		var w: float
+		if _arm_t < 0.5:
+			w = _arm_t / 0.5
+		elif _arm_t < hold_end:
+			w = 1.0
+		elif _arm_t < _ARM_GLANCE_DURATION:
+			w = (_ARM_GLANCE_DURATION - _arm_t) / 0.5
+		else:
+			w = 0.0
+		w = clampf(w, 0.0, 1.0)
+		var eased := w * w * (3.0 - 2.0 * w)  # smoothstep, so it isn't a linear snap
+		camera.rotation.x = -deg_to_rad(_ARM_TILT) * eased
+		_arm_mesh.position.y = lerpf(-0.75, -0.42, eased)
+		_arm_mesh.visible = eased > 0.01
+		if _arm_t >= _ARM_GLANCE_DURATION:
+			_arm_active = false
+			_arm_t = 0.0
+			camera.rotation.x = 0.0
+			_arm_mesh.visible = false
+			var fever := GameManager.get_fever()
+			_arm_timer = randf_range(30.0, 90.0) * clampf(1.0 - fever * 0.5, 0.35, 1.0)
+	else:
+		_arm_timer -= delta
+		var can_trigger := not _focused and not GameManager.input_locked \
+			and GameManager.state == GameManager.State.PLAYING
+		if _arm_timer <= 0.0 and can_trigger:
+			_arm_active = true
+			_arm_t = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:

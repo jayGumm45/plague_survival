@@ -151,7 +151,11 @@ static func low_roof(root: Node3D, size: Vector3, mat: Material, pitch: float = 
 	var roof_h: float = maxf(span, 2.0) * pitch
 	var yaw := 0.0 if along_z else 90.0
 	var holder := Node3D.new()
-	holder.position = Vector3(0, size.y, 0)
+	# Sunk 2cm below the wall top on purpose: the roof prism's underside
+	# would otherwise sit exactly flush with the CSG wall's top face (same
+	# y, and the overhanging roof footprint fully overlaps the wall's), a
+	# textbook Z-fight. The tiny embed is invisible but kills the flicker.
+	holder.position = Vector3(0, size.y - 0.02, 0)
 	holder.rotation_degrees = Vector3(0, yaw, 0)
 	root.add_child(holder)
 	var pw := span + overhang * 2.0
@@ -169,7 +173,10 @@ static func campanile(parent: Node3D, local_pos: Vector3, w: float, h: float, ma
 	parent.add_child(holder)
 	Prims.box(holder, Vector3(w, h, w), mat, Vector3(0, h * 0.5, 0), Vector3.ZERO, false, true)
 	Prims.box(holder, Vector3(w * 0.5, w * 0.6, w * 0.5), Surf.color(Color(0.05, 0.05, 0.06)), Vector3(0, h - w * 0.4, 0))
-	Prims.prism(holder, Vector3(w + 0.3, w * 0.9, w + 0.3), Surf.p("tile_red"), Vector3(0, h + w * 0.45, 0), Vector3.ZERO, true)
+	# The cap prism is wider than the tower, so its bottom face would sit
+	# exactly flush with (and fully cover) the tower's top face at y=h --
+	# a Z-fight. Sunk 2cm into the tower top to kill it.
+	Prims.prism(holder, Vector3(w + 0.3, w * 0.9, w + 0.3), Surf.p("tile_red"), Vector3(0, h + w * 0.45 - 0.02, 0), Vector3.ZERO, true)
 	Prims.box(holder, Vector3(0.06, 0.5, 0.06), Surf.iron(), Vector3(0, h + w * 0.9 + 0.25, 0))
 	Prims.box(holder, Vector3(0.3, 0.06, 0.06), Surf.iron(), Vector3(0, h + w * 0.9 + 0.4, 0))
 
@@ -187,7 +194,9 @@ static func loggia(parent: Node3D, local_pos: Vector3, n: int, bay_w: float, h: 
 		var x := -total_w * 0.5 + bay_w * float(i)
 		Prims.cyl(holder, col_r, col_r * 1.15, h, mat, Vector3(x, h * 0.5, 0), Vector3.ZERO, 10, false, true)
 		Prims.cyl(holder, col_r * 1.3, col_r * 1.3, 0.12, mat, Vector3(x, 0.06, 0), Vector3.ZERO, 10)
-		Prims.cyl(holder, col_r * 1.2, col_r * 1.2, 0.1, mat, Vector3(x, h - 0.05, 0), Vector3.ZERO, 10)
+		# Shifted up 2cm so its top disc doesn't land exactly flush with the
+		# shaft's own top disc (same y, capital wider -- a Z-fight otherwise).
+		Prims.cyl(holder, col_r * 1.2, col_r * 1.2, 0.1, mat, Vector3(x, h - 0.03, 0), Vector3.ZERO, 10)
 	for i in range(n):
 		var xc := -total_w * 0.5 + bay_w * (float(i) + 0.5)
 		var r := bay_w * 0.5 - col_r
@@ -414,7 +423,11 @@ static func graveyard(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	for i in range(6):
 		var x2 := -4.0 + float(i) * 1.6
 		Prims.box(holder, Vector3(0.08, 0.9, 0.05), Surf.p("oak"), Vector3(x2, 0.45, 2.2), Vector3(0, 0, randf_range(-6, 6)))
-		Prims.box(holder, Vector3(0.5, 0.08, 0.05), Surf.p("oak"), Vector3(x2, 0.75, 2.2), Vector3(0, 0, randf_range(-6, 6)))
+		# Crossbar nudged 3cm forward in Z: at identical depth to the post
+		# it would share an exact coincident front/back face -- the classic
+		# "decorative cross nailed flush" Z-fight -- instead of reading as
+		# lashed on top of it.
+		Prims.box(holder, Vector3(0.5, 0.08, 0.05), Surf.p("oak"), Vector3(x2, 0.75, 2.23), Vector3(0, 0, randf_range(-6, 6)))
 	Furnish.skull(holder, Vector3(2.0, 0.0, 0.6))
 	Furnish.skull(holder, Vector3(-1.4, 0.0, 1.0))
 	Furnish.crate(holder, Vector3(3.6, 0, 1.4))
@@ -503,6 +516,26 @@ static func market_stall(parent: Node3D, pos: Vector3, yaw: float, canopy: Color
 	Furnish.table(holder, Vector3(0, 0, 0), 0.0, Vector2(1.6, 0.7))
 	Furnish.crate(holder, Vector3(0.9, 0, 0.6))
 	Furnish.sack(holder, Vector3(-0.9, 0, 0.5), Color(0.7, 0.6, 0.4), 0.28)
+	return holder
+
+
+## A small roadside shrine: a stone niche, a plaster recess, a tiled little
+## gable cap, an iron cross, and a candlestand -- added in the density pass
+## to fill a gap in the town core. Not enterable, no NPC or clue tied to it.
+static func wayside_shrine(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees = Vector3(0, yaw, 0)
+	parent.add_child(holder)
+	var stone := Surf.p("ashlar_pale")
+	Prims.box(holder, Vector3(1.6, 2.2, 0.5), stone, Vector3(0, 1.1, 0), Vector3.ZERO, false, true)
+	Prims.box(holder, Vector3(1.1, 1.5, 0.3), Surf.p("plaster_white"), Vector3(0, 1.1, 0.12))
+	# Cap sunk 2cm into the niche's top face (same Z-fight fix as low_roof())
+	# instead of sitting exactly flush with it.
+	Prims.prism(holder, Vector3(1.7, 0.6, 0.55), stone, Vector3(0, 2.48, 0), Vector3.ZERO)
+	Prims.box(holder, Vector3(0.05, 0.6, 0.03), Surf.iron(), Vector3(0, 2.85, 0))
+	Prims.box(holder, Vector3(0.22, 0.05, 0.03), Surf.iron(), Vector3(0, 3.0, 0))
+	Furnish.candlestand(holder, Vector3(0, 0, 0.5))
 	return holder
 
 

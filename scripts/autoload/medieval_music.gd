@@ -15,6 +15,7 @@ func compose(track: String, rate: int) -> PackedFloat32Array:
 	match track:
 		"music_night": return _night()
 		"music_dread": return _dread()
+		"music_menu": return _menu()
 		"drone_dread": return _plague_drone()
 	return _day()
 
@@ -40,14 +41,40 @@ func _day() -> PackedFloat32Array:
 	return _out
 
 
-## Aeolian, slow and sparse: a lone pipe and a few strings.
+## Foreboding night music: a tritone drone underneath, a far bell that tolls
+## at no fixed interval, a melody that keeps landing on the tritone and the
+## minor second instead of anything consonant, and a slow pulse that skips
+## like a heartbeat losing its rhythm.
 func _night() -> PackedFloat32Array:
-	_start(0.9, 28)
-	_drone([33, 40], 0.06)
-	for note in [[2, 69, 4], [7, 72, 2], [9, 71, 3], [14, 67, 2], [16, 69, 5], [23, 64, 3]]:
-		_pipe(note[0], note[1], note[2], 0.07)
-	for note in [[0, 45], [6, 52], [12, 48], [13, 55], [20, 43], [22, 50], [26, 45]]:
-		_lute(note[0], note[1], 0.2)
+	_start(1.05, 32)
+	_drone([33, 39, 45], 0.065)
+	# A low, far-off bell, struck unevenly -- never on the beat you expect.
+	for beat in [1.0, 9.0, 9.6, 18.0, 26.0, 26.7]:
+		_pipe(beat, 45, 2.6, 0.05)
+	# A thin melodic line that never resolves.
+	for note in [[3, 64, 2], [8, 70, 1.5], [13, 63, 2], [20, 69, 1], [21.5, 70, 2], [28, 62, 3]]:
+		_pipe(note[0], note[1], note[2], 0.055)
+	# A pulse that skips, like a heartbeat losing count.
+	for beat in [0, 4, 4.6, 11, 17, 17.5, 24, 30]:
+		_drum(beat, 0.15)
+	for note in [[0, 45], [7, 51], [15, 44], [16, 50], [23, 45], [29, 52]]:
+		_lute(note[0], note[1], 0.16)
+	return _out
+
+
+## Slow and modal: the apprehension of choosing which village to walk into.
+## A low, patient drone under a pipe line that keeps pausing before each
+## phrase, as if thinking better of it, and a scattering of plucked notes
+## that never quite settle on the root.
+func _menu() -> PackedFloat32Array:
+	_start(1.3, 24)
+	_drone([31, 36, 43], 0.05)
+	for note in [[2, 62, 3], [7, 65, 2], [11, 60, 4], [17, 63, 2.5], [21, 58, 3]]:
+		_pipe(note[0], note[1], note[2], 0.06)
+	for note in [[0, 43], [6, 48], [14, 41], [19, 46]]:
+		_lute(note[0], note[1], 0.18)
+	for beat in [0, 9, 18]:
+		_drum(beat, 0.1)
 	return _out
 
 

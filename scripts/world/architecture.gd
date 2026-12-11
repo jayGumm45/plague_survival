@@ -356,8 +356,12 @@ static func _voussoirs(holder: Node3D, radius: float, spring_y: float, mat: Mate
 static func _plague_cross(root: Node3D, size: Vector3, door_w: float) -> void:
 	var mat := Surf.color(Color(0.55, 0.05, 0.05), 0.6)
 	var x_off := minf(size.x * 0.3, door_w * 0.5 + 1.4)
+	# The two planks only rotate about Z (the wall-normal axis), so a
+	# rotation never moves their depth faces -- without a per-plank nudge
+	# both would sit at the exact same z and Z-fight where the X crosses.
 	for ang in [45.0, -45.0]:
-		Prims.box(root, Vector3(0.07, 0.85, 0.03), mat, Vector3(x_off, 1.4, size.z * 0.5 + 0.03), Vector3(0, 0, ang))
+		var dz := 0.006 if ang > 0.0 else -0.006
+		Prims.box(root, Vector3(0.07, 0.85, 0.03), mat, Vector3(x_off, 1.4, size.z * 0.5 + 0.03 + dz), Vector3(0, 0, ang))
 
 
 static func _plinth(root: Node3D, size: Vector3, mat: Material, h: float, door_w: float) -> void:

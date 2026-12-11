@@ -38,9 +38,9 @@ before dawn of the fourth day.
 - New clues arrive as a journal card stamped with a wax seal.
 - Accusations get their own staging: a heartbeat, evidence slamming down,
   and a held silence before the verdict.
-- The fever worsens over the three days: darkening edges, camera sway,
-  coughing and muffled ambience. Set `fever_sway` to 0 on the Player node
-  if the sway causes motion sickness.
+- The fever worsens over the three days: a red vignette creeping in from
+  the screen's sides, coughing, muffled ambience, and the occasional
+  unsettling glance down at a sore-marked arm.
 - All sounds are generated in code. To replace one, drop a file into
   `audio/` (see `audio/README.txt` for the names).
 

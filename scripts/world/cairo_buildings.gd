@@ -364,3 +364,79 @@ static func workshop(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	Furnish.woodpile(root, Vector3(-1.9, 0, -1.7), 0.0, 1.1, 3)
 	Furnish.crate(root, Vector3(2.4, 0, 0.6))
 	return root
+
+
+## A plain, unnamed one-room residence -- used several times over to pack
+## the lanes between the souk, the mosque, and the caravanserai quarter
+## with ordinary housing rather than empty ground. `variant` swaps the
+## wall/trim tones and interior furnishing so a row of these doesn't
+## read as the same stamped-out building.
+static func house(parent: Node3D, pos: Vector3, yaw: float = 0.0, size: Vector3 = Vector3(5, 3.4, 5), variant: int = 0) -> Node3D:
+	var wall := Surf.p("plaster_cream") if variant % 2 == 0 else Surf.p("plaster_ochre")
+	var inner := Surf.p("plaster_ochre") if variant % 2 == 0 else Surf.p("plaster_cream")
+	var root := shell(parent, pos, yaw, size, wall, inner, 2.0, 2.0, 0.0, Surf.p("flagstone_warm"), 0.3)
+	door_leaf(root, size, 2.0, 2.0, 0.0, Surf.p("oak"), true, false)
+	flat_roof(root, size, wall)
+	mashrabiya(root, Vector3(-size.x * 0.5 + 0.5, 1.8, size.z * 0.5 - 0.02), 0.0, 0.7, 0.9)
+	match variant % 4:
+		0:
+			Furnish.rug(root, Vector3(0, 0, -size.z * 0.15), 0.0, Vector2(1.3, 1.7), Color(0.5, 0.2, 0.18))
+			Furnish.chest(root, Vector3(size.x * 0.28, 0, -size.z * 0.25))
+		1:
+			Furnish.table(root, Vector3(0.6, 0, -size.z * 0.25), 0.0, Vector2(1.2, 0.7))
+			Furnish.stool(root, Vector3(-0.4, 0, -size.z * 0.3))
+		2:
+			Furnish.woodpile(root, Vector3(-size.x * 0.25, 0, -size.z * 0.28), 0.0, 0.9, 2)
+			Furnish.crate(root, Vector3(size.x * 0.25, 0, -size.z * 0.22))
+		_:
+			Furnish.jar(root, Vector3(-0.5, 0, -size.z * 0.28), Color(0.55, 0.4, 0.25), 0.3)
+			Furnish.jar(root, Vector3(0.1, 0, -size.z * 0.28), Color(0.5, 0.35, 0.22), 0.28)
+			Furnish.sack(root, Vector3(0.7, 0, -size.z * 0.25), Color(0.7, 0.5, 0.25), 0.26)
+	return root
+
+
+## A neighbourhood hammam (bathhouse) -- a plastered antechamber under a
+## shallow dome with a stone basin, standing in for the public baths every
+## quarter of medieval Cairo would have had. No water running in it now;
+## one more small sign of a city whose routines have stopped.
+static func hammam(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var wall := Surf.p("ashlar_pale")
+	var size := Vector3(6, 3.6, 6)
+	var root := shell(parent, pos, yaw, size, wall, Surf.p("plaster_cream"), 2.2, 2.1, 0.0, Surf.p("flagstone_warm"), 0.25)
+	door_leaf(root, size, 2.2, 2.1, 0.0, Surf.p("oak"), true, false)
+	flat_roof(root, size, wall)
+	var dome_mat := Surf.color(Color(0.5, 0.48, 0.42), 0.5)
+	Prims.sph(root, 1.1, dome_mat, Vector3(0, 4.1, 0), Vector3(1.0, 0.7, 1.0))
+	Prims.cyl(root, 0.55, 0.6, 0.35, Surf.p("ashlar_pale"), Vector3(0, 0.18, -1.3), Vector3.ZERO, 12, false, true)
+	Prims.cyl(root, 0.42, 0.42, 0.04, Surf.p("flagstone"), Vector3(0, 0.37, -1.3), Vector3.ZERO, 12)
+	return root
+
+
+## A small zawiya -- a modest neighbourhood prayer room, one room with a
+## shallow dome and no minaret, distinct from Imam Rashid's larger mosque
+## and giving the mosque-lane approach its own smaller waypoints.
+static func zawiya(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var wall := Surf.p("plaster_cream")
+	var size := Vector3(5, 3.4, 5)
+	var root := shell(parent, pos, yaw, size, wall, Surf.p("plaster_ochre"), 2.0, 2.0, 0.0, Surf.p("flagstone_warm"), 0.3)
+	door_leaf(root, size, 2.0, 2.0, 0.0, Surf.p("oak"), true, false)
+	flat_roof(root, size, wall)
+	var dome_mat := Surf.color(Color(0.3, 0.55, 0.45), 0.5)
+	Prims.sph(root, 0.9, dome_mat, Vector3(0, 3.7, 0), Vector3(1.0, 0.7, 1.0))
+	mashrabiya(root, Vector3(size.x * 0.5 - 0.5, 1.7, size.z * 0.5 - 0.02), 0.0, 0.6, 0.8)
+	return root
+
+
+## A grain and goods cellar-house -- squat, rubble-walled, stacked inside
+## with sacks and a barrel, filling out the lanes with the ordinary
+## storage a crowded quarter needs rather than another dwelling.
+static func granary(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var wall := Surf.p("rubble_warm")
+	var size := Vector3(5, 3.2, 5)
+	var root := shell(parent, pos, yaw, size, wall, Surf.p("rubble_dark"), 2.0, 1.9, 0.0, Surf.p("flagstone_warm"), 0.2)
+	door_leaf(root, size, 2.0, 1.9, 0.0, Surf.p("plank_weathered"), true, false)
+	flat_roof(root, size, wall)
+	for i in 3:
+		Furnish.sack(root, Vector3(-1.0 + i * 0.5, 0, -1.2), Color(0.7, 0.5, 0.25), 0.28)
+	Furnish.barrel(root, Vector3(1.2, 0, -1.3), 0.6, 0.3, false)
+	return root

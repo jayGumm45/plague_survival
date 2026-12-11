@@ -609,8 +609,13 @@ static func _plague_house(d: Node3D, pos: Vector3, yaw: float, size: Vector3, cr
 	_boarded_window(root, size, -size.x * 0.3, 1.5)
 	_boarded_window(root, size, size.x * 0.3, 1.5)
 	var mat := Surf.color(Color(0.55, 0.05, 0.05), 0.6)
+	# Both planks only roll about their own long axis (ang), so without a
+	# per-plank nudge along the wall normal they'd sit at the exact same
+	# depth and Z-fight where the X crosses (same issue as the front door's
+	# plague cross in architecture.gd).
 	for ang in [45.0, -45.0]:
-		Prims.box(root, Vector3(0.07, 0.85, 0.03), mat, Vector3(hx + 0.03, 1.4, 0.0), Vector3(0, 90, ang))
+		var dx := 0.006 if ang > 0.0 else -0.006
+		Prims.box(root, Vector3(0.07, 0.85, 0.03), mat, Vector3(hx + 0.03 + dx, 1.4, 0.0), Vector3(0, 90, ang))
 	Prims.box(root, Vector3(1.4, 0.05, 0.4), Surf.p("plank_weathered"), Vector3(0.0, 0.06, hz + 0.6))
 	Furnish.hanging_herbs(root, Vector3(0.9, 2.0, hz + 0.12), 3, 0.1, 51)
 	# inside: Agnes lies on her pallet (that comes with the villager); a cold hearth and a few things

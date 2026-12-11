@@ -22,6 +22,7 @@ func _ready() -> void:
 	# Tell UIManager (an always-present autoload) not to pop the story pages
 	# up over this screen -- see the guard in UIManager._show_intro().
 	UIManager.hold_for_level_select()
+	AudioManager.play_menu_music()
 
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -131,5 +132,13 @@ func _build_card(level: Dictionary) -> Control:
 
 
 func _on_level_chosen(level: Dictionary) -> void:
+	AudioManager.stop_menu_music()
 	LevelManager.set_current(str(level.get("id", "original")))
 	UIManager.begin_level(str(level.get("scene_path", "res://scenes/levels/Village.tscn")))
+
+
+## Defensive: make sure the theme never keeps playing under the in-game
+## music if this screen is ever removed by some path other than the button
+## above (e.g. a future in-level "return to level select" that re-enters it).
+func _exit_tree() -> void:
+	AudioManager.stop_menu_music()
