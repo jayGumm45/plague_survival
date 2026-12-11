@@ -63,11 +63,11 @@ func _process(delta: float) -> void:
 ## opacity until hovered so it never competes with the gameplay HUD.
 func _build_menu_button() -> void:
 	_menu_button = Button.new()
-	_menu_button.text = "☰ Menu"
+	_menu_button.text = "☰ Return to Main Menu"
 	_menu_button.flat = true
 	_menu_button.focus_mode = Control.FOCUS_NONE
 	_menu_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_menu_button.offset_left = -92.0
+	_menu_button.offset_left = -208.0
 	_menu_button.offset_top = 14.0
 	_menu_button.offset_right = -14.0
 	_menu_button.offset_bottom = 42.0
