@@ -41,3 +41,26 @@ static func water_station(parent: Node3D, pos: Vector3) -> void:
 	for i in 3:
 		Furnish.jar(parent, pos + Vector3(i * 0.25 - 0.25, 0, randf_range(-0.1, 0.1)), Color(0.55, 0.38, 0.24), 0.32)
 	Furnish.barrel(parent, pos + Vector3(0.6, 0, 0.1), 0.55, 0.28, false)
+
+
+## A fruit and vegetable stall under a green-striped awning, added to fill
+## out the souk -- date palms nearby, so fresh produce still comes in from
+## the oases even as the city empties.
+static func fruit_stall(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> void:
+	Furnish.table(parent, pos, yaw, Vector2(1.6, 0.8))
+	Buildings.awning(parent, pos + Vector3(0, 0, 0.35).rotated(Vector3.UP, deg_to_rad(yaw)), yaw, 2.2, 1.5, Color(0.35, 0.45, 0.2))
+	for i in 3:
+		var off := Vector3(-0.5 + i * 0.5, 0.78, -0.1).rotated(Vector3.UP, deg_to_rad(yaw))
+		Furnish.cabbage(parent, pos + off, Color(0.3, 0.5, 0.25), 0.8)
+	Furnish.sack(parent, pos + Vector3(0.6, 0, -0.5).rotated(Vector3.UP, deg_to_rad(yaw)), Color(0.8, 0.55, 0.15), 0.24)
+
+
+## A low ashlar curb ring around the public well, so it reads as a built
+## wellhead rather than a bare cylinder standing alone in the paving.
+static func well_curb(parent: Node3D, pos: Vector3) -> void:
+	var stone := Surf.p("ashlar_pale")
+	Prims.cyl(parent, 1.35, 1.4, 0.18, stone, pos + Vector3(0, 0.09, 0), Vector3.ZERO, 16)
+	for i in 4:
+		var ang := TAU * float(i) / 4.0 + 0.4
+		var p := pos + Vector3(cos(ang), 0, sin(ang)) * 1.15
+		Furnish.jar(parent, p, Color(0.5, 0.35, 0.22), 0.26)

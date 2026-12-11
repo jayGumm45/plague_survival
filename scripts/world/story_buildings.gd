@@ -260,7 +260,7 @@ static func _church_interior(root: Node3D, ashlar: Material) -> void:
 	Prims.box(altar, Vector3(2.0, 0.04, 1.14), Surf.color(Color(0.92, 0.9, 0.84), 0.95), Vector3(0, 1.07, 0))
 	Prims.box(altar, Vector3(1.4, 0.5, 0.04), Surf.color(Color(0.6, 0.1, 0.12), 0.9), Vector3(0, 0.7, 0.52))
 	Prims.box(altar, Vector3(0.07, 0.5, 0.07), Surf.color(Color(0.85, 0.7, 0.3), 0.3, 0.8), Vector3(0, 1.35, -0.1))
-	Prims.box(altar, Vector3(0.3, 0.07, 0.07), Surf.color(Color(0.85, 0.7, 0.3), 0.3, 0.8), Vector3(0, 1.5, -0.1))
+	Prims.box(altar, Vector3(0.3, 0.07, 0.07), Surf.color(Color(0.85, 0.7, 0.3), 0.3, 0.8), Vector3(0, 1.5, -0.09))
 	for sx in [-0.8, 0.8]:
 		Furnish.candle(altar, Vector3(sx, 1.09, 0.0), 0.3)
 	var alt_l := OmniLight3D.new()
@@ -274,11 +274,11 @@ static func _church_interior(root: Node3D, ashlar: Material) -> void:
 	Prims.box(root, Vector3(0.9, 1.2, 0.04), Surf.color(Color(0.2, 0.3, 0.6), 0.8), Vector3(0, 2.0, -9.93))
 	for sx in [-1.0, 1.0]:
 		Prims.box(root, Vector3(0.7, 1.2, 0.04), Surf.color(Color(0.65, 0.15, 0.12), 0.8), Vector3(sx * 0.95, 2.0, -9.93))
-		Prims.box(root, Vector3(0.7, 1.2, 0.04), Surf.color(Color(0.75, 0.6, 0.2), 0.7), Vector3(sx * 0.95, 2.0, -9.93)).scale = Vector3(0.5, 0.9, 1)
+		Prims.box(root, Vector3(0.7, 1.2, 0.04), Surf.color(Color(0.75, 0.6, 0.2), 0.7), Vector3(sx * 0.95, 2.0, -9.92)).scale = Vector3(0.5, 0.9, 1)
 	# --- rood beam and crucifix across the chancel arch
 	Prims.box(root, Vector3(4.4, 0.25, 0.25), oak, Vector3(0, 5.0, -7.45))
 	Prims.box(root, Vector3(0.12, 1.3, 0.1), oak, Vector3(0, 5.8, -7.45))
-	Prims.box(root, Vector3(0.85, 0.12, 0.1), oak, Vector3(0, 6.1, -7.45))
+	Prims.box(root, Vector3(0.85, 0.12, 0.1), oak, Vector3(0, 6.1, -7.44))
 	Prims.capsule(root, 0.07, 0.6, Surf.color(Color(0.85, 0.75, 0.62), 0.9), Vector3(0, 5.85, -7.38))
 	# --- pulpit, font, candle stands
 	var pulpit := Node3D.new()
@@ -799,7 +799,7 @@ static func manor(d: Node3D) -> Node3D:
 	Prims.box(shield, Vector3(0.8, 0.6, 0.08), red, Vector3(0, 0.15, 0))
 	Prims.prism(shield, Vector3(0.8, 0.5, 0.08), red, Vector3(0, -0.4, 0), Vector3(0, 0, 180))
 	Prims.box(shield, Vector3(0.1, 1.0, 0.1), gold, Vector3(0, -0.05, 0.02))
-	Prims.box(shield, Vector3(0.8, 0.1, 0.1), gold, Vector3(0, 0.2, 0.02))
+	Prims.box(shield, Vector3(0.8, 0.1, 0.1), gold, Vector3(0, 0.2, 0.03))
 	for sz in [-1.0, 1.0]:
 		Prims.box(root, Vector3(size.x + 0.3, 0.2, 0.16), pale, Vector3(0, 4.9, sz * (hz + 0.05)), Vector3.ZERO, true)
 	for sx in [-1.0, 1.0]:

@@ -148,9 +148,29 @@ static func dry_fountain(parent: Node3D, pos: Vector3, r: float = 1.1) -> void:
 	Prims.cyl(parent, 0.18, 0.22, 0.9, stone, pos + Vector3(0, 0.85, 0), Vector3.ZERO, 8)
 
 
-## A plain grave marker stone.
-static func grave_marker(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> void:
-	Prims.box(parent, Vector3(0.32, 0.5, 0.1), Surf.p("rubble_warm"), pos + Vector3(0, 0.25, 0), Vector3(0, yaw, 0))
+## An upright tombstone -- a tall, narrow, weathered stone stela (plain or
+## rounded-top, after period Islamic grave markers), instead of a low flat
+## slab that reads as another cobblestone. A cool grey-green "ashlar_grey"
+## keeps it visually distinct from the warm sandstone ground paving, and a
+## random tilt plus a low earth mound at the base give it an aged, daunting,
+## slightly unkempt cemetery look. `k` varies the height and picks the
+## plain-slab vs. rounded-top silhouette so a row of graves doesn't repeat.
+static func grave_marker(parent: Node3D, pos: Vector3, yaw: float = 0.0, k: int = 0) -> void:
+	var stone := Surf.p("ashlar_grey", Color(0.88, 0.95, 0.86))
+	var h: float = 0.85 + (float(k % 5) / 4.0) * 0.45    # 0.85m .. 1.3m tall
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees = Vector3(randf_range(-5.0, 5.0), yaw, randf_range(-7.0, 7.0))
+	parent.add_child(holder)
+	if k % 2 == 0:
+		# A plain upright slab.
+		Prims.box(holder, Vector3(0.42, h, 0.13), stone, Vector3(0, h * 0.5, 0), Vector3.ZERO, true, true)
+	else:
+		# A rounded-top stela, a shorter slab capped with a half-round top.
+		var slab_h := h - 0.21
+		Prims.box(holder, Vector3(0.42, slab_h, 0.13), stone, Vector3(0, slab_h * 0.5, 0), Vector3.ZERO, true, true)
+		Prims.cyl(holder, 0.21, 0.21, 0.13, stone, Vector3(0, slab_h, 0), Vector3(90, 0, 0), 12, true, true)
+	Prims.sph(holder, 0.42, Surf.p("earth_floor"), Vector3(0, 0.03, 0), Vector3(1.0, 0.18, 0.75))
 
 
 ## A squat lantern post, its flame tagged for the day/night lamp toggle.
@@ -315,4 +335,32 @@ static func caravanserai_corner(parent: Node3D, pos: Vector3) -> Node3D:
 	Prims.box(root, Vector3(4.6, 0.2, 4.6), wall, Vector3(0, 3.1, 0), Vector3.ZERO, false, true)
 	Furnish.rug(root, Vector3(0, 0, 0), 0.0, Vector2(2.5, 2.5), Color(0.5, 0.25, 0.15))
 	Furnish.crate(root, Vector3(1.6, 0, 1.6))
+	return root
+
+
+## Sa'id the Crier's post: a small rubble-walled kiosk where the sultan's
+## decrees are posted and read aloud -- gives "A Posted Decree" an actual
+## wall to be mounted flush against instead of floating in the open souk.
+static func crier_post(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var wall := Surf.p("rubble_warm")
+	var root := shell(parent, pos, yaw, Vector3(5, 3.5, 5), wall, Surf.p("plaster_cream"), 2.0, 2.0, 0.0, Surf.p("flagstone_warm"), 0.35)
+	door_leaf(root, Vector3(5, 3.5, 5), 2.0, 2.0, 0.0, Surf.p("oak"), true, false)
+	flat_roof(root, Vector3(5, 3.5, 5), wall)
+	Furnish.table(root, Vector3(0, 0, -1.3), 0.0, Vector2(1.1, 0.6))
+	Furnish.book_stack(root, Vector3(0.2, 0.63, -1.3), 4)
+	return root
+
+
+## A small artisan's workshop -- a carpenter's bench, a woodpile, and a
+## crate of fittings, added to fill out and densify the residential
+## quarter between Hakim Butrus's clinic and the sultan's old grand house.
+static func workshop(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var wall := Surf.p("plaster_ochre")
+	var root := shell(parent, pos, yaw, Vector3(7, 4, 6), wall, Surf.p("plaster_cream"), 2.3, 2.1, 0.0, Surf.p("flagstone_warm"), 0.4)
+	door_leaf(root, Vector3(7, 4, 6), 2.3, 2.1, 0.0, Surf.p("oak"), true, false)
+	flat_roof(root, Vector3(7, 4, 6), wall)
+	mashrabiya(root, Vector3(-2.6, 2.0, 2.95), 0.0, 0.8, 1.0)
+	Furnish.table(root, Vector3(1.3, 0, -1.6), 0.0, Vector2(1.6, 0.8))
+	Furnish.woodpile(root, Vector3(-1.9, 0, -1.7), 0.0, 1.1, 3)
+	Furnish.crate(root, Vector3(2.4, 0, 0.6))
 	return root

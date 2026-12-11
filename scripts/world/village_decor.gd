@@ -1112,7 +1112,7 @@ func _build_grave(pos: Vector3, yaw: float, k: int) -> void:
 			Prims.cyl(h, 0.275, 0.275, 0.12, stone, Vector3(0, 0.7, 0), Vector3(90, 0, 0), 12, true, true)
 		2:   # stone cross
 			Prims.box(h, Vector3(0.16, 1.0, 0.12), stone, Vector3(0, 0.5, 0), Vector3.ZERO, true, true)
-			Prims.box(h, Vector3(0.55, 0.15, 0.12), stone, Vector3(0, 0.75, 0), Vector3.ZERO, true, true)
+			Prims.box(h, Vector3(0.55, 0.15, 0.12), stone, Vector3(0, 0.75, 0.01), Vector3.ZERO, true, true)
 		_:   # a leaning wooden cross
 			Prims.box(h, Vector3(0.1, 0.95, 0.1), Surf.p("plank_weathered"), Vector3(0, 0.47, 0), Vector3(0, 0, 8), true, true)
 			Prims.box(h, Vector3(0.5, 0.09, 0.09), Surf.p("plank_weathered"), Vector3(0.04, 0.72, 0), Vector3(0, 0, 8), true, true)

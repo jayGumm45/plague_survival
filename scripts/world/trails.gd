@@ -311,6 +311,10 @@ static func signpost(d: Node3D, pos: Vector3, entries: Array, sign_font: Font) -
 		var len := clampf(0.55 + 0.1 * float(String(e["text"]).length()), 1.3, 2.4)
 		Prims.box(arm, Vector3(len, 0.26, 0.05), wood, Vector3(len * 0.5 + 0.05, 0, 0), Vector3.ZERO, true)
 		Prims.prism(arm, Vector3(0.26, 0.28, 0.05), wood, Vector3(len + 0.18, 0, 0), Vector3(0, 0, -90), true)
+		# The post itself has a collider, but these arrow boards stick out up to
+		# 2.4m and are the most visually prominent part of the sign -- without
+		# this, a player walks straight through them.
+		Prims.solid(arm, Vector3(len + 0.3, 0.26, 0.1), Vector3((len + 0.3) * 0.5, 0, 0))
 		for side in [-1.0, 1.0]:
 			var l := Label3D.new()
 			l.text = String(e["text"])

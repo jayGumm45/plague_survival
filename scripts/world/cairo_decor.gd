@@ -47,7 +47,14 @@ func _souk() -> void:
 	Souk.cloth_stall(self, Vector3(-10, 0, -1), 0.0)
 	Souk.scribe_kiosk(self, Vector3(10, 0, -1), 0.0)
 	Buildings.bakery(self, Vector3(-14, 0, -5), 0.0)
-	Furnish.crate(self, Vector3(5, 0, -4))
+	Souk.well_curb(self, Vector3(0, 0, -2))
+	Souk.fruit_stall(self, Vector3(-7, 0, 2), 0.0)
+	Souk.fruit_stall(self, Vector3(6, 0, 2), 180.0)
+	# The crier's post gives the sultan's decree an actual wall to be
+	# mounted on (see the SultanDecree clue in the level, repositioned to
+	# sit flush against this building's south face).
+	Buildings.crier_post(self, Vector3(6, 0, -9), 0.0)
+	Furnish.crate(self, Vector3(9, 0, -5))
 	Furnish.cart(self, Vector3(-4, 0, 4), 15.0, true)
 
 
@@ -59,10 +66,17 @@ func _residential() -> void:
 	# Pulled closer together than the original spread-out layout -- each
 	# move checked by hand against its neighbors' footprints (half-size
 	# plus a clearance margin) so nothing overlaps or blocks a doorway.
+	# Umm Kulthum's home has a fast-forward rest spot in its courtyard --
+	# see the "rest_cairo_divan" entry and the Inspectable node over the
+	# Furnish.bed() placed by courtyard_house() below.
 	Buildings.courtyard_house(self, Vector3(28, 0, -15), 0.0, Vector3(8, 3.6, 8))
 	Buildings.clinic(self, Vector3(37, 0, -10), 0.0)
 	Buildings.loom_house(self, Vector3(45, 0, -2), 0.0)
 	Buildings.abandoned_house(self, Vector3(36, 0, 7), 0.0)
+	# Two more buildings filling the open ground between the clinic and
+	# the old grand house, closing up what used to be a wide empty gap.
+	Buildings.workshop(self, Vector3(29, 0, -3), 0.0)
+	Buildings.courtyard_house(self, Vector3(37, 0, -1.5), 180.0, Vector3(6, 3.4, 6))
 
 
 func _caravanserai_and_gate() -> void:
@@ -77,7 +91,7 @@ func _graveyard() -> void:
 	for i in range(14):
 		var gx := -55.0 + rng.randf_range(-10.0, 10.0)
 		var gz := -35.0 + rng.randf_range(-8.0, 8.0)
-		Buildings.grave_marker(self, Vector3(gx, 0, gz), rng.randf_range(0, 360))
+		Buildings.grave_marker(self, Vector3(gx, 0, gz), rng.randf_range(0, 360), i)
 
 
 func _lamps() -> void:

@@ -1,14 +1,20 @@
 extends RefCounted
 ## The stone quay, its sea wall and water, and the moored Genoese galleys
-## for "The Port of Messina, 1347". The water is real: a carved-out basin
-## with a sandy floor several metres down, a swim-trigger Area3D the player
-## controller reacts to (see `player.gd`'s `enter_water`/`exit_water`), and
-## a school of fish plus a jellyfish drifting in the deep (see `sea_life.gd`).
+## for "The Port of Messina, 1347". The water itself is still a real,
+## carved-out basin with a sandy floor several metres down and a school of
+## fish plus a jellyfish drifting in the deep (see `sea_life.gd`) -- it still
+## looks good viewed from the quay. But the player can no longer reach it:
+## a solid stone parapet with real collision now runs the water's entire
+## width, backed by a rope-and-post cordon across the dressed quay, so
+## nobody can walk off the edge. The swim-trigger Area3D and `player.gd`'s
+## `enter_water`/`exit_water` are consequently dead code now (left in place,
+## harmless) since the zone they tag can no longer be entered on foot.
 
 const Surf := preload("res://scripts/world/surf.gd")
 const Prims := preload("res://scripts/world/prims.gd")
 const Furnish := preload("res://scripts/world/furnish.gd")
 const SeaLife := preload("res://scripts/world/sea_life.gd")
+const Buildings := preload("res://scripts/world/messina_buildings.gd")
 
 ## How far below the quay's water-line the sea floor sits.
 const WATER_FLOOR_Y: float = -3.6
@@ -31,9 +37,16 @@ static func quay(parent: Node3D, x0: float, x1: float, wall_z: float, sea_x0: fl
 		Prims.cyl(parent, 0.1, 0.14, 0.55, bollard_mat, Vector3(x, 0.27, wall_z - 0.4), Vector3.ZERO, 10, false, true)
 		Prims.sph(parent, 0.12, Surf.iron(), Vector3(x, 0.58, wall_z - 0.4))
 
-	# Low sea-wall lip: kept for the look of the quay's edge, but no longer
-	# solid, so the player can walk off the quay into the water.
-	Prims.box(parent, Vector3(sea_x1 - sea_x0, 0.65, 0.5), bollard_mat, Vector3((sea_x0 + sea_x1) * 0.5, 0.32, wall_z), Vector3.ZERO, false, false)
+	# Solid stone parapet along the water's full width (sea_x0..sea_x1, the
+	# same span as the carved basin below) -- chest-high and collidable, so
+	# nobody can walk, or casually jump, off the quay into the water. This
+	# replaces the old cosmetic-only lip.
+	Prims.box(parent, Vector3(sea_x1 - sea_x0, 1.05, 0.55), bollard_mat, Vector3((sea_x0 + sea_x1) * 0.5, 0.525, wall_z), Vector3.ZERO, false, true)
+
+	# A rope-and-post cordon just behind the parapet, along the dressed
+	# stretch of quay where the player actually walks, as a second, more
+	# human-scale "do not pass" cue on top of the stonework.
+	Buildings.rope_cordon(parent, [Vector3(x0 + 0.5, 0, wall_z - 1.1), Vector3(x1 - 0.5, 0, wall_z - 1.1)])
 
 	var water_cx := (sea_x0 + sea_x1) * 0.5
 	var water_cz := wall_z + 24.0

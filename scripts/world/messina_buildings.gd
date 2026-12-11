@@ -439,6 +439,73 @@ static func quarantined_house(parent: Node3D, pos: Vector3, yaw: float) -> Node3
 	return holder
 
 
+## A harbor warehouse -- bigger than the dockhands' shed, stacked with the
+## crates, barrels, sacks and baled goods a working 1347 port would be
+## piled with. Built on the same shell as every other building here, just
+## scaled up. Used twice (east and west harbor flanks) to make the quay
+## read as a crowded working waterfront instead of two lonely sheds.
+static func warehouse(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
+	var size := Vector3(9.0, 6.0, 11.0)
+	var root := shell(parent, pos, yaw, size, Surf.p("plank_weathered"), Surf.p("plank_dark"),
+			1.8, 2.6, 0.0, Surf.p("dirt"), 0.4)
+	var wall: CSGBox3D = root.get_node("Wall")
+	window_cut(wall, size, "left", 3.0, 2.2, 0.6, 0.7)
+	window_cut(wall, size, "right", 3.0, 2.2, 0.6, 0.7)
+	door_dressing(root, size, 1.8, 2.6, 0.0, Surf.p("oak"), Surf.p("plank_dark"))
+	window_dressing(root, size, "left", 3.0, 2.2, 0.6, 0.7, Surf.p("plank_dark"))
+	window_dressing(root, size, "right", 3.0, 2.2, 0.6, 0.7, Surf.p("plank_dark"))
+	low_roof(root, size, Surf.p("tile_orange"), 0.14, 0.45)
+	Furnish.crate(root, Vector3(2.6, 0, 2.2))
+	Furnish.crate(root, Vector3(3.1, 0, 1.1))
+	Furnish.barrel(root, Vector3(-2.6, 0, 2.6))
+	Furnish.barrel(root, Vector3(-2.6, 0, 1.3))
+	Furnish.sack(root, Vector3(-3.0, 0, -2.2), Color(0.68, 0.6, 0.42), 0.32)
+	Furnish.sack(root, Vector3(-2.3, 0, -2.7), Color(0.68, 0.6, 0.42), 0.3)
+	Furnish.bale(root, Vector3(2.8, 0, -2.7))
+	Furnish.chest(root, Vector3(-2.8, 0, 0.0))
+	return root
+
+
+## Mastro Gino's chandlery -- the second shop, selling pitch, cordage and
+## ships' stores to Capitano Grimaldi's crews, in the empty gap west of
+## the square.
+static func chandlery(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
+	var size := Vector3(5.0, 4.6, 6.0)
+	var root := shell(parent, pos, yaw, size, Surf.p("plaster_cream"), Surf.p("plaster_white"),
+			1.3, 2.0, 0.0, Surf.p("flagstone_warm"), 0.5)
+	var wall: CSGBox3D = root.get_node("Wall")
+	window_cut(wall, size, "right", 1.5, 2.0, 0.55, 0.75)
+	door_dressing(root, size, 1.3, 2.0, 0.0, Surf.p("ashlar_pale"), Surf.p("plank_dark"))
+	window_dressing(root, size, "right", 1.5, 2.0, 0.55, 0.75, Surf.p("plank_weathered"))
+	low_roof(root, size, Surf.p("tile_red"), 0.2, 0.4)
+	Furnish.shelf(root, Vector3(-1.4, 0, -1.6), 0.0, 2.0, 2, "jars")
+	Furnish.table(root, Vector3(0.9, 0, 0.9), 0.0, Vector2(1.0, 0.6))
+	Furnish.crate(root, Vector3(1.6, 0, -1.6))
+	Furnish.barrel(root, Vector3(-1.6, 0, 1.4))
+	return root
+
+
+## A small open-air market stall: four posts, a tilted canvas awning, and
+## a table of wares. Reads as crowding/liveliness in the square without
+## needing a full walled shell -- the player can see straight through and
+## walk between the posts, so it adds no door to check clearance for.
+static func market_stall(parent: Node3D, pos: Vector3, yaw: float, canopy: Color) -> Node3D:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees = Vector3(0, yaw, 0)
+	parent.add_child(holder)
+	var post_mat := Surf.p("oak")
+	var cloth := Surf.color(canopy, 0.85)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			Prims.cyl(holder, 0.05, 0.06, 2.0, post_mat, Vector3(sx * 0.9, 1.0, sz * 0.7), Vector3.ZERO, 8, false, true)
+	Prims.box(holder, Vector3(2.0, 0.06, 1.6), cloth, Vector3(0, 2.05, 0), Vector3(6, 0, 0))
+	Furnish.table(holder, Vector3(0, 0, 0), 0.0, Vector2(1.6, 0.7))
+	Furnish.crate(holder, Vector3(0.9, 0, 0.6))
+	Furnish.sack(holder, Vector3(-0.9, 0, 0.5), Color(0.7, 0.6, 0.4), 0.28)
+	return holder
+
+
 ## A tall narrow watch-tower by the quay -- not enterable, just a silhouette.
 static func watchtower(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	var holder := Node3D.new()

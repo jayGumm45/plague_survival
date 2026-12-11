@@ -61,12 +61,12 @@ rotation_degrees = Vector3(0, 180, 0)
 [node name="NPCs" type="Node3D" parent="."]
 
 [node name="PadreCostantino" parent="NPCs" instance=ExtResource("2")]
-position = Vector3(12, 0, -19)
+position = Vector3(11, 0, -16)
 npc_id = "padre_costantino"
 display_name = "Padre Costantino"
 body_color = Color(0.1, 0.1, 0.12, 1)
 use_night_position = true
-night_position = Vector3(12, 0, -29)
+night_position = Vector3(11, 0, -26)
 
 [node name="DonnaIsabella" parent="NPCs" instance=ExtResource("2")]
 position = Vector3(-32, 0, -26)
@@ -271,7 +271,7 @@ size = Vector3(0.3, 0.15, 0.2)
 color = Color(0.78, 0.62, 0.38, 1)
 
 [node name="CostantinoScroll" type="StaticBody3D" parent="Clues"]
-position = Vector3(12.3, 0.3, -28.3)
+position = Vector3(11.3, 0.3, -25.3)
 script = ExtResource("5")
 display_name = "Scroll by the Brazier"
 prompt = "Read the scroll"
@@ -334,11 +334,21 @@ size = Vector3(0.9, 0.5, 1.7)
 show_mesh = false
 
 [node name="ChurchPew" type="StaticBody3D" parent="RestSpots"]
-position = Vector3(13.2, 0.25, -23.5)
+position = Vector3(12.2, 0.25, -20.5)
 script = ExtResource("5")
 display_name = "Church Pew"
 prompt = "Sit and rest in the pew"
 tree_id = "rest_church"
 stamina_cost = 0.0
 size = Vector3(1.8, 0.5, 0.4)
+show_mesh = false
+
+[node name="WarehouseBerth" type="StaticBody3D" parent="RestSpots"]
+position = Vector3(36, 0.25, 35.7)
+script = ExtResource("5")
+display_name = "Sailor's Pallet"
+prompt = "Rest on the pallet"
+tree_id = "rest_messina_warehouse"
+stamina_cost = 0.0
+size = Vector3(0.85, 0.5, 1.7)
 show_mesh = false

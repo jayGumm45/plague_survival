@@ -1996,6 +1996,38 @@ const _OBJECTS: Dictionary = {
 			],
 		},
 	},
+	# Messina's new third rest spot (Level 2 already has "rest_tavern" and
+	# "rest_church" above) -- a dockhand's straw pallet in the new harbor
+	# warehouse. Uniquely keyed so it can't collide with another agent's
+	# similar addition elsewhere in this file.
+	"rest_messina_warehouse": {
+		"start": {
+			"speaker": "Sailor's Pallet",
+			"text": "A straw pallet tucked against the warehouse wall, left by whichever dockhand drew the quietest watch. (Any rest takes at least four hours, and leaves you fully recovered.)",
+			"choices": [
+				{"text": "Rest until nightfall (20:00)", "action": "rest_until", "hours": 20.0, "requires_day": true},
+				{"text": "Rest until dawn (06:00)", "action": "rest_until", "hours": 6.0, "requires_night": true},
+				{"text": "Rest for four hours", "action": "rest_for", "hours": 4.0},
+				{"text": "Get up", "action": "end"},
+			],
+		},
+	},
+	# Cairo's third rest spot (Level 3 already has "rest_courtyard" and
+	# "rest_caravanserai" above) -- a low sleeping divan inside Umm Kulthum's
+	# courtyard house. Uniquely keyed so it can't collide with another
+	# agent's similar addition elsewhere in this file.
+	"rest_cairo_divan": {
+		"start": {
+			"speaker": "Low Divan",
+			"text": "A low divan against the courtyard wall, its straw mattress worn soft by years of use. Every hour you rest is an hour the sickness gets to work. (Any rest takes at least four hours, and leaves you fully recovered.)",
+			"choices": [
+				{"text": "Rest until nightfall (20:00)", "action": "rest_until", "hours": 20.0, "requires_day": true},
+				{"text": "Rest until dawn (06:00)", "action": "rest_until", "hours": 6.0, "requires_night": true},
+				{"text": "Rest for four hours", "action": "rest_for", "hours": 4.0},
+				{"text": "Get up", "action": "end"},
+			],
+		},
+	},
 
 	# ------------------------------------------------------------------ books
 	"library_ledger": {

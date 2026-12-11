@@ -25,6 +25,9 @@ var _stamina_tween: Tween
 var _stamina_shown: float = GameManager.MAX_STAMINA
 var _flash: float = 0.0
 
+var _menu_button: Button
+var _menu_button_hovered: bool = false
+
 
 func _ready() -> void:
 	toast_label.visible = false
@@ -35,6 +38,7 @@ func _ready() -> void:
 	top_box.add_child(dial)
 	top_box.move_child(dial, 1)
 	_build_stamina_bar()
+	_build_menu_button()
 	GameManager.stamina_changed.connect(_on_stamina_changed)
 	_on_stamina_changed(GameManager.stamina, GameManager.MAX_STAMINA)
 
@@ -47,6 +51,55 @@ func _process(delta: float) -> void:
 	if low:
 		pulse = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 	_stamina_bar.modulate = Color(1, 1, 1).lerp(Color(1.6, 0.6, 0.6), maxf(pulse * 0.6, _flash))
+	# Only reachable during actual gameplay -- hidden the instant any other
+	# panel (journal, map, dialogue, end screen, intro) takes over input.
+	_menu_button.visible = not GameManager.input_locked
+	if not _menu_button.visible and _menu_button_hovered:
+		_on_menu_button_mouse_exited()
+
+
+## A small, unobtrusive "quit to menu" label tucked in the top-right corner,
+## built here (like the stamina bar) so the HUD scene stays untouched. Low
+## opacity until hovered so it never competes with the gameplay HUD.
+func _build_menu_button() -> void:
+	_menu_button = Button.new()
+	_menu_button.text = "☰ Menu"
+	_menu_button.flat = true
+	_menu_button.focus_mode = Control.FOCUS_NONE
+	_menu_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_menu_button.offset_left = -92.0
+	_menu_button.offset_top = 14.0
+	_menu_button.offset_right = -14.0
+	_menu_button.offset_bottom = 42.0
+	_menu_button.add_theme_font_size_override("font_size", 13)
+	_menu_button.add_theme_color_override("font_color", Color(0.9, 0.85, 0.75))
+	_menu_button.modulate.a = 0.35
+	add_child(_menu_button)
+	_menu_button.mouse_entered.connect(_on_menu_button_mouse_entered)
+	_menu_button.mouse_exited.connect(_on_menu_button_mouse_exited)
+	_menu_button.pressed.connect(_on_menu_button_pressed)
+
+
+## The player's camera look relies on the mouse staying captured, so a click
+## would otherwise just spin the view. Release capture for as long as the
+## pointer is actually over the button, and restore it the moment it isn't
+## (mirrors how the journal/map panels already swap mouse mode in
+## UIManager._update_lock).
+func _on_menu_button_mouse_entered() -> void:
+	_menu_button_hovered = true
+	_menu_button.modulate.a = 1.0
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _on_menu_button_mouse_exited() -> void:
+	_menu_button_hovered = false
+	_menu_button.modulate.a = 0.35
+	if not GameManager.input_locked:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_menu_button_pressed() -> void:
+	UIManager.return_to_level_select()
 
 
 ## A small "Stamina" readout under the sky dial: label + number on one

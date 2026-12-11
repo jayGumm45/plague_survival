@@ -43,6 +43,12 @@ func _square() -> void:
 	Furnish.sack(self, Vector3(5.2, 0, 3.6), Color(0.72, 0.6, 0.4), 0.3)
 	Furnish.woodpile(self, Vector3(7.5, 0, -3.0), 20.0)
 
+	# Two open-air market stalls, well clear of the cart/crates/woodpile
+	# above and of every building and NPC start position nearby, so the
+	# square itself reads as crowded, not just the streets around it.
+	Buildings.market_stall(self, Vector3(14, 0, -2), 0.0, Color(0.55, 0.15, 0.12))
+	Buildings.market_stall(self, Vector3(-13, 0, -9), 0.0, Color(0.5, 0.42, 0.15))
+
 
 func _buildings() -> void:
 	# Pulled in noticeably from the original, sprawled-out layout -- this
@@ -50,7 +56,18 @@ func _buildings() -> void:
 	# are bigger than Village's or Cairo's. Every new position was checked
 	# by hand against every other building's footprint (half-size plus a
 	# clearance margin for the player capsule) so nothing overlaps.
-	Buildings.church(self, Vector3(10, 0, -20), 0.0)
+	#
+	# A second density pass pulled the church 1m west and 3m south (the
+	# only existing building actually relocated here, since every other
+	# building has NPCs/clues hand-placed against its exact position in
+	# Village_Hard.tscn -- moving those without also re-deriving every
+	# entangled node's position risked silently breaking quest content).
+	# Padre Costantino, his night position, the brazier scroll, and the
+	# church pew rest-spot were all shifted by the identical (-1, +3) so
+	# the relationship between them is unchanged. The remaining density
+	# comes from new buildings filling what were the emptiest gaps: two
+	# harbor warehouses, a second shop, and two market stalls (below).
+	Buildings.church(self, Vector3(9, 0, -17), 0.0)
 	Buildings.villa_isabella(self, Vector3(-24, 0, -21), 0.0)
 	Buildings.dogana(self, Vector3(15, 0, 28), 180.0)
 	Buildings.bakery(self, Vector3(-6, 0, 4), 90.0)
@@ -58,6 +75,7 @@ func _buildings() -> void:
 	Buildings.dockhands_shed(self, Vector3(19, 0, 36), 0.0)
 	Buildings.herbalist_hut(self, Vector3(-18, 0, -2), 90.0)
 	Buildings.infirmary_tent(self, Vector3(-12, 0, 24), 0.0)
+	Buildings.chandlery(self, Vector3(-32, 0, 8), 0.0)
 
 
 func _harbor() -> void:
@@ -65,6 +83,21 @@ func _harbor() -> void:
 	Harbor.galley(self, Vector3(8, 0, 60), 0.0, 14.0)
 	Harbor.galley(self, Vector3(26, 0, 61), 12.0, 13.0)
 	Buildings.watchtower(self, Vector3(28, 0, 44), 0.0)
+
+	# Two new harbor warehouses, well clear of the dockhands' shed, the
+	# watchtower, the Archive lectern cluster, and every harbor NPC/clue
+	# position hand-placed in Village_Hard.tscn (all checked by hand
+	# against this pair's footprints), so the quay no longer reads as
+	# two lonely sheds either side of a lot of empty stone.
+	var east_warehouse := Buildings.warehouse(self, Vector3(36, 0, 40), 0.0)
+	Buildings.warehouse(self, Vector3(-30, 0, 38), 0.0)
+
+	# A sailor's pallet in the east warehouse -- a second, new rest spot
+	# (Messina already has the tavern cot and church pew; this is a third,
+	# additive one, not a replacement) so dockhands have somewhere of
+	# their own to sleep off a watch. Wired up in Village_Hard.tscn as
+	# "WarehouseBerth" with tree_id "rest_messina_warehouse".
+	Furnish.bed(east_warehouse, Vector3(0, 0, -4.3), 0.0, Color(0.45, 0.4, 0.38), Vector2(0.85, 1.7), true)
 
 
 func _graveyard_area() -> void:
