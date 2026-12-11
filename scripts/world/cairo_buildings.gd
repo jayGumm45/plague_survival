@@ -89,8 +89,12 @@ static func door_leaf(root: Node3D, size: Vector3, door_w: float, door_h: float,
 	holder.position = Vector3(door_x, 0, hz)
 	root.add_child(holder)
 	var jamb := Surf.p("rubble_warm")
+	# Inner face must land a little inside the solid pier, not exactly on
+	# the door cutout's own edge (door_w/2) -- otherwise it shares a
+	# coincident, same-facing surface with the CSG cut and Z-fights (the
+	# exact bug confirmed and fixed the same way in Messina's door_leaf).
 	for sx in [-1.0, 1.0]:
-		Prims.box(holder, Vector3(0.22, door_h, 0.2), jamb, Vector3(sx * (door_w * 0.5 + 0.11), door_h * 0.5, 0.05), Vector3.ZERO, true)
+		Prims.box(holder, Vector3(0.22, door_h, 0.2), jamb, Vector3(sx * (door_w * 0.5 + 0.13), door_h * 0.5, 0.05), Vector3.ZERO, true)
 	Prims.box(holder, Vector3(door_w + 0.6, 0.22, 0.22), jamb, Vector3(0, door_h + 0.11, 0.05))
 	var pivot := Node3D.new()
 	pivot.position = Vector3(-door_w * 0.5 + 0.02, 0, 0.08)

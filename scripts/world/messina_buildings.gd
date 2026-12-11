@@ -114,7 +114,14 @@ static func door_dressing(root: Node3D, size: Vector3, door_w: float, door_h: fl
 	holder.position = Vector3(door_x, 0, hz)
 	root.add_child(holder)
 	for sx in [-1.0, 1.0]:
-		Prims.box(holder, Vector3(0.26, door_h, 0.22), jamb_mat, Vector3(sx * (door_w * 0.5 + 0.13), door_h * 0.5, 0.05), Vector3.ZERO, true)
+		# Inner face nudged 2cm further out than the raw door_w*0.5 hole edge:
+		# shell()'s "Door" CSG subtraction is exactly door_w wide, so a jamb
+		# box whose inner face sat at door_w*0.5 would be exactly coplanar
+		# (same x, same -x/+x facing) with the CSG's own cut-reveal face over
+		# the z-range where the jamb overlaps the wall thickness -- a Z-fight
+		# in every doorway in every building. The 2cm offset embeds the jamb
+		# into the solid pier instead, off that plane.
+		Prims.box(holder, Vector3(0.26, door_h, 0.22), jamb_mat, Vector3(sx * (door_w * 0.5 + 0.15), door_h * 0.5, 0.05), Vector3.ZERO, true)
 	Prims.box(holder, Vector3(door_w + 0.7, 0.26, 0.24), jamb_mat, Vector3(0, door_h + 0.13, 0.05))
 	Prims.box(holder, Vector3(door_w + 0.4, 0.06, 0.4), Surf.p("flagstone"), Vector3(0, 0.03, 0.18))
 	var pivot := Node3D.new()
@@ -132,8 +139,15 @@ static func window_dressing(root: Node3D, size: Vector3, side: String, off: floa
 	holder.transform = xf
 	root.add_child(holder)
 	var stone := Surf.p("ashlar_pale")
-	Prims.box(holder, Vector3(w + 0.16, 0.08, 0.1), stone, Vector3(0, h * 0.5 + 0.04, 0.03))
-	Prims.box(holder, Vector3(w + 0.22, 0.08, 0.16), stone, Vector3(0, -h * 0.5 - 0.04, 0.06))
+	# Lintel/sill nudged 2cm further from the window's y-center than the raw
+	# h*0.5 hole edge: window_cut()'s CSG subtraction top/bottom lands exactly
+	# at y_center +/- h*0.5, so a lintel bottom (or sill top) sitting flush at
+	# that same y would be exactly coplanar and same-facing with the CSG
+	# hole's own cut face -- the same Z-fight as the door jamb above, but on
+	# every window in every building. The 2cm offset embeds each stone into
+	# the solid wall above/below the opening instead of sitting flush on it.
+	Prims.box(holder, Vector3(w + 0.16, 0.08, 0.1), stone, Vector3(0, h * 0.5 + 0.06, 0.03))
+	Prims.box(holder, Vector3(w + 0.22, 0.08, 0.16), stone, Vector3(0, -h * 0.5 - 0.06, 0.06))
 	for sx in [-1.0, 1.0]:
 		var pivot := Node3D.new()
 		pivot.position = Vector3(sx * (w * 0.5 + 0.09), 0, 0.06)

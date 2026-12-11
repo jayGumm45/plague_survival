@@ -252,9 +252,11 @@ static func _window_dressing(root: Node3D, size: Vector3, w: Dictionary, o: Dict
 	var rect_cy := -arch_h * 0.5          # centre of the rectangular part, relative to the window centre
 	var spring := wh * 0.5 - arch_h       # where the arch starts
 
-	# jambs and (for flat-topped windows) a lintel
+	# jambs and (for flat-topped windows) a lintel. The inner face must land
+	# a little inside the solid wall rather than exactly on the window
+	# cutout's own edge (ww/2), which would otherwise Z-fight against it.
 	for sx in [-1.0, 1.0]:
-		Prims.box(holder, Vector3(0.1, rect_h, 0.12), trim, Vector3(sx * (ww * 0.5 + 0.05), rect_cy, 0.03))
+		Prims.box(holder, Vector3(0.1, rect_h, 0.12), trim, Vector3(sx * (ww * 0.5 + 0.07), rect_cy, 0.03))
 	if arch == "none":
 		Prims.box(holder, Vector3(ww + 0.2, 0.1, 0.12), trim, Vector3(0, wh * 0.5 + 0.03, 0.03))
 	elif arch == "round":
@@ -311,7 +313,10 @@ static func _door_dressing(root: Node3D, size: Vector3, dd: Dictionary, o: Dicti
 		var arch_h := _arch_height(dd["arch"], w, float(dd.get("arch_h", -1.0)))
 		var jamb_h: float = h - arch_h
 		for sx in [-1.0, 1.0]:
-			Prims.box(holder, Vector3(0.28, jamb_h, 0.22), sm, Vector3(sx * (w * 0.5 + 0.14), jamb_h * 0.5, 0.05), Vector3.ZERO, true)
+			# Inner face must land a little inside the solid pier, not exactly
+			# on the door cutout's own edge (door_w/2) -- otherwise it shares
+			# a coincident, same-facing surface with the CSG cut and Z-fights.
+			Prims.box(holder, Vector3(0.28, jamb_h, 0.22), sm, Vector3(sx * (w * 0.5 + 0.16), jamb_h * 0.5, 0.05), Vector3.ZERO, true)
 		if dd["arch"] == "none":
 			Prims.box(holder, Vector3(w + 0.8, 0.3, 0.24), sm, Vector3(0, h + 0.15, 0.05), Vector3.ZERO, true)
 		elif dd["arch"] == "round":
@@ -325,7 +330,9 @@ static func _door_dressing(root: Node3D, size: Vector3, dd: Dictionary, o: Dicti
 	elif kind == "timber":
 		var tm: Material = o.get("trim_mat", Surf.p("oak"))
 		for sx in [-1.0, 1.0]:
-			Prims.box(holder, Vector3(0.14, h, 0.14), tm, Vector3(sx * (w * 0.5 + 0.07), h * 0.5, 0.04))
+			# Same reasoning as the stone jamb above: embed 2cm past the
+			# door cutout's edge instead of sitting exactly on it.
+			Prims.box(holder, Vector3(0.14, h, 0.14), tm, Vector3(sx * (w * 0.5 + 0.09), h * 0.5, 0.04))
 		Prims.box(holder, Vector3(w + 0.5, 0.2, 0.18), tm, Vector3(0, h + 0.1, 0.04))
 		# threshold stone
 		Prims.box(holder, Vector3(w + 0.3, 0.06, 0.4), Surf.p("rubble"), Vector3(0, 0.03, 0.16))
@@ -618,7 +625,12 @@ static func _chimney(root: Node3D, size: Vector3, roof_h: float, ch: Dictionary)
 
 
 static func _ceiling_beams(root: Node3D, size: Vector3, mat: Material) -> void:
-	var top := size.y - T - 0.11
+	# Beam top sits just under the Hollow subtraction's own ceiling plane
+	# (size.y - T, derived in build()). The two must never be exactly
+	# coincident -- real, if small, vertical clearance here (2cm) is what
+	# keeps the beam tops from Z-fighting with the underside of the ceiling
+	# slab in every building, in every level, since this helper is shared.
+	var top := size.y - T - 0.12
 	var span_x := size.x >= size.z
 	var inner_x := size.x - T * 2.0
 	var inner_z := size.z - T * 2.0
