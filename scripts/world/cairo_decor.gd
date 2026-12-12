@@ -28,6 +28,8 @@ func _ready() -> void:
 	_graveyard()
 	_lamps()
 	_palms()
+	_paths()
+	_greenery()
 	Boundary.cairo(self)
 
 
@@ -45,7 +47,11 @@ func _ground() -> void:
 func _souk() -> void:
 	Souk.water_station(self, Vector3(2.0, 0, -2.5))
 	Souk.spice_sacks(self, Vector3(-3.6, 0, -0.6))
-	Souk.cloth_stall(self, Vector3(-10, 0, -1), 0.0)
+	# Fatima's cloth stall, nudged 1.5m off the bakery's west wall -- it
+	# used to sit only ~1.1m clear of that wall, tight enough to crowd the
+	# corner rather than read as its own pitch. FatimaStallLedger and
+	# Fatima herself move the same +1.5m so the clue stays on the stall.
+	Souk.cloth_stall(self, Vector3(-8.5, 0, -1), 0.0)
 	Souk.scribe_kiosk(self, Vector3(10, 0, -1), 0.0)
 	Buildings.bakery(self, Vector3(-14, 0, -5), 0.0)
 	Souk.well_curb(self, Vector3(0, 0, -2))
@@ -63,21 +69,27 @@ func _mosque_area() -> void:
 	Buildings.mosque(self, Vector3(0, 0, -45), 0.0)
 
 
+## The residential neighbourhood: a block of courtyard houses re-spaced
+## around the abandoned house (left fixed -- its position, the lever, and
+## the hidden cellar room under SecretRoom in the level are independent
+## of it and must stay put; see the SecretRoom comment there). Re-worked
+## from a prior pass that had packed these so close a couple of pairs
+## shared barely a metre of clearance (one pair only 0.5m). Every building
+## here now keeps at least 2.5m clear to its nearest neighbour -- a real,
+## if narrow, walkable gap -- while the block as a whole is still pulled
+## in tight around the abandoned house rather than spread out. Checked by
+## hand with an AABB clearance pass over every pair in the block.
+## Umm Kulthum's home keeps its fast-forward rest spot in its courtyard --
+## see the "rest_cairo_divan" entry and the Inspectable node over the
+## Furnish.bed() placed by courtyard_house() below -- moved by the same
+## delta as the house itself.
 func _residential() -> void:
-	# Pulled closer together than the original spread-out layout -- each
-	# move checked by hand against its neighbors' footprints (half-size
-	# plus a clearance margin) so nothing overlaps or blocks a doorway.
-	# Umm Kulthum's home has a fast-forward rest spot in its courtyard --
-	# see the "rest_cairo_divan" entry and the Inspectable node over the
-	# Furnish.bed() placed by courtyard_house() below.
-	Buildings.courtyard_house(self, Vector3(28, 0, -15), 0.0, Vector3(8, 3.6, 8))
-	Buildings.clinic(self, Vector3(37, 0, -10), 0.0)
-	Buildings.loom_house(self, Vector3(45, 0, -2), 0.0)
-	Buildings.abandoned_house(self, Vector3(36, 0, 7), 0.0)
-	# Two more buildings filling the open ground between the clinic and
-	# the old grand house, closing up what used to be a wide empty gap.
-	Buildings.workshop(self, Vector3(29, 0, -3), 0.0)
-	Buildings.courtyard_house(self, Vector3(37, 0, -1.5), 180.0, Vector3(6, 3.4, 6))
+	Buildings.courtyard_house(self, Vector3(25, 0, -16), 0.0, Vector3(8, 3.6, 8))
+	Buildings.clinic(self, Vector3(35, 0, -12), 0.0)
+	Buildings.abandoned_house(self, Vector3(36, 0, 7), 0.0)  # fixed -- do not move
+	Buildings.loom_house(self, Vector3(48, 0, -2), 0.0)
+	Buildings.workshop(self, Vector3(25, 0, -5), 0.0)
+	Buildings.courtyard_house(self, Vector3(44, 0, -11), 180.0, Vector3(6, 3.4, 6))
 
 
 ## Nine new buildings closing the three big empty gaps that used to sit
@@ -100,10 +112,14 @@ func _lanes() -> void:
 	Buildings.house(self, Vector3(-4.5, 0, -27), 0.0, Vector3(5, 3.4, 5), 2)
 	Buildings.house(self, Vector3(4.5, 0, -27), 0.0, Vector3(5, 3.4, 5), 3)
 
-	# Souk-to-residential gap (scribe kiosk at x=10 to Umm Kulthum's house
-	# at x=28).
-	Buildings.granary(self, Vector3(18, 0, -4), 0.0)
-	Buildings.house(self, Vector3(20, 0, -11.5), 0.0, Vector3(5, 3.4, 5), 1)
+	# Souk-to-residential gap (scribe kiosk at x=10 to Umm Kulthum's house,
+	# now re-centred at x=25). Granary nudged 2m west and the plain house
+	# dropped further south-west to clear the re-spaced residential
+	# block -- both still bridge the same gap, just with real lanes
+	# (>=2.5m) to either side instead of the ~1m pinch the old spot left
+	# against the tightened block.
+	Buildings.granary(self, Vector3(16, 0, -4), 0.0)
+	Buildings.house(self, Vector3(16, 0, -12), 0.0, Vector3(5, 3.4, 5), 1)
 
 	# Souk-to-caravanserai gap (bakery at x=-14 to the caravanserai corner
 	# at x=-40).
@@ -141,14 +157,84 @@ func _palms() -> void:
 	# Hand-placed so each sits clear of every building footprint --
 	# worked out against the building coordinates above rather than
 	# scattered at random, since there's no way to see a stray
-	# overlapping trunk without a GPU.
+	# overlapping trunk without a GPU. The two easternmost spots were
+	# pulled in from x=60 to x=53 so they still stand well inside the
+	# re-sized city wall (now x=58 on the east, down from x=66) instead
+	# of ending up outside it; four more spots added along the new lanes
+	# and courtyards for part of this pass's "more greenery" ask.
 	var spots := [
 		Vector3(-25, 0, -25), Vector3(20, 0, -25), Vector3(15, 0, -20),
-		Vector3(60, 0, -5), Vector3(60, 0, 15), Vector3(15, 0, 20),
+		Vector3(53, 0, -5), Vector3(53, 0, 15), Vector3(15, 0, 20),
 		Vector3(-20, 0, 20), Vector3(-45, 0, -15), Vector3(-30, 0, -5),
 		Vector3(8, 0, -50),
+		# New: along the mosque lane, the souk-residential lane, and the
+		# souk-caravanserai lane.
+		Vector3(1.8, 0, -13), Vector3(14, 0, -7.5), Vector3(-35, 0, -1),
+		Vector3(50, 0, -8),
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1347
 	for p in spots:
 		Buildings.palm(self, p, rng.randf_range(3.8, 5.4))
+
+
+## Simple straight packed-earth (or, near the market and the caravanserai
+## approach, flagstone) strips along the lanes connecting one neighbourhood
+## to the next -- the souk/market, the mosque quarter, the residential
+## block, and the caravanserai/gate quarter. Each segment is drawn through
+## a gap already confirmed clear of every building AABB (see the spacing
+## pass in _residential() and _lanes()), narrower than the real gap so it
+## never touches a wall. A much simpler, purpose-built equivalent of the
+## original village's dirt-trail network (read only for inspiration, not
+## reused -- that system belongs to a different part of the game).
+func _paths() -> void:
+	var segs := [
+		# the mosque lane: the souk down to the mosque forecourt
+		[Vector2(0, -9), Vector2(0, -40), 3.0, true],
+		# souk interior -> the granary/workshop belt
+		[Vector2(10.7, -1.4), Vector2(13.5, -1.4), 1.6, false],
+		[Vector2(16, -6.5), Vector2(16, -9.5), 2.0, false],
+		[Vector2(18.5, -4.25), Vector2(21.5, -4.25), 1.8, false],
+		# into the residential block
+		[Vector2(18.5, -13.0), Vector2(21.0, -13.0), 1.8, false],
+		[Vector2(25, -8), Vector2(25, -12), 1.8, false],
+		[Vector2(29, -13.5), Vector2(31.5, -13.5), 1.8, false],
+		[Vector2(38.5, -11.5), Vector2(41.0, -11.5), 1.8, false],
+		[Vector2(45.75, -8), Vector2(45.75, -5), 1.8, false],
+		# souk -> the caravanserai quarter
+		[Vector2(-19.5, -3.5), Vector2(-17.0, -3.5), 1.8, false],
+		[Vector2(-24.5, 0.5), Vector2(-27.5, 1.5), 1.6, false],
+		[Vector2(-27.5, 6.0), Vector2(-24.5, 6.0), 1.8, false],
+		[Vector2(-37.7, 5.0), Vector2(-32.5, 5.0), 1.8, true],
+		[Vector2(-45.5, 3.6), Vector2(-42.3, 3.6), 1.6, true],
+	]
+	for s in segs:
+		Buildings.lane_strip(self, s[0], s[1], s[2], s[3])
+
+
+## Winter-Cairo greenery beyond the ten date palms above: potted plants by
+## several ordinary doorways, two small walled garden plots in the two
+## courtyard houses, a couple of fig trees, and climbing vines on two
+## long-untended walls. Kept modest and a little sparse -- this is a
+## famine-and-plague winter in a dense city quarter, not a park.
+func _greenery() -> void:
+	for spot in [
+		Vector3(25.9, 0, -1.6), Vector3(16.9, 0, -1.1), Vector3(16.9, 0, -9.1),
+		Vector3(44.9, 0, -14.4), Vector3(48.9, 0, 1.4), Vector3(-3.6, 0, -13.6),
+		Vector3(5.4, 0, -14.1), Vector3(-3.6, 0, -24.1), Vector3(5.4, 0, -24.1),
+	]:
+		Buildings.potted_plant(self, spot)
+
+	# A walled garden corner in each of the two courtyard houses.
+	Buildings.garden_plot(self, Vector3(27, 0, -14), Vector2(1.4, 1.0), 0.0)
+	Buildings.garden_plot(self, Vector3(42, 0, -13), Vector2(1.2, 0.9), 90.0)
+
+	# Fig trees: one by the caravanserai quarter, one just outside Umm
+	# Kulthum's courtyard (clear of her door's approach lane).
+	Buildings.fig_tree(self, Vector3(-36, 0, 2), 3.4)
+	Buildings.fig_tree(self, Vector3(20, 0, -9), 3.0)
+
+	# Vines climbing the abandoned house's long-empty east wall and the
+	# workshop's west wall.
+	Buildings.vine_wall(self, Vector3(41, 0, 7), 90.0, 2.4, 3.0)
+	Buildings.vine_wall(self, Vector3(21.5, 0, -5), 270.0, 2.0, 2.0)

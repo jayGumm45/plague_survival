@@ -18,9 +18,17 @@ const MESSINA_SHORE := 52.0
 
 ## Cairo: the wall's corners, clockwise. The step in the west wall takes in
 ## the graveyard, and the city gate sits in the stretch at x = -63.
+## Pulled in on every side but the gate's own x = -63 (left untouched, same
+## shape logic as before, just a smaller footprint) now that the town itself
+## has been pulled into tighter, organised neighbourhoods: north from z=36
+## to z=26, east from x=66 to x=58, south from z=-60 to z=-54, and the west
+## graveyard bite from x=-72 to x=-70. Re-checked against every building,
+## the graveyard scatter, and the palm/path dressing added in this pass --
+## everything still sits comfortably inside with margin to spare (closest
+## is the loom house at x<=51.5, ~6.5m clear of the new x=58 east wall).
 const CAIRO_WALL: Array[Vector2] = [
-	Vector2(-63, 36), Vector2(-63, -22), Vector2(-72, -22), Vector2(-72, -60),
-	Vector2(66, -60), Vector2(66, 36),
+	Vector2(-63, 26), Vector2(-63, -22), Vector2(-70, -22), Vector2(-70, -54),
+	Vector2(58, -54), Vector2(58, 26),
 ]
 
 
@@ -141,7 +149,11 @@ static func cairo(parent: Node3D) -> void:
 		else:
 			_wall(parent, a, b, stone, 6.0)
 		_tower(parent, a, stone, stone, 8.0)
-	for c in [Vector2(-24, -60), Vector2(24, -60), Vector2(66, -12), Vector2(10, 36), Vector2(-30, 36)]:
+	# Mid-wall watchtowers along the south, east and north stretches -- kept
+	# on the wall line itself after the perimeter was pulled in (was
+	# z=-60/x=66/z=36, now z=-54/x=58/z=26) rather than left floating
+	# outside the smaller footprint.
+	for c in [Vector2(-24, -54), Vector2(24, -54), Vector2(58, -12), Vector2(10, 26), Vector2(-30, 26)]:
 		_tower(parent, c, stone, stone, 8.0)
 
 	# The great doors, barred by order of the qadi, under a stone lintel.

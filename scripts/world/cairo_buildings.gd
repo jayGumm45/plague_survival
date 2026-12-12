@@ -199,6 +199,83 @@ static func palm(parent: Node3D, pos: Vector3, h: float = 4.5) -> void:
 		Prims.box(parent, Vector3(0.18, 0.04, 1.9), frond_mat, mid, Vector3(-30.0, rad_to_deg(ang) - 90.0, 0))
 
 
+## A short straight stretch of worn walkway between two points -- a thin
+## flat strip laid a hair above the ground so it reads as packed earth
+## (or flagstone, with `stone = true`) trodden between two neighbouring
+## buildings, instead of a literal dirt-trail mesh network like the
+## original village's (that system is owned elsewhere; this is a much
+## simpler purpose-built equivalent for Cairo's named lanes).
+static func lane_strip(parent: Node3D, a: Vector2, b: Vector2, width: float, stone: bool = false) -> void:
+	var mat := Surf.p("flagstone_warm") if stone else Surf.p("dirt")
+	var d := b - a
+	var mid := (a + b) * 0.5
+	var yaw := -rad_to_deg(d.angle())
+	Prims.box(parent, Vector3(d.length() + 0.1, 0.03, width), mat, Vector3(mid.x, 0.016, mid.y), Vector3(0, yaw, 0))
+
+
+## A broadleaf tree (fig or sycamore) -- a round, slightly lumpy canopy of
+## two overlapping spheres on a short leaning trunk, distinct from the
+## date palm's fan of frond blades. Used sparingly (courtyards, the
+## caravanserai lane) alongside the palms rather than replacing them --
+## this is a famine-winter city quarter, not an orchard.
+static func fig_tree(parent: Node3D, pos: Vector3, h: float = 3.2) -> void:
+	var trunk_mat := Surf.color(Color(0.42, 0.33, 0.22), 0.9)
+	var leaf_mat := Surf.color(Color(0.22, 0.38, 0.18), 0.85)
+	Prims.cyl(parent, 0.1, 0.15, h, trunk_mat, pos + Vector3(0, h * 0.5, 0), Vector3(0, 0, randf_range(-4.0, 4.0)), 7, false, true)
+	var top := pos + Vector3(0, h, 0)
+	Prims.sph(parent, h * 0.42, leaf_mat, top, Vector3(1.0, 0.8, 1.0))
+	Prims.sph(parent, h * 0.3, leaf_mat, top + Vector3(h * 0.22, h * 0.08, h * 0.1), Vector3(1.0, 0.75, 1.0))
+	Prims.sph(parent, h * 0.26, leaf_mat, top + Vector3(-h * 0.2, -h * 0.02, -h * 0.12), Vector3(1.0, 0.75, 1.0))
+
+
+## A small potted plant beside a doorway -- a squat clay pot with a few
+## stylised flower heads, a plainer and more domestic touch than a full
+## garden bed, for the ordinary houses lining the lanes.
+static func potted_plant(parent: Node3D, pos: Vector3, petal_color: Color = Color(0.55, 0.3, 0.18)) -> void:
+	var clay := Surf.color(Color(0.62, 0.38, 0.24), 0.85)
+	Prims.cyl(parent, 0.14, 0.18, 0.26, clay, pos + Vector3(0, 0.13, 0), Vector3.ZERO, 10, false, true)
+	Prims.cyl(parent, 0.15, 0.15, 0.03, clay, pos + Vector3(0, 0.27, 0), Vector3.ZERO, 10)
+	for k in 3:
+		var ang := TAU * float(k) / 3.0 + randf_range(-0.2, 0.2)
+		Prims.flower(parent, pos + Vector3(cos(ang) * 0.06, 0.26, sin(ang) * 0.06), petal_color, 0.07, randf_range(0.14, 0.22))
+
+
+## A small walled garden plot -- a low mudbrick kerb around a patch of dark
+## tilled earth with a couple of potted plants, for a courtyard corner
+## rather than an open flowerbed (water is too scarce in this winter for
+## anything grander).
+static func garden_plot(parent: Node3D, pos: Vector3, size: Vector2 = Vector2(1.6, 1.2), yaw_deg: float = 0.0) -> void:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees = Vector3(0, yaw_deg, 0)
+	parent.add_child(holder)
+	var kerb := Surf.p("rubble_warm")
+	Prims.box(holder, Vector3(size.x, 0.14, size.y), kerb, Vector3(0, 0.07, 0), Vector3.ZERO, false, true)
+	Prims.box(holder, Vector3(size.x - 0.18, 0.1, size.y - 0.18), Surf.p("earth_floor"), Vector3(0, 0.1, 0))
+	potted_plant(holder, Vector3(-size.x * 0.3, 0, size.y * 0.25), Color(0.5, 0.28, 0.16))
+	potted_plant(holder, Vector3(size.x * 0.28, 0, -size.y * 0.2), Color(0.45, 0.32, 0.5))
+
+
+## Climbing vines on a wall face -- a scatter of thin green blades running
+## up a flat panel, for an abandoned or long-untended wall. `pos` is the
+## base of the growth against the wall; `yaw_deg` should match the wall's
+## own facing so the leaves lie flush against it.
+static func vine_wall(parent: Node3D, pos: Vector3, yaw_deg: float, h: float = 2.0, w: float = 1.1) -> void:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees = Vector3(0, yaw_deg, 0)
+	parent.add_child(holder)
+	var vine_mat := Surf.color(Color(0.2, 0.34, 0.16), 0.8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(pos.x * 71.0 + pos.z * 113.0 + h * 17.0)
+	for i in range(int(h * 2.2)):
+		var x := rng.randf_range(-w * 0.5, w * 0.5)
+		var y := rng.randf_range(0.1, h)
+		var s := rng.randf_range(0.12, 0.22)
+		Prims.box(holder, Vector3(s, s * 1.6, 0.02), vine_mat, Vector3(x, y, 0.03), Vector3(0, 0, rng.randf_range(-20.0, 20.0)))
+	Prims.box(holder, Vector3(w * 0.3, h, 0.03), vine_mat, Vector3(0, h * 0.5, 0.02))
+
+
 # ---------------------------------------------------------------------
 # Named buildings
 # ---------------------------------------------------------------------
