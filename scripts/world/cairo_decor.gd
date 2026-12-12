@@ -16,6 +16,7 @@ const Furnish := preload("res://scripts/world/furnish.gd")
 const Buildings := preload("res://scripts/world/cairo_buildings.gd")
 const Boundary := preload("res://scripts/world/boundary.gd")
 const Souk := preload("res://scripts/world/cairo_souk.gd")
+const Citadel := preload("res://scripts/world/cairo_citadel.gd")
 
 
 func _ready() -> void:
@@ -30,7 +31,9 @@ func _ready() -> void:
 	_palms()
 	_paths()
 	_greenery()
+	_terrace()
 	Boundary.cairo(self)
+	Citadel.build(self)
 
 
 func _ground() -> void:
@@ -161,10 +164,14 @@ func _palms() -> void:
 	# pulled in from x=60 to x=53 so they still stand well inside the
 	# re-sized city wall (now x=58 on the east, down from x=66) instead
 	# of ending up outside it; four more spots added along the new lanes
-	# and courtyards for part of this pass's "more greenery" ask.
+	# and courtyards for part of this pass's "more greenery" ask. One
+	# further spot (originally x=15, z=20) was pulled south to z=4 -- the
+	# new citadel on its raised outcrop now occupies the city's north
+	# strip (see cairo_citadel.gd) and that trunk would have stood inside
+	# its plateau footprint.
 	var spots := [
 		Vector3(-25, 0, -25), Vector3(20, 0, -25), Vector3(15, 0, -20),
-		Vector3(53, 0, -5), Vector3(53, 0, 15), Vector3(15, 0, 20),
+		Vector3(53, 0, -5), Vector3(53, 0, 15), Vector3(15, 0, 4),
 		Vector3(-20, 0, 20), Vector3(-45, 0, -15), Vector3(-30, 0, -5),
 		Vector3(8, 0, -50),
 		# New: along the mosque lane, the souk-residential lane, and the
@@ -238,3 +245,11 @@ func _greenery() -> void:
 	# workshop's west wall.
 	Buildings.vine_wall(self, Vector3(41, 0, 7), 90.0, 2.4, 3.0)
 	Buildings.vine_wall(self, Vector3(21.5, 0, -5), 270.0, 2.0, 2.0)
+
+
+## A little elevation variety away from the citadel too, so the rest of
+## the city doesn't read as perfectly flat: a low stepped/ramped stone
+## dais in open ground between the residential block and the graveyard,
+## clear of every building, path, palm, and lamp placed above.
+func _terrace() -> void:
+	Buildings.terrace_dais(self, Vector3(33, 0, -22), 20.0)

@@ -508,6 +508,31 @@ static func zawiya(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	return root
 
 
+## A low stepped stone dais with a shallow ramp up one side -- a public
+## speaking platform or market weigh-stage. Added for a little elevation
+## variety outside the citadel's own raised ground, since the rest of the
+## city is otherwise flat; kept modest and ramped (not stepped) so it's
+## reliably walkable, and sited clear of every existing building.
+static func terrace_dais(parent: Node3D, pos: Vector3, yaw_deg: float = 0.0,
+		size: Vector2 = Vector2(4.0, 3.0), h: float = 0.55) -> Node3D:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation_degrees = Vector3(0, yaw_deg, 0)
+	parent.add_child(root)
+	var stone := Surf.p("ashlar_pale")
+	Prims.box(root, Vector3(size.x, h, size.y), stone, Vector3(0, h * 0.5, 0), Vector3.ZERO, false, true)
+	# A shallow ramp up the south (local -z) face, well under the
+	# player's default floor_max_angle so it reads as an easy stone slope.
+	var run := h / tan(deg_to_rad(16.0))
+	var dz := size.y * 0.5 + run * 0.5
+	Prims.box(root, Vector3(size.x * 0.55, h + 0.06, run), stone,
+			Vector3(0, h * 0.5 - (h + 0.06) * 0.5 * 0.05, -dz), Vector3(-16.0, 0, 0), false, true)
+	for sx in [-1.0, 1.0]:
+		Prims.box(root, Vector3(0.14, h * 0.6, size.y - 0.1), stone,
+				Vector3(sx * (size.x * 0.5 - 0.1), h * 0.3, 0))
+	return root
+
+
 ## A grain and goods cellar-house -- squat, rubble-walled, stacked inside
 ## with sacks and a barrel, filling out the lanes with the ordinary
 ## storage a crowded quarter needs rather than another dwelling.

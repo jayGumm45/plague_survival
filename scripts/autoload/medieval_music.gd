@@ -15,8 +15,11 @@ func compose(track: String, rate: int) -> PackedFloat32Array:
 	match track:
 		"music_night": return _night()
 		"music_dread": return _dread()
+		"music_night_cairo": return _night_cairo()
+		"music_dread_cairo": return _dread_cairo()
 		"music_menu": return _menu()
 		"drone_dread": return _plague_drone()
+		"drone_dread_cairo": return _plague_drone_cairo()
 	return _day()
 
 
@@ -62,6 +65,45 @@ func _night() -> PackedFloat32Array:
 	return _out
 
 
+## A harsher `_night()` for Cairo, the abandoned, plague-gutted capital: the
+## drone drops a further octave and gains a close clashing second, the far
+## bell is replaced by a flatter, cracked tone struck even less predictably,
+## the melody leans on the minor second rather than the tritone, and the
+## pulse grows more irregular still -- as if the city's own heartbeat is
+## failing along with everyone left in it.
+func _night_cairo() -> PackedFloat32Array:
+	_start(1.1, 32)
+	_drone([21, 27, 33, 34], 0.07)
+	for beat in [1.5, 7.0, 7.4, 16.0, 16.9, 24.0, 31.0]:
+		_pipe(beat, 33, 3.2, 0.06)
+	for note in [[2, 58, 2.5], [6.5, 59, 1.2], [12, 56, 2.5], [19, 57, 1], [20.5, 58, 2.5], [27, 55, 3.5]]:
+		_pipe(note[0], note[1], note[2], 0.06)
+	for beat in [0, 3.4, 4.0, 10, 10.6, 17, 23, 23.9, 29]:
+		_drum(beat, 0.17)
+	for note in [[0, 33], [5, 39], [13, 32], [14, 38], [21, 33], [28, 40]]:
+		_lute(note[0], note[1], 0.14)
+	return _out
+
+
+## A harsher `_dread()` for Cairo's final days: the drone drops lower still
+## and gains a grinding close interval, the drum count loses its even
+## footing, and the falling pipe line bottoms out lower and lingers longer --
+## the last days of a city the plague has already finished with.
+func _dread_cairo() -> PackedFloat32Array:
+	_start(0.68, 32)
+	_drone([21, 28, 29, 34], 0.06)
+	for i in 16:
+		_drum(i * 2.0, 0.34)
+		_drum(i * 2.0 + 0.4, 0.2)
+		if i % 3 == 0:
+			_drum(i * 2.0 + 1.3, 0.12)
+	for note in [[0, 57, 3], [4, 58, 3], [8, 57, 2], [10, 55, 2], [12, 53, 4], [16, 52, 3], [20, 58, 3], [24, 57, 8]]:
+		_pipe(note[0], note[1], note[2], 0.07)
+	for at in [3, 7, 15, 19, 27, 30]:
+		_lute(at, 45 if at < 16 else 46, 0.22)
+	return _out
+
+
 ## Slow and modal: the apprehension of choosing which village to walk into.
 ## A low, patient drone under a pipe line that keeps pausing before each
 ## phrase, as if thinking better of it, and a scattering of plucked notes
@@ -101,6 +143,18 @@ func _plague_drone() -> PackedFloat32Array:
 	_drone([33, 34], 0.05)
 	for note in [[2, 57, 6], [11, 58, 5], [18, 55, 5]]:
 		_pipe(note[0], note[1], note[2], 0.03)
+	return _out
+
+
+## A heavier layer meant to sit under `_plague_drone()`, not replace it, for
+## Cairo specifically: lower still, with a close dissonant interval, and a
+## slow, broken pipe standing in for a distant structural creak over empty
+## streets -- the sound of a capital nobody is left to keep up.
+func _plague_drone_cairo() -> PackedFloat32Array:
+	_start(1.0, 24)
+	_drone([21, 22, 28], 0.055)
+	for note in [[1, 50, 7], [10, 51, 6], [17, 48, 6]]:
+		_pipe(note[0], note[1], note[2], 0.035)
 	return _out
 
 
