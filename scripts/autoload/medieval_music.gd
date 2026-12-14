@@ -15,11 +15,11 @@ func compose(track: String, rate: int) -> PackedFloat32Array:
 	match track:
 		"music_night": return _night()
 		"music_dread": return _dread()
-		"music_night_cairo": return _night_cairo()
-		"music_dread_cairo": return _dread_cairo()
+		"music_night_almaliq": return _night_almaliq()
+		"music_dread_almaliq": return _dread_almaliq()
 		"music_menu": return _menu()
 		"drone_dread": return _plague_drone()
-		"drone_dread_cairo": return _plague_drone_cairo()
+		"drone_dread_almaliq": return _plague_drone_almaliq()
 	return _day()
 
 
@@ -65,18 +65,21 @@ func _night() -> PackedFloat32Array:
 	return _out
 
 
-## A harsher `_night()` for Cairo, the abandoned, plague-gutted capital: the
-## drone drops a further octave and gains a close clashing second, the far
-## bell is replaced by a flatter, cracked tone struck even less predictably,
-## the melody leans on the minor second rather than the tritone, and the
-## pulse grows more irregular still -- as if the city's own heartbeat is
-## failing along with everyone left in it.
-func _night_cairo() -> PackedFloat32Array:
+## A harsher `_night()` for Almaliq, the abandoned, plague-gutted Silk Road
+## capital: the drone drops a further octave and gains a close clashing
+## second, the far bell is replaced by a flatter, cracked tone struck even
+## less predictably, the pulse grows more irregular still -- as if the
+## city's own heartbeat is failing along with everyone left in it -- and the
+## melody leans on a Hijaz-flavoured augmented second (the steppe/Persian
+## modal skip between the flattened second and the natural third) rather
+## than the tritone, so it reads as this caravan city's own mode gone sour
+## instead of a transposed copy of the other levels' dread.
+func _night_almaliq() -> PackedFloat32Array:
 	_start(1.1, 32)
 	_drone([21, 27, 33, 34], 0.07)
 	for beat in [1.5, 7.0, 7.4, 16.0, 16.9, 24.0, 31.0]:
 		_pipe(beat, 33, 3.2, 0.06)
-	for note in [[2, 58, 2.5], [6.5, 59, 1.2], [12, 56, 2.5], [19, 57, 1], [20.5, 58, 2.5], [27, 55, 3.5]]:
+	for note in [[2, 58, 2.5], [6.5, 61, 1.2], [12, 56, 2.5], [19, 57, 1], [20.5, 61, 2.5], [27, 55, 3.5]]:
 		_pipe(note[0], note[1], note[2], 0.06)
 	for beat in [0, 3.4, 4.0, 10, 10.6, 17, 23, 23.9, 29]:
 		_drum(beat, 0.17)
@@ -85,11 +88,13 @@ func _night_cairo() -> PackedFloat32Array:
 	return _out
 
 
-## A harsher `_dread()` for Cairo's final days: the drone drops lower still
+## A harsher `_dread()` for Almaliq's final days: the drone drops lower still
 ## and gains a grinding close interval, the drum count loses its even
-## footing, and the falling pipe line bottoms out lower and lingers longer --
-## the last days of a city the plague has already finished with.
-func _dread_cairo() -> PackedFloat32Array:
+## footing, and the falling pipe line bottoms out lower and lingers longer,
+## again leaning on the Hijaz-flavoured augmented second from `_night_almaliq()`
+## for a couple of its steps -- the last days of a caravan capital the
+## plague has already finished with.
+func _dread_almaliq() -> PackedFloat32Array:
 	_start(0.68, 32)
 	_drone([21, 28, 29, 34], 0.06)
 	for i in 16:
@@ -97,7 +102,7 @@ func _dread_cairo() -> PackedFloat32Array:
 		_drum(i * 2.0 + 0.4, 0.2)
 		if i % 3 == 0:
 			_drum(i * 2.0 + 1.3, 0.12)
-	for note in [[0, 57, 3], [4, 58, 3], [8, 57, 2], [10, 55, 2], [12, 53, 4], [16, 52, 3], [20, 58, 3], [24, 57, 8]]:
+	for note in [[0, 57, 3], [4, 61, 3], [8, 57, 2], [10, 55, 2], [12, 53, 4], [16, 52, 3], [20, 61, 3], [24, 57, 8]]:
 		_pipe(note[0], note[1], note[2], 0.07)
 	for at in [3, 7, 15, 19, 27, 30]:
 		_lute(at, 45 if at < 16 else 46, 0.22)
@@ -147,10 +152,10 @@ func _plague_drone() -> PackedFloat32Array:
 
 
 ## A heavier layer meant to sit under `_plague_drone()`, not replace it, for
-## Cairo specifically: lower still, with a close dissonant interval, and a
+## Almaliq specifically: lower still, with a close dissonant interval, and a
 ## slow, broken pipe standing in for a distant structural creak over empty
-## streets -- the sound of a capital nobody is left to keep up.
-func _plague_drone_cairo() -> PackedFloat32Array:
+## streets -- the sound of a caravan capital nobody is left to keep up.
+func _plague_drone_almaliq() -> PackedFloat32Array:
 	_start(1.0, 24)
 	_drone([21, 22, 28], 0.055)
 	for note in [[1, 50, 7], [10, 51, 6], [17, 48, 6]]:

@@ -1,17 +1,24 @@
 extends Node3D
-## Procedural world for Cairo, in the winter of 1347-1348 -- the real
-## historical peak of the Black Death there (it reached Alexandria in
-## autumn 1347 and hit Cairo worst between October 1348 and January
-## 1349; al-Maqrizi records roughly a third of the city dying, and the
-## sultan An-Nasir Hasan fled to his residence at Siryaqus for months).
+## Procedural world for Almaliq, 1345 -- a Khorezmian Silk Road city on the
+## Central Asian steppe, standing in for the Black Death's own path west
+## along the caravan routes before it reached the Mediterranean and Europe.
 ## Flat-roofed mudbrick courtyard houses, a modest mosque, a souk of
-## awninged stalls, a caravanserai corner, the city gate, and a small
-## graveyard outside the walls. Built entirely from scratch for this
-## level -- distinct from both the original timber village and
-## Messina's grey ashlar harbor: warm ochre/sand tones, flat rooflines,
-## mashrabiya lattices, and palms instead of oak/cypress.
+## awninged caravan-goods stalls, a caravanserai corner, the city gate, and
+## a small graveyard outside the walls. Built entirely from scratch for
+## this level -- distinct from both the original timber village and
+## Messina's grey ashlar harbor: warm ochre/sand mudbrick tones, flat
+## rooflines, mashrabiya-style lattices, and tall slender poplars/mulberries
+## instead of oak/cypress or date palms.
+##
+## This file (decor/props/layout) was reskinned from an earlier Mamluk-
+## Cairo pass to the city's new Khorezmian identity in step with a parallel
+## rewrite of cairo_buildings.gd/cairo_citadel.gd -- the neighbourhood
+## layout, lane network, and spacing those earlier passes worked out by
+## hand are kept as-is; only the dressing (trees, market goods, well/jar
+## materials) and the NPC population changed here.
 
 const Surf := preload("res://scripts/world/surf.gd")
+const Prims := preload("res://scripts/world/prims.gd")
 const Furnish := preload("res://scripts/world/furnish.gd")
 const Buildings := preload("res://scripts/world/cairo_buildings.gd")
 const Boundary := preload("res://scripts/world/boundary.gd")
@@ -28,7 +35,7 @@ func _ready() -> void:
 	_lanes()
 	_graveyard()
 	_lamps()
-	_palms()
+	_trees()
 	_paths()
 	_greenery()
 	_terrace()
@@ -78,6 +85,11 @@ func _souk() -> void:
 	Buildings.crier_post(self, Vector3(6, 0, -9), 0.0)
 	Furnish.crate(self, Vector3(9, 0, -5))
 	Furnish.cart(self, Vector3(-4, 0, 4), 15.0, true)
+	# Silk Road caravan goods filling out the souk: a potter's stall and a
+	# silk merchant's stall, both clear of every existing table/awning
+	# footprint and NPC above.
+	Souk.ceramics_stall(self, Vector3(-11.5, 0, 3.5), 200.0)
+	Souk.silk_bolts_stall(self, Vector3(12.5, 0, 2.0), 0.0)
 
 
 func _mosque_area() -> void:
@@ -152,6 +164,14 @@ func _caravanserai_and_gate() -> void:
 	Buildings.caravanserai_corner(self, Vector3(-40, 0, 6))
 	Buildings.guardpost(self, Vector3(-47, 0, 1), 0.0)
 	Buildings.gate(self, Vector3(-63, 0, 0), 0.0, 4.0)
+	# A couple of tethered, kneeling camels and a water trough at the
+	# caravanserai's own open corner -- the resting point for caravan
+	# traffic the whole quarter's named after, clear of the rug/crate
+	# footprint already there and of the traveler's rest mat.
+	Souk.camel(self, Vector3(-44.5, 0, 8.5), 60.0)
+	Souk.tether_post(self, Vector3(-44.8, 0, 9.4))
+	Souk.camel(self, Vector3(-32.0, 0, 13.0), -40.0)
+	Furnish.trough(self, Vector3(-42.5, 0, 0.5), 20.0)
 
 
 func _graveyard() -> void:
@@ -168,7 +188,26 @@ func _lamps() -> void:
 		Buildings.street_lamp(self, p)
 
 
-func _palms() -> void:
+## A tall, slender poplar: a straight single-piece trunk and a narrow
+## columnar stack of flattened canopy lobes, instead of the date palm's
+## leaning trunk and fanned frond crown -- the look of a Central Asian
+## oasis/irrigation-ditch poplar row rather than an Egyptian date grove.
+static func poplar_tree(parent: Node3D, pos: Vector3, h: float = 6.0) -> void:
+	var trunk_mat := Surf.color(Color(0.45, 0.4, 0.33), 0.85)
+	var leaf_mat := Surf.color(Color(0.3, 0.4, 0.2), 0.75)
+	var lean := randf_range(-3.0, 3.0)
+	Prims.cyl(parent, 0.07, 0.13, h * 0.45, trunk_mat, pos + Vector3(0, h * 0.225, 0), Vector3(0, 0, lean), 7, false, true)
+	# A narrow, columnar stack of overlapping canopy lobes, tapering toward
+	# the top -- the Lombardy-poplar silhouette, much narrower than the
+	# palm's wide frond fan.
+	for i in 5:
+		var t := float(i) / 4.0
+		var r := lerpf(0.62, 0.22, t)
+		var cy := h * 0.42 + t * h * 0.52
+		Prims.sph(parent, r, leaf_mat, pos + Vector3(sin(deg_to_rad(lean)) * cy * 0.3, cy, 0), Vector3(1.0, 1.7, 1.0))
+
+
+func _trees() -> void:
 	# Hand-placed so each sits clear of every building footprint --
 	# worked out against the building coordinates above rather than
 	# scattered at random, since there's no way to see a stray
@@ -176,17 +215,22 @@ func _palms() -> void:
 	# pulled in from x=60 to x=53 so they still stand well inside the
 	# re-sized city wall (now x=58 on the east, down from x=66) instead
 	# of ending up outside it; four more spots added along the new lanes
-	# and courtyards for part of this pass's "more greenery" ask. One
-	# further spot (originally x=15, z=20) was pulled south to z=4 -- the
-	# new citadel on its raised outcrop now occupies the city's north
-	# strip (see cairo_citadel.gd) and that trunk would have stood inside
-	# its plateau footprint.
+	# and courtyards for part of an earlier pass's "more greenery" ask.
+	# One further spot (originally x=15, z=20) was pulled south to z=4 --
+	# the citadel on its raised outcrop occupies the city's north strip
+	# (see cairo_citadel.gd) and that trunk would have stood inside its
+	# plateau footprint. Reskinned from date palms to poplars in step with
+	# the city's move from Mamluk Cairo to Khorezmian Almaliq; positions
+	# kept as-is since they were already worked out clear of every
+	# building, and a poplar's canopy is if anything narrower than a
+	# palm's frond fan, so nothing that used to clear a palm here can now
+	# clip a tree.
 	var spots := [
 		Vector3(-25, 0, -25), Vector3(20, 0, -25), Vector3(15, 0, -20),
 		Vector3(53, 0, -5), Vector3(53, 0, 15), Vector3(15, 0, 4),
 		Vector3(-20, 0, 20), Vector3(-45, 0, -15), Vector3(-30, 0, -5),
 		Vector3(8, 0, -50),
-		# New: along the mosque lane, the souk-residential lane, and the
+		# Along the mosque lane, the souk-residential lane, and the
 		# souk-caravanserai lane.
 		Vector3(1.8, 0, -13), Vector3(14, 0, -7.5), Vector3(-35, 0, -1),
 		Vector3(50, 0, -8),
@@ -194,7 +238,7 @@ func _palms() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1347
 	for p in spots:
-		Buildings.palm(self, p, rng.randf_range(3.8, 5.4))
+		poplar_tree(self, p, rng.randf_range(5.0, 7.2))
 
 
 ## Simple straight packed-earth (or, near the market and the caravanserai
@@ -231,10 +275,10 @@ func _paths() -> void:
 		Buildings.lane_strip(self, s[0], s[1], s[2], s[3])
 
 
-## Winter-Cairo greenery beyond the ten date palms above: potted plants by
-## several ordinary doorways, two small walled garden plots in the two
-## courtyard houses, a couple of fig trees, and climbing vines on two
-## long-untended walls. Kept modest and a little sparse -- this is a
+## Almaliq greenery beyond the poplars above: potted plants by several
+## ordinary doorways, two small walled garden plots in the two courtyard
+## houses, a couple of broadleaf (mulberry-like) trees, and climbing vines
+## on two long-untended walls. Kept modest and a little sparse -- this is a
 ## famine-and-plague winter in a dense city quarter, not a park.
 func _greenery() -> void:
 	for spot in [
@@ -248,8 +292,9 @@ func _greenery() -> void:
 	Buildings.garden_plot(self, Vector3(27, 0, -14), Vector2(1.4, 1.0), 0.0)
 	Buildings.garden_plot(self, Vector3(42, 0, -13), Vector2(1.2, 0.9), 90.0)
 
-	# Fig trees: one by the caravanserai quarter, one just outside Umm
-	# Kulthum's courtyard (clear of her door's approach lane).
+	# Broadleaf (mulberry-like) trees: one by the caravanserai quarter, one
+	# just outside Umm Kulthum's courtyard (clear of her door's approach
+	# lane).
 	Buildings.fig_tree(self, Vector3(-36, 0, 2), 3.4)
 	Buildings.fig_tree(self, Vector3(20, 0, -9), 3.0)
 

@@ -24,6 +24,17 @@ enum Presence { ALWAYS, DAY_ONLY, NIGHT_ONLY }
 @export var show_name_tag: bool = true
 ## Stamina spent to start a conversation. Negative = the default for talking.
 @export var stamina_cost: float = -1.0
+## Opt-in ambient "milling about" behaviour: when idle (not talking, not
+## actively yielding to the player), drifts in a slow, smooth random walk
+## within `wander_radius` metres of its placed spot, then eases back toward
+## a new nearby point. Off by default -- every existing NPC in every level
+## (Messina, the original village, and every Cairo/Almaliq NPC not
+## explicitly opted in) is completely unaffected. Purely local wandering;
+## no navmesh/pathfinding, so keep radii small enough to stay clear of
+## walls, stalls, and the citadel ramp.
+@export var wanders: bool = false
+@export var wander_radius: float = 2.0
+@export var wander_speed: float = 0.5
 
 const CharacterRig := preload("res://scripts/npc/character_rig.gd")
 const NpcLooks := preload("res://scripts/npc/npc_looks.gd")
@@ -45,6 +56,11 @@ var _player: Node3D
 var _vanished: bool = false
 var _rig: Node3D
 var _present: bool = true
+
+# -- Wander state (only ever touched when `wanders` is true) --
+var _wander_offset: Vector3 = Vector3.ZERO
+var _wander_target: Vector3 = Vector3.ZERO
+var _wander_pause: float = 0.0
 
 
 func _ready() -> void:
@@ -83,13 +99,17 @@ func _process(delta: float) -> void:
 	# Gesture while the player is talking to us.
 	_rig.talking = _present and UIManager.is_talking_with(self)
 	_update_yield(delta)
+	_update_wander(delta)
+	position = _base_position + _wander_offset + _yield_offset
 
 
 ## Steps back out of the player's way on contact -- mainly so a villager
 ## standing near a doorway doesn't permanently block it -- then eases back
 ## to their placed spot once the player isn't pressed up against them.
 ## Suspended while they're the one being talked to, so they don't edge away
-## mid-conversation.
+## mid-conversation. Only updates `_yield_offset`; `_process` combines it
+## with `_wander_offset` and applies the final position, so yielding still
+## works exactly the same for a wandering NPC as for a stationary one.
 func _update_yield(delta: float) -> void:
 	var target := Vector3.ZERO
 	if _present and _player and not UIManager.is_talking_with(self):
@@ -101,7 +121,41 @@ func _update_yield(delta: float) -> void:
 			target = away * YIELD_DISTANCE
 	var speed := YIELD_IN_SPEED if target.length() > _yield_offset.length() else YIELD_OUT_SPEED
 	_yield_offset = _yield_offset.move_toward(target, speed * delta)
-	position = _base_position + _yield_offset
+
+
+## Opt-in ambient wandering (see `wanders` above): a slow, local random
+## walk around the NPC's placed spot, added on top of (never instead of)
+## the yield system above. Cheap early-return keeps this a no-op for every
+## NPC that doesn't opt in -- i.e. every NPC in Level 1/Messina and most of
+## Level 3 -- so it can't regress performance there.
+func _update_wander(delta: float) -> void:
+	if not wanders:
+		return
+	if not _present or (_player and UIManager.is_talking_with(self)):
+		return
+	# Pause wandering (but keep whatever offset we're at) while actively
+	# stepping back from the player -- the yield system still applies on
+	# top regardless, so the NPC still steps aside correctly either way.
+	if _yield_offset.length() > 0.05:
+		return
+	if _wander_offset.distance_to(_wander_target) < 0.12:
+		_wander_pause -= delta
+		if _wander_pause <= 0.0:
+			var ang := randf() * TAU
+			var r := randf_range(wander_radius * 0.3, wander_radius)
+			_wander_target = Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+			_wander_pause = randf_range(1.5, 4.5)
+		return
+	var step := wander_speed * delta
+	var to_target := _wander_target - _wander_offset
+	if to_target.length() <= step:
+		_wander_offset = _wander_target
+	else:
+		var dir := to_target.normalized()
+		_wander_offset += dir * step
+		# Smooth turn to face the direction of travel.
+		var target_yaw := atan2(dir.x, dir.z)
+		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(delta * 3.0, 0.0, 1.0))
 
 
 ## Where the camera should look while talking to them.
@@ -149,7 +203,9 @@ func _apply_schedule() -> void:
 	_base_position = night_position if (night and use_night_position) else _day_position
 	if not _present:
 		_yield_offset = Vector3.ZERO
-	position = _base_position + _yield_offset
+		_wander_offset = Vector3.ZERO
+		_wander_target = Vector3.ZERO
+	position = _base_position + _wander_offset + _yield_offset
 	visible = _present
 	collision_layer = 1 if _present else 0
 	if _present:

@@ -58,33 +58,33 @@ const PAGES_MESSINA: Array = [
 	},
 ]
 
-const PAGES_CAIRO: Array = [
+const PAGES_ALMALIQ: Array = [
 	{
 		"picture": "ship",
-		"heading": "Winter, 1347",
-		"body": "It came up from Alexandria the way bad news always comes up from Alexandria -- by ship, then by river barge, then by the mouths of men who had seen the ports behind them empty out.\n\nBy the time word reached the palace, the caravans from the Delta were already arriving with their drivers dead on the camels' backs. No decree, no quarantine at the city gates, no prayer offered in the great mosques, could call the ships back or the dead to account.",
+		"heading": "Winter, 1345",
+		"body": "It came down the caravan roads the way bad news always travels the Silk Road -- oasis to oasis, carried by traders who had seen the markets behind them go quiet.\n\nBy the time word reached the bazaar, caravans were already arriving with their drivers dead in the saddle. No decree, no watch set at the city gates, no prayer offered in the mosques or the Nestorian church, could call the caravans back or the dead to account.",
 	},
 	{
 		"picture": "village",
-		"heading": "How It Came to the Quarter",
-		"body": "It is winter, and the dying has not slowed the way winter dying should. The qadis cannot keep pace with the burials, nor the muezzins with the names to be remembered in the Friday prayer. In this quarter alone, whole households have gone silent behind their courtyard doors within the same week.\n\nThe Sultan has long since fled north to Siryaqus, and taken his court with him. What governance is left here belongs to the quarter itself -- to its elders, its qadis, and whoever still has the nerve to walk its alleys after dark.",
+		"heading": "How It Came to the City",
+		"body": "It is winter, and the dying has not slowed the way winter dying should. The qadis cannot keep pace with the burials, nor the priests with the names to be remembered in their own prayers. In this city alone, whole households have gone silent behind their courtyard gates within the same week.\n\nThe Khan has long since fled east to Qayaliq, and taken his court with him. What governance is left here belongs to the city itself -- to its elders, its qadis, and whoever still has the nerve to walk its lanes after dark.",
 	},
 	{
 		"picture": "physician",
 		"heading": "Of the Hidden Hakim",
-		"body": "Even here, a few who should be dead are not. They speak of a hakim who will not give a name, who comes by a side door or sends word through a child, and who seems to know things the trained physicians of the madrasas do not.\n\nTo practice medicine without a master's blessing, in a quarter this frightened, is to risk being named a charlatan at best and a sorcerer at worst. So the hakim hides inside some far more ordinary trade, and the quarter trades rumour for rumour, each person certain it is someone else's neighbour.",
+		"body": "Even here, a few who should be dead are not. They speak of a hakim who will not give a name, who comes by a side door or sends word through a child, and who seems to know things the trained physicians of the madrasas do not.\n\nTo practice medicine without a master's blessing, in a city this frightened, is to risk being named a charlatan at best and a sorcerer at worst. So the hakim hides inside some far more ordinary trade, and the city trades rumour for rumour, each person certain it is someone else's neighbour.",
 	},
 	{
 		"picture": "candles",
 		"heading": "Three Days",
-		"body": "The swelling rose beneath your arm this morning, in a quarter that has already lost a third of its people this winter. You have watched enough of your neighbours go the same way to know precisely what comes next. You have three days, and this city will not grant you a fourth.\n\nFind the hakim before the quarter's suspicion finds them first. Gather what proof you can, from tongues, from rooms and from books. Then name them to their face, and beg for the cure.\n\n[color=#8c1a12]E[/color] speak and examine      [color=#8c1a12]J[/color] journal      [color=#8c1a12]M[/color] map",
+		"body": "The swelling rose beneath your arm this morning, in a city that has already lost a third of its people this winter. You have watched enough of your neighbours go the same way to know precisely what comes next. You have three days, and this city will not grant you a fourth.\n\nFind the hakim before the city's suspicion finds them first. Gather what proof you can, from tongues, from rooms and from books. Then name them to their face, and beg for the cure.\n\n[color=#8c1a12]E[/color] speak and examine      [color=#8c1a12]J[/color] journal      [color=#8c1a12]M[/color] map",
 	},
 ]
 
 const PAGES_BY_LEVEL := {
 	"original": PAGES_ORIGINAL,
 	"hard": PAGES_MESSINA,
-	"secret": PAGES_CAIRO,
+	"secret": PAGES_ALMALIQ,
 }
 
 var PAGES: Array = PAGES_ORIGINAL

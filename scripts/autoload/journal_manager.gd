@@ -47,15 +47,15 @@ const SUSPECTS: Dictionary = {
 	"turi": {"name": "Turi", "role": "a dockhand"},
 	"cola": {"name": "Cola", "role": "the plague-pit digger"},
 	"suor_maria": {"name": "Suor Maria", "role": "a nursing sister"},
-	# -------------------------------------------- "The Alleys of Cairo" level
+	# -------------------------------------------- "The Bazaars of Almaliq" level
 	"rashid": {"name": "Imam Rashid al-Din", "role": "a religious scholar"},
 	"butrus": {"name": "Hakim Butrus", "role": "a physician"},
 	"kulthum": {"name": "Umm Kulthum", "role": "a midwife"},
 	"khalil": {"name": "Khalil", "role": "a baker"},
 	"fatima": {"name": "Fatima", "role": "a cloth merchant"},
-	"qaraja": {"name": "Sergeant Qaraja", "role": "a Mamluk soldier"},
+	"qaraja": {"name": "Sergeant Qaraja", "role": "a garrison soldier"},
 	"ibrahim": {"name": "Ibrahim", "role": "a scribe"},
-	"yusuf": {"name": "Yusuf al-Maghribi", "role": "a traveling pilgrim"},
+	"yusuf": {"name": "Yusuf al-Kashgari", "role": "a traveling pilgrim"},
 	"idris": {"name": "Idris", "role": "a water-carrier"},
 	"zaynab": {"name": "Zaynab", "role": "a weaver"},
 	"marzuq": {"name": "Old Marzuq", "role": "the gatekeeper"},
@@ -406,9 +406,12 @@ const CLUE_DB: Dictionary = {
 		"text": "A sea-chart of the eastern ports beside a register of what each galley carries and whom it answers to. A scrawled note in the margin, not in the clerk's hand: 'God have mercy on whoever is left to tend the sick when the ink runs out.'",
 		"kind": Kind.BOOK, "about": [],
 	},
-	# --------------------------------------------- "The Alleys of Cairo" level
-	# Winter 1347-48, the real historical peak of the Black Death in Cairo.
-	# Twelve suspects crowded into the alleys around the souk and the
+	# --------------------------------------------- "The Bazaars of Almaliq" level
+	# Winter 1345, in a Chagatai Khanate Silk Road city near one of the real,
+	# scholarly-cited points of origin of the Black Death -- the Nestorian
+	# graves at nearby Issyk-Kul record a sudden die-off in 1338-39, years
+	# before the sickness is thought to have reached Caffa and then Europe.
+	# Twelve suspects crowded into the alleys around the bazaar and the
 	# mosque, and a secret healer who earns his freedom of the city by
 	# carrying water, not by any trade worth suspecting.
 	"secret_passage": {
@@ -418,7 +421,7 @@ const CLUE_DB: Dictionary = {
 	},
 	"signet_ring_cairo": {
 		"title": "A Signet Dropped in the Alley",
-		"text": "A small silver ring, its face cut with a physician's mortar and pestle -- the mark the Bimaristan al-Mansuri issues to its apprentices on completing their training. Whoever dropped it was never meant to still have it.",
+		"text": "A small silver ring, its face cut with a physician's mortar and pestle -- the mark the Bimaristan of Almaliq issues to its apprentices on completing their training. Whoever dropped it was never meant to still have it.",
 		"kind": Kind.EVIDENCE, "about": [],
 	},
 	"fatima_stall_ledger": {
@@ -438,7 +441,7 @@ const CLUE_DB: Dictionary = {
 	},
 	"sultan_decree": {
 		"title": "A Posted Decree",
-		"text": "A crier's decree nailed to the mosque wall: the Sultan An-Nasir Hasan has removed himself and his household to Siryaqus until God lifts the pestilence from Cairo. The city is left to its amirs, its qadis, and whoever still has the nerve to walk its alleys at night.",
+		"text": "A crier's decree nailed to the mosque wall: the Khan has removed himself and his household to Qayaliq until God lifts the pestilence from this city. Almaliq is left to its amirs, its qadis, and whoever still has the nerve to walk its alleys at night.",
 		"kind": Kind.BOOK, "about": [],
 	},
 	"idris_water_station": {
@@ -448,7 +451,7 @@ const CLUE_DB: Dictionary = {
 	},
 	"souk_spice_sack": {
 		"title": "A Sack in the Spice Souk",
-		"text": "A merchant's sack stencilled with the mark of a Fustat spice trader: cumin and coriander for cooking, and underneath, half-hidden, a false bottom holding dried wormwood and citron peel -- far more than any kitchen needs.",
+		"text": "A merchant's sack stencilled with the mark of a Kashgar spice trader: cumin and coriander for cooking, and underneath, half-hidden, a false bottom holding dried wormwood and citron peel -- far more than any kitchen needs.",
 		"kind": Kind.EVIDENCE, "about": [],
 	},
 	"mosque_registry": {
@@ -483,7 +486,7 @@ const CLUE_DB: Dictionary = {
 	},
 	"qaraja_bimaristan_record": {
 		"title": "A Roster from the Bimaristan",
-		"text": "Sergeant Qaraja's old duty roster from his years guarding the Bimaristan al-Mansuri: among the apprentice hakims dismissed after a patient's death under suspicious circumstances, one name stands out for how ordinary it now sounds -- Idris.",
+		"text": "Sergeant Qaraja's old duty roster from his years guarding the Bimaristan of Almaliq: among the apprentice hakims dismissed after a patient's death under suspicious circumstances, one name stands out for how ordinary it now sounds -- Idris.",
 		"kind": Kind.EVIDENCE, "about": ["idris", "qaraja"],
 	},
 	"ibrahim_burial_gap": {
@@ -503,7 +506,7 @@ const CLUE_DB: Dictionary = {
 	},
 	"dawud_beaked_mask": {
 		"title": "A Mask Among the Grave-Cloths",
-		"text": "Half-buried among old burial shrouds at the edge of the cemetery: a plague mask in the old Latin style, its beak stuffed with dried citron and wormwood -- an odd thing to find in a Cairene graveyard, further still from any grave-digger's own trade.",
+		"text": "Half-buried among old burial shrouds at the edge of the cemetery: a plague mask in the old Latin style, its beak stuffed with dried citron and wormwood -- an odd thing to find in a Silk Road graveyard, further still from any grave-digger's own trade.",
 		"kind": Kind.EVIDENCE, "about": [],
 	},
 	"zaynab_dye_ledger": {
@@ -518,7 +521,7 @@ const CLUE_DB: Dictionary = {
 	},
 	"yusuf_satchel": {
 		"title": "Yusuf's Satchel",
-		"text": "A pilgrim's worn satchel: a Qur'an, a water-stained itinerary from Fez to Mecca and back, and two foreign medical pamphlets picked up in a Tunis market -- the satchel of a man who has simply seen a great deal of the world, not practiced in it.",
+		"text": "A pilgrim's worn satchel: a Qur'an, a water-stained itinerary from Kashgar to Mecca and back, and two foreign medical pamphlets picked up in a Tabriz market -- the satchel of a man who has simply seen a great deal of the world, not practiced in it.",
 		"kind": Kind.EVIDENCE, "about": ["yusuf"],
 	},
 	"idris_hidden_journal": {
@@ -568,7 +571,7 @@ const CLUE_DB: Dictionary = {
 	},
 	"khalil_gossip": {
 		"title": "Khalil's Gossip",
-		"text": "Everyone talks at the oven sooner or later, and Khalil repeats it all: the sultan's own flight to Siryaqus, Butrus's mysterious nights, Zaynab's stained hands, and old Marzuq's habit of waving the water-carrier through the gate without so much as a glance.",
+		"text": "Everyone talks at the oven sooner or later, and Khalil repeats it all: the khan's own flight to Qayaliq, Butrus's mysterious nights, Zaynab's stained hands, and old Marzuq's habit of waving the water-carrier through the gate without so much as a glance.",
 		"kind": Kind.TESTIMONY, "about": ["butrus", "zaynab", "marzuq"],
 	},
 	"khalil_suspects": {
@@ -588,7 +591,7 @@ const CLUE_DB: Dictionary = {
 	},
 	"qaraja_duty": {
 		"title": "Sergeant Qaraja's Duty",
-		"text": "Qaraja says his watch keeps the quarter's gates and little else -- he hasn't the time, or frankly the learning, to play physician. He served years at the Bimaristan al-Mansuri as a guard, though, and remembers more of it than he lets on.",
+		"text": "Qaraja says his watch keeps the quarter's gates and little else -- he hasn't the time, or frankly the learning, to play physician. He served years at the Bimaristan of Almaliq as a guard, though, and remembers more of it than he lets on.",
 		"kind": Kind.TESTIMONY, "about": ["qaraja"],
 	},
 	"qaraja_suspects": {
@@ -658,10 +661,36 @@ var read: Dictionary = {}
 ## suspect_id -> number of failed accusations
 var failed_accusations: Dictionary = {}
 
+## ---------------------------------------- Almaliq background deaths (atmosphere)
+## Purely atmospheric dread for the final level -- see _on_almaliq_day_changed
+## below. These "obituary" entries are generated at runtime (the victim and
+## wording vary per run), so they can't live in the CLUE_DB const above; they
+## are kept here instead and merged into the clue lookups via _clue_entry(),
+## so the existing journal UI (which only ever calls the public getters
+## below, never CLUE_DB directly) displays them automatically. They always
+## carry an empty "about" list, so they never attach to any suspect and never
+## touch the mystery's suspect/clue logic.
+var _dynamic_clues: Dictionary = {}
+## npc_id -> true once that background villager has died. Permanent for the
+## run; also doubles as the "can't kill the same villager twice" cap.
+var plague_dead: Dictionary = {}
+
+
+func _ready() -> void:
+	GameManager.day_changed.connect(_on_almaliq_day_changed)
+	GameManager.period_changed.connect(_on_almaliq_period_changed)
+
+
+## Looks a clue up in CLUE_DB first, then in the runtime-generated
+## _dynamic_clues (see above). Centralizes the "either dict" lookup so every
+## getter below treats both kinds of clue identically.
+func _clue_entry(clue_id: String) -> Dictionary:
+	return CLUE_DB.get(clue_id, _dynamic_clues.get(clue_id, {}))
+
 
 ## Adds a clue if it isn't already known. Returns true if it was newly added.
 func add_clue(clue_id: String) -> bool:
-	if not CLUE_DB.has(clue_id):
+	if not CLUE_DB.has(clue_id) and not _dynamic_clues.has(clue_id):
 		push_warning("JournalManager: unknown clue id '%s'" % clue_id)
 		return false
 	if discovered.has(clue_id):
@@ -676,14 +705,22 @@ func has_clue(clue_id: String) -> bool:
 	return discovered.has(clue_id)
 
 
+## Deliberately excludes runtime-generated _dynamic_clues (see below) so
+## this stays comparable to get_total_clue_count(), which excludes them too
+## -- callers pair these two to show "X of Y clues found" and a death
+## obituary must not make that ratio exceed the total.
 func get_discovered_clue_ids() -> Array[String]:
-	return discovered.duplicate()
+	var result: Array[String] = []
+	for id in discovered:
+		if CLUE_DB.has(id):
+			result.append(id)
+	return result
 
 
 func get_discovered_of_kind(kind: int) -> Array[String]:
 	var result: Array[String] = []
 	for id in discovered:
-		if int(CLUE_DB[id].get("kind", Kind.EVIDENCE)) == kind:
+		if int(_clue_entry(id).get("kind", Kind.EVIDENCE)) == kind:
 			result.append(id)
 	return result
 
@@ -691,7 +728,7 @@ func get_discovered_of_kind(kind: int) -> Array[String]:
 func get_discovered_about(suspect_id: String) -> Array[String]:
 	var result: Array[String] = []
 	for id in discovered:
-		if CLUE_DB[id].get("about", []).has(suspect_id):
+		if _clue_entry(id).get("about", []).has(suspect_id):
 			result.append(id)
 	return result
 
@@ -701,7 +738,7 @@ func get_discovered_about(suspect_id: String) -> Array[String]:
 func get_discovered_pertinent_to(suspect_id: String) -> Array[String]:
 	var out: Array[String] = []
 	for id in discovered:
-		var about: Array = CLUE_DB[id].get("about", [])
+		var about: Array = _clue_entry(id).get("about", [])
 		if about.is_empty() or about.has(suspect_id):
 			out.append(id)
 	return out
@@ -716,7 +753,7 @@ func mark_read(clue_id: String) -> void:
 
 
 func get_clue_data(clue_id: String) -> Dictionary:
-	return CLUE_DB.get(clue_id, {})
+	return _clue_entry(clue_id)
 
 
 func get_found_time_string(clue_id: String) -> String:
@@ -762,3 +799,96 @@ func reset() -> void:
 	read.clear()
 	marks.clear()
 	failed_accusations.clear()
+	_dynamic_clues.clear()
+	plague_dead.clear()
+
+
+## -------------------------------------------- Almaliq background deaths
+## Pure dread, no mystery impact: each dawn in Almaliq (level id "secret"),
+## there's a modest chance one ambient, non-suspect villager has died in the
+## night. Gated exactly like AudioManager.wanted_track()'s own "secret"
+## check. GameManager.day_changed never fires for Day 1 (it only emits when
+## the day actually changes), so the player's first morning is skipped for
+## free.
+const ALMALIQ_DEATH_LEVEL_ID := "secret"
+const ALMALIQ_DEATH_CHANCE: float = 0.22
+const ALMALIQ_DEATH_FLAVOR: Array[String] = [
+	"Word reached you before the gate had properly opened: %s did not wake this morning.",
+	"Another body was carried out near the caravanserai before the sun was fully up -- %s, the neighbors say, gone in the night.",
+	"The criers had a new name to add to their count today: %s. No one saw it coming; no one ever does, this winter.",
+	"By the time the muezzin's call had faded, %s's door had already been marked. The house was silent when the neighbors looked in.",
+	"%s was well enough last evening to haggle over the price of bread. This morning the stall stood empty, and the news had already outrun the dawn.",
+]
+
+
+func _on_almaliq_day_changed(day: int) -> void:
+	if LevelManager.current_level_id != ALMALIQ_DEATH_LEVEL_ID:
+		return
+	if day <= 1:
+		return
+	if randf() > ALMALIQ_DEATH_CHANCE:
+		return
+	var victim := _pick_almaliq_victim()
+	if victim != null:
+		_kill_almaliq_villager(victim)
+
+
+## Eligible: an NPC in the "npc" group (so the physical scene decides who
+## exists) whose npc_id is NOT a key of SUSPECTS -- i.e. never a suspect,
+## never the secret healer, never a clue-giver's own suspect slot -- and who
+## hasn't already died this run. Deliberately excludes anyone we can't be
+## sure is plain background (if a node isn't in the "npc" group, or has no
+## npc_id, it's simply never considered).
+func _pick_almaliq_victim() -> Node:
+	var eligible: Array[Node] = []
+	for npc in get_tree().get_nodes_in_group("npc"):
+		if not npc.has_method("vanish"):
+			continue
+		var id: String = str(npc.get("npc_id"))
+		if id == "" or SUSPECTS.has(id) or plague_dead.has(id):
+			continue
+		if bool(npc.get("is_doctor")) or bool(npc.get("_vanished")):
+			continue
+		eligible.append(npc)
+	if eligible.is_empty():
+		return null
+	return eligible[randi() % eligible.size()]
+
+
+func _kill_almaliq_villager(npc: Node) -> void:
+	var id: String = str(npc.get("npc_id"))
+	var display: String = str(npc.get("display_name"))
+	if display == "":
+		display = "A villager"
+	plague_dead[id] = true
+	npc.vanish()
+	var clue_id := "almaliq_death_%s" % id
+	var flavor: String = ALMALIQ_DEATH_FLAVOR[randi() % ALMALIQ_DEATH_FLAVOR.size()] % display
+	_dynamic_clues[clue_id] = {
+		"title": "Word of %s" % display,
+		"text": flavor,
+		"kind": Kind.TESTIMONY,
+		"about": [],
+	}
+	add_clue(clue_id)
+
+
+## npc.gd's own vanish() only lasts until the next dawn/dusk (its
+## `_on_period_changed` unconditionally clears `_vanished`), since it was
+## built for the masked figure's temporary disappearance. To make a plague
+## death permanent without touching npc.gd, every dead villager is
+## re-vanished after every period change. Deferred so it runs after each
+## npc's own `_on_period_changed` reset (both listen to the same signal;
+## JournalManager connects first, in its own _ready(), so without
+## deferring, our re-vanish would run before -- and be immediately undone
+## by -- each NPC's reset).
+func _on_almaliq_period_changed(_is_night: bool) -> void:
+	if plague_dead.is_empty():
+		return
+	call_deferred("_reassert_almaliq_dead")
+
+
+func _reassert_almaliq_dead() -> void:
+	for npc in get_tree().get_nodes_in_group("npc"):
+		if npc.has_method("vanish") and plague_dead.has(str(npc.get("npc_id"))):
+			npc.vanish()

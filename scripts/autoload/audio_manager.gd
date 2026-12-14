@@ -13,7 +13,7 @@ const RATE := 22050
 const AMBIENT_BUS := "Ambient"
 const TAVERN_POS := Vector3(-30, 1, -8)
 const TAVERN_RANGE := 18.0
-const MUSIC_TRACKS: Array[String] = ["music_day", "music_night", "music_dread", "music_night_cairo", "music_dread_cairo"]
+const MUSIC_TRACKS: Array[String] = ["music_day", "music_night", "music_dread", "music_night_almaliq", "music_dread_almaliq"]
 const MUSIC_DB := -7.0
 const STEP_DB: Dictionary = {"stone": -13.0, "wood": -11.0, "cobble": -13.0, "dirt": -14.0, "grass": -17.0}
 const MedievalMusic := preload("res://scripts/autoload/medieval_music.gd")
@@ -106,19 +106,19 @@ func step(surface: String, extra_db: float = 0.0) -> void:
 
 ## The tune that suits the hour: dread on the last day, a hush after dark
 ## (and over the opening story), the lute by daylight. "" for silence.
-## Cairo ("secret"), the last and hardest level, gets its own darker night
+## Almaliq ("secret"), the last and hardest level, gets its own darker night
 ## and dread variants in place of the shared ones -- see
-## `MedievalMusic._night_cairo()`/`_dread_cairo()` -- so it never sounds
+## `MedievalMusic._night_almaliq()`/`_dread_almaliq()` -- so it never sounds
 ## identical to the other two levels' climactic hours. The other two levels'
 ## resolved track names are unchanged by this check.
 func wanted_track() -> String:
 	if get_viewport().get_camera_3d() == null or GameManager.state != GameManager.State.PLAYING:
 		return ""
-	var cairo := LevelManager.current_level_id == "secret"
+	var almaliq := LevelManager.current_level_id == "secret"
 	if GameManager.get_current_day() >= GameManager.TOTAL_DAYS:
-		return "music_dread_cairo" if cairo else "music_dread"
+		return "music_dread_almaliq" if almaliq else "music_dread"
 	if UIManager.intro_screen.visible or GameManager.is_night():
-		return "music_night_cairo" if cairo else "music_night"
+		return "music_night_almaliq" if almaliq else "music_night"
 	return "music_day"
 
 

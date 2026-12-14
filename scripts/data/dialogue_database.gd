@@ -85,7 +85,7 @@ const DOCTOR_PROOF: Dictionary = {
 		# that went missing from right under the dockhands' noses.
 		["beaked_mask_quay", "nino_turi_sighting", "benedetto_satchel_missing"],
 	],
-	# ------------------------------------------------- "The Alleys of Cairo" level
+	# ------------------------------------------------- "The Bazaars of Almaliq" level
 	"idris": [
 		# His hidden medical learning: the journal behind the secret
 		# passage, Qaraja's roster showing where he trained (and was
@@ -1119,12 +1119,14 @@ const _TREES: Dictionary = {
 		},
 	},
 
-	# --------------------------------------------- "The Alleys of Cairo" level
-	# Winter 1347-48, the real historical peak of the Black Death in Cairo --
-	# al-Maqrizi records roughly a third of the city dying, and the Sultan
-	# An-Nasir Hasan withdrawing to Siryaqus for months. Twelve suspects, and
-	# a secret healer who earns the run of every quarter the honest way: by
-	# carrying water for a living.
+	# --------------------------------------------- "The Bazaars of Almaliq" level
+	# Winter 1345, in a Chagatai Khanate Silk Road city near one of the real,
+	# scholarly-cited points of origin of the Black Death itself -- the
+	# Nestorian graves at nearby Issyk-Kul record a sudden die-off in
+	# 1338-39, years before the sickness is thought to have reached Caffa in
+	# Crimea and then Europe. Twelve suspects, and a secret healer who earns
+	# the run of every quarter the honest way: by carrying water for a
+	# living.
 	"rashid": {
 		"start": {
 			"speaker": "Imam Rashid",
@@ -1262,7 +1264,7 @@ const _TREES: Dictionary = {
 		},
 		"gossip": {
 			"speaker": "Khalil",
-			"text": "Everyone talks at the oven sooner or later. The Sultan's fled to Siryaqus and left us to the amirs. Hakim Butrus keeps vanishing at night. Zaynab's hands are stained something awful. And old Marzuq waves the water-carrier through the gate without so much as a glance, every time.",
+			"text": "Everyone talks at the oven sooner or later. The Khan's fled east to Qayaliq and left us to the amirs. Hakim Butrus keeps vanishing at night. Zaynab's hands are stained something awful. And old Marzuq waves the water-carrier through the gate without so much as a glance, every time.",
 			"give_clue": "khalil_gossip",
 			"choices": [_BACK],
 		},
@@ -1279,7 +1281,7 @@ const _TREES: Dictionary = {
 		},
 		"accuse_fail": {
 			"speaker": "Khalil",
-			"text": "I bake bread, friend. If that's healing, every baker in Cairo is hiding something.",
+			"text": "I bake bread, friend. If that's healing, every baker in Almaliq is hiding something.",
 			"choices": [_BACK],
 		},
 	},
@@ -1340,7 +1342,7 @@ const _TREES: Dictionary = {
 		},
 		"bimaristan": {
 			"speaker": "Sergeant Qaraja",
-			"text": "(He goes quiet for a moment.) Years ago, yes -- guarding the Bimaristan al-Mansuri's gate, before this posting. I remember more of who came and went than most would expect of a gate-guard. Why do you ask?",
+			"text": "(He goes quiet for a moment.) Years ago, yes -- guarding the Bimaristan of Almaliq's gate, before this posting. I remember more of who came and went than most would expect of a gate-guard. Why do you ask?",
 			"choices": [_BACK],
 		},
 		"suspect": {
@@ -1391,7 +1393,7 @@ const _TREES: Dictionary = {
 			"speaker": "Yusuf",
 			"text": "(A road-worn traveler, resting against a mosque wall with his satchel close.) Peace be upon you. If you're after directions to Mecca, I'm afraid I'm walking the other way for now.",
 			"choices": [
-				{"text": "What brought you to Cairo?", "next": "journey"},
+				{"text": "What brought you to Almaliq?", "next": "journey"},
 				{"text": "Seen anything odd at night?", "next": "sighting"},
 				{"text": "Who do you suspect?", "next": "suspect"},
 				{"text": "Accuse him of being the secret healer", "action": "accuse"},
@@ -1400,7 +1402,7 @@ const _TREES: Dictionary = {
 		},
 		"journey": {
 			"speaker": "Yusuf",
-			"text": "Fez to Mecca and back again, God willing, though the sickness has stranded me here longer than I planned. I've picked up a few foreign pamphlets along the way -- a traveler collects whatever's in the markets he passes through.",
+			"text": "Kashgar to Mecca and back again, God willing, though the sickness has stranded me here longer than I planned. I've picked up a few foreign pamphlets along the way -- a traveler collects whatever's in the markets he passes through.",
 			"choices": [_BACK],
 		},
 		"sighting": {
@@ -1551,7 +1553,7 @@ const _TREES: Dictionary = {
 		},
 		"everywhere": {
 			"speaker": "Idris",
-			"text": "A water-carrier goes wherever the jars are empty, which in this city is everywhere, every day. Nobody looks twice at a man hauling water -- which is either the dullest trade in Cairo or the most useful disguise, depending how suspicious you are.",
+			"text": "A water-carrier goes wherever the jars are empty, which in this city is everywhere, every day. Nobody looks twice at a man hauling water -- which is either the dullest trade in Almaliq or the most useful disguise, depending how suspicious you are.",
 			"choices": [_BACK],
 		},
 		"bimaristan": {
@@ -1571,7 +1573,7 @@ const _TREES: Dictionary = {
 		},
 		"confess": {
 			"speaker": "Idris",
-			"text": "(He sets the yoke down slowly and, for the first time, looks straight at you.) ...All right. Yes. I trained three years at the Bimaristan al-Mansuri before a patient died under my hands -- a death I still don't believe was mine to answer for, but the hospital needed someone to answer for it, and a penniless apprentice was easiest. I couldn't watch this quarter die the same way and do nothing.",
+			"text": "(He sets the yoke down slowly and, for the first time, looks straight at you.) ...All right. Yes. I trained three years at the Bimaristan of Almaliq before a patient died under my hands -- a death I still don't believe was mine to answer for, but the hospital needed someone to answer for it, and a penniless apprentice was easiest. I couldn't watch this quarter die the same way and do nothing.",
 			"choices": [{"text": "Why hide it, then?", "next": "confess2"}],
 		},
 		"confess2": {
@@ -1587,7 +1589,7 @@ const _TREES: Dictionary = {
 	"crier": {
 		"start": {
 			"speaker": "The Crier",
-			"text": "(He calls out across the square, barely pausing for you.) By decree of the qadi -- no soul may cross the quarter gate after the curfew drum without lawful business! Let none say this quarter kept no order, sultan or no sultan!",
+			"text": "(He calls out across the square, barely pausing for you.) By decree of the qadi -- no soul may cross the quarter gate after the curfew drum without lawful business! Let none say this quarter kept no order, khan or no khan!",
 			"choices": [{"text": "Leave", "action": "end"}],
 		},
 	},
@@ -1595,6 +1597,90 @@ const _TREES: Dictionary = {
 		"start": {
 			"speaker": "A Beggar",
 			"text": "(He sits against the mosque wall, palm out, too tired to even ask properly.) A coin, for the sake of God... or just a kind word. I'll take either, these days.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb1": {
+		"start": {
+			"speaker": "A Weaver",
+			"text": "(She doesn't look up from the loom.) Fewer hands at the market each week. Mind how you walk the lanes after dark.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb2": {
+		"start": {
+			"speaker": "A Porter",
+			"text": "(He shifts a bale off his shoulder, catching his breath.) Caravans still come through, but lighter than they used to. No one wants to linger here long.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb3": {
+		"start": {
+			"speaker": "A Water-Seller",
+			"text": "(He taps his jug.) Fresh this morning, if you're thirsty. Can't say the same for half the quarter.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb4": {
+		"start": {
+			"speaker": "An Old Woman",
+			"text": "(She clutches her shawl tighter.) I remember when this lane was too crowded to walk. Now you can hear your own footsteps.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb5": {
+		"start": {
+			"speaker": "A Mason's Boy",
+			"text": "(He's idle, chisel in hand, with nothing left to repair that anyone will pay for.) They say the Khan took half the masons with him when he went east. I wasn't worth taking.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb6": {
+		"start": {
+			"speaker": "A Herder",
+			"text": "(He keeps one eye on his goats, one eye on the street.) Strange, how quiet the animals get before a bad night.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb7": {
+		"start": {
+			"speaker": "A Dyer",
+			"text": "(Her hands are stained deep indigo to the wrist.) Trade's slow, but the dye still sells. People still want color, even now -- maybe especially now.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb8": {
+		"start": {
+			"speaker": "A Caravan Guard",
+			"text": "(He leans on his spear, watching the gate.) Every merchant that leaves says he's not coming back. Can't blame them.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb9": {
+		"start": {
+			"speaker": "A Baker's Wife",
+			"text": "(Flour dusts her sleeves.) We still bake every morning. Someone has to, even with half the usual mouths to feed.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb10": {
+		"start": {
+			"speaker": "A Scribe",
+			"text": "(He's copying something by a window, unhurried.) I've started keeping two ledgers -- one for debts, one for names we've lost. The second fills faster.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb11": {
+		"start": {
+			"speaker": "A Stableman",
+			"text": "(He's mucking out an empty stall.) Three horses left this week and none came back for them. Make of that what you will.",
+			"choices": [{"text": "Leave", "action": "end"}],
+		},
+	},
+	"villager_amb12": {
+		"start": {
+			"speaker": "A Young Man",
+			"text": "(He's sharpening a knife that doesn't need it, just to have something to do with his hands.) You get used to the quiet. I don't think you're supposed to.",
 			"choices": [{"text": "Leave", "action": "end"}],
 		},
 	},
@@ -1761,7 +1847,7 @@ const _OBJECTS: Dictionary = {
 		},
 	},
 
-	# --------------------------------------------- "The Alleys of Cairo" level
+	# --------------------------------------------- "The Bazaars of Almaliq" level
 	"fatima_stall_ledger": {
 		"start": {
 			"speaker": "Fatima's Stall Ledger",
@@ -1789,7 +1875,7 @@ const _OBJECTS: Dictionary = {
 	"sultan_decree": {
 		"start": {
 			"speaker": "A Posted Decree",
-			"text": "A crier's decree nailed to the mosque wall: the Sultan An-Nasir Hasan has removed himself and his household to Siryaqus until God lifts the pestilence from Cairo. The city is left to its amirs, its qadis, and whoever still has the nerve to walk its alleys at night.",
+			"text": "A crier's decree nailed to the mosque wall: the Khan has removed himself and his household to Qayaliq until God lifts the pestilence from this city. Almaliq is left to its amirs, its qadis, and whoever still has the nerve to walk its alleys at night.",
 			"give_clue": "sultan_decree",
 			"choices": [],
 		},
@@ -1805,7 +1891,7 @@ const _OBJECTS: Dictionary = {
 	"souk_spice_sack": {
 		"start": {
 			"speaker": "A Sack in the Spice Souk",
-			"text": "A sack stencilled with the mark of a Fustat spice trader: cumin and coriander for cooking, and underneath, half-hidden in a false bottom, dried wormwood and citron peel -- far more than any kitchen needs.",
+			"text": "A sack stencilled with the mark of a Kashgar spice trader: cumin and coriander for cooking, and underneath, half-hidden in a false bottom, dried wormwood and citron peel -- far more than any kitchen needs.",
 			"give_clue": "souk_spice_sack",
 			"choices": [],
 		},
@@ -1861,7 +1947,7 @@ const _OBJECTS: Dictionary = {
 	"qaraja_roster": {
 		"start": {
 			"speaker": "A Bimaristan Duty Roster",
-			"text": "Sergeant Qaraja's old roster from guarding the Bimaristan al-Mansuri: among the apprentice hakims dismissed after a patient's death, one name now sounds far too ordinary -- Idris.",
+			"text": "Sergeant Qaraja's old roster from guarding the Bimaristan of Almaliq: among the apprentice hakims dismissed after a patient's death, one name now sounds far too ordinary -- Idris.",
 			"give_clue": "qaraja_bimaristan_record",
 			"choices": [],
 		},
@@ -1917,7 +2003,7 @@ const _OBJECTS: Dictionary = {
 	"yusuf_satchel": {
 		"start": {
 			"speaker": "Yusuf's Satchel",
-			"text": "A pilgrim's worn satchel: a Qur'an, a water-stained itinerary from Fez to Mecca and back, and two foreign medical pamphlets picked up in a Tunis market.",
+			"text": "A pilgrim's worn satchel: a Qur'an, a water-stained itinerary from Kashgar to Mecca and back, and two foreign medical pamphlets picked up in a Tabriz market.",
 			"give_clue": "yusuf_satchel",
 			"choices": [],
 		},
@@ -2012,7 +2098,7 @@ const _OBJECTS: Dictionary = {
 			],
 		},
 	},
-	# Cairo's third rest spot (Level 3 already has "rest_courtyard" and
+	# Almaliq's third rest spot (Level 3 already has "rest_courtyard" and
 	# "rest_caravanserai" above) -- a low sleeping divan inside Umm Kulthum's
 	# courtyard house. Uniquely keyed so it can't collide with another
 	# agent's similar addition elsewhere in this file.

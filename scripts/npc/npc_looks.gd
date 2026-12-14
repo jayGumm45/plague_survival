@@ -216,7 +216,7 @@ const LOOKS: Dictionary = {
 		"brow": -0.6, "mouth": -0.2, "eyes": "tired", "idle": "wring",
 	},
 
-	# -------------------------------------------- "The Alleys of Cairo" level
+	# -------------------------------------------- "The Bazaars of Almaliq" level
 	# Dignified imam: plain robe, a short white beard, a book always close.
 	"rashid": {
 		"outfit": "robe", "build": "average",
@@ -264,7 +264,7 @@ const LOOKS: Dictionary = {
 		"headwear": "kerchief", "headwear_color": Color(0.5, 0.2, 0.32),
 		"prop": "basket", "brow": 0.2, "mouth": -0.1, "idle": "sway",
 	},
-	# Stern Mamluk soldier: a heavy coat, cap, always watching the gate.
+	# Stern garrison soldier: a heavy coat, cap, always watching the gate.
 	"qaraja": {
 		"outfit": "coat", "build": "stout",
 		"skin": Color(0.62, 0.46, 0.34), "legs_color": Color(0.16, 0.16, 0.17),

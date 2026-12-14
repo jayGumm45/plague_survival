@@ -12,12 +12,12 @@ const RATE := 22050
 const SILENT_DB := -80.0
 
 var _drone: AudioStreamPlayer
-## An extra, lower layer heard only in Cairo ("secret"), the last and
-## hardest level -- see `MedievalMusic._plague_drone_cairo()`. It plays
+## An extra, lower layer heard only in Almaliq ("secret"), the last and
+## hardest level -- see `MedievalMusic._plague_drone_almaliq()`. It plays
 ## under `_drone` at all times but only ever leaves `SILENT_DB` when
 ## `LevelManager.current_level_id == "secret"`, so the fever-linked drone
 ## above is untouched and the other two levels never hear it.
-var _drone_cairo: AudioStreamPlayer
+var _drone_almaliq: AudioStreamPlayer
 var _toll_timer: float = 25.0
 var _rng := RandomNumberGenerator.new()
 
@@ -33,20 +33,20 @@ func _ready() -> void:
 	add_child(_drone)
 	_drone.play()
 
-	var samples_cairo: PackedFloat32Array = composer.compose("drone_dread_cairo", RATE)
-	_drone_cairo = AudioStreamPlayer.new()
-	_drone_cairo.stream = _wav(samples_cairo)
-	_drone_cairo.bus = "Master"
-	_drone_cairo.volume_db = SILENT_DB
-	add_child(_drone_cairo)
-	_drone_cairo.play()
+	var samples_almaliq: PackedFloat32Array = composer.compose("drone_dread_almaliq", RATE)
+	_drone_almaliq = AudioStreamPlayer.new()
+	_drone_almaliq.stream = _wav(samples_almaliq)
+	_drone_almaliq.bus = "Master"
+	_drone_almaliq.volume_db = SILENT_DB
+	add_child(_drone_almaliq)
+	_drone_almaliq.play()
 
 
 func _process(delta: float) -> void:
 	var active := GameManager.state == GameManager.State.PLAYING and get_viewport().get_camera_3d() != null
 	if not active:
 		_drone.volume_db = move_toward(_drone.volume_db, SILENT_DB, 20.0 * delta)
-		_drone_cairo.volume_db = move_toward(_drone_cairo.volume_db, SILENT_DB, 20.0 * delta)
+		_drone_almaliq.volume_db = move_toward(_drone_almaliq.volume_db, SILENT_DB, 20.0 * delta)
 		return
 
 	var fever := GameManager.get_fever()
@@ -54,11 +54,11 @@ func _process(delta: float) -> void:
 	_drone.volume_db = move_toward(_drone.volume_db, target_db, 6.0 * delta)
 	_drone.pitch_scale = lerpf(0.85, 1.18, fever)
 
-	var cairo_target_db := SILENT_DB
+	var almaliq_target_db := SILENT_DB
 	if LevelManager.current_level_id == "secret":
-		cairo_target_db = lerpf(SILENT_DB, -14.0, smoothstep(0.1, 0.85, fever))
-	_drone_cairo.volume_db = move_toward(_drone_cairo.volume_db, cairo_target_db, 6.0 * delta)
-	_drone_cairo.pitch_scale = lerpf(0.82, 1.1, fever)
+		almaliq_target_db = lerpf(SILENT_DB, -14.0, smoothstep(0.1, 0.85, fever))
+	_drone_almaliq.volume_db = move_toward(_drone_almaliq.volume_db, almaliq_target_db, 6.0 * delta)
+	_drone_almaliq.pitch_scale = lerpf(0.82, 1.1, fever)
 
 	if not GameManager.is_night():
 		return
