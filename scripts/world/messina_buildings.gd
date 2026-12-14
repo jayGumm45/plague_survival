@@ -523,9 +523,19 @@ static func market_stall(parent: Node3D, pos: Vector3, yaw: float, canopy: Color
 	parent.add_child(holder)
 	var post_mat := Surf.p("oak")
 	var cloth := Surf.color(canopy, 0.85)
+	# The canopy box is tilted 6 deg about X, so its underside's height
+	# varies with z even though all 4 posts used to share one height (2.0).
+	# Solving the tilted plane at z=+-0.7 (post x doesn't matter -- an
+	# X-rotation only mixes Y and Z) gives an underside height of ~1.9463
+	# at z=+0.7 and ~2.0934 at z=-0.7. The uniform 2.0 post let the +z
+	# posts poke ~5.4cm through the cloth while the -z posts fell ~9.3cm
+	# short of it. Matching each post's height to its own side (minus a
+	# 1.5cm embed) fixes both.
+	var post_h := {1.0: 1.9463 - 0.015, -1.0: 2.0934 - 0.015}
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			Prims.cyl(holder, 0.05, 0.06, 2.0, post_mat, Vector3(sx * 0.9, 1.0, sz * 0.7), Vector3.ZERO, 8, false, true)
+			var h: float = post_h[sz]
+			Prims.cyl(holder, 0.05, 0.06, h, post_mat, Vector3(sx * 0.9, h * 0.5, sz * 0.7), Vector3.ZERO, 8, false, true)
 	Prims.box(holder, Vector3(2.0, 0.06, 1.6), cloth, Vector3(0, 2.05, 0), Vector3(6, 0, 0))
 	Furnish.table(holder, Vector3(0, 0, 0), 0.0, Vector2(1.6, 0.7))
 	Furnish.crate(holder, Vector3(0.9, 0, 0.6))

@@ -850,11 +850,24 @@ func _build_stall(pos: Vector3, yaw_deg: float, awning_color: Color) -> void:
 	awning.material_override = _get_mat(awning_color, 0.85)
 	root.add_child(awning)
 
+	# The awning is a PrismMesh (size 2.6 x 0.9 x 1.6) centred at y=2.1: it
+	# tapers along local X from a full-width base (world y 1.65) to a
+	# zero-width ridge at local x=0 (world y 2.55), with Z unchanged -- a
+	# standard gable, confirmed against every other roof in this codebase
+	# built the same way (e.g. _roof() in architecture.gd). At the legs'
+	# x = +-1.1 (base half-width 1.3), the sloped roof surface sits at
+	# world y = 2.1 + (-0.45 + (1 - 1.1/1.3) * 0.9) = 1.78846, independent
+	# of z since the taper doesn't vary along Z. The old fixed leg height
+	# of 1.8 put the leg top 1.15cm *above* that surface -- the poles
+	# poking through the roof the player reported. Shortening the legs to
+	# 1.7735 (a 1.5cm embed below the real roof surface, base still at
+	# ground level) fixes it without opening a visible gap.
+	var leg_h := 1.7735
 	for x_off in [-1.1, 1.1]:
 		for z_off in [-0.6, 0.6]:
 			var leg := CSGBox3D.new()
-			leg.size = Vector3(0.08, 1.8, 0.08)
-			leg.position = Vector3(x_off, 0.9, z_off)
+			leg.size = Vector3(0.08, leg_h, 0.08)
+			leg.position = Vector3(x_off, leg_h * 0.5, z_off)
 			leg.use_collision = true
 			leg.material = _get_mat(Color(0.25, 0.18, 0.12))
 			root.add_child(leg)

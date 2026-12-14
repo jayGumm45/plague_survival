@@ -109,7 +109,12 @@ static func church(d: Node3D) -> Node3D:
 		for z in [6.0, 2.0, -2.0, -6.0]:
 			Prims.box(root, Vector3(0.9, 3.4, 0.8), ashlar, Vector3(sx * (hx + 0.45), 1.7, z), Vector3.ZERO, true, true)
 			Prims.box(root, Vector3(0.62, 2.0, 0.62), ashlar, Vector3(sx * (hx + 0.31), 4.3, z), Vector3.ZERO, true)
-			var cap := Prims.prism(root, Vector3(0.62, 0.5, 0.62), ashlar, Vector3(sx * (hx + 0.31), 5.55, z), Vector3(0, 90, 0), true)
+			# Box top sits at 4.3+1.0=5.3. A 90-degree Y rotation only swaps
+			# the prism's X/Z, so its flat (non-ridge) face is still a full
+			# 0.62x0.62 rectangle at local y=-0.25 -- at y=5.55 that lands
+			# exactly on 5.3, flush with the box top (a Z-fight). Sunk 2cm,
+			# same fix as low_roof()/campanile() in messina_buildings.gd.
+			var cap := Prims.prism(root, Vector3(0.62, 0.5, 0.62), ashlar, Vector3(sx * (hx + 0.31), 5.53, z), Vector3(0, 90, 0), true)
 			cap.name = "ButtressCap"
 		for z in [4.0, 0.0, -4.0]:
 			Prims.cyl(root, 0.0, 0.13, 0.55, ashlar, Vector3(sx * (hx + 0.3), 6.2, z), Vector3(0, 0, -sx * 90.0), 8, true)
@@ -535,7 +540,10 @@ static func apothecary(d: Node3D) -> Node3D:
 	dorm.position = Vector3(0, 4.4, 1.0)
 	root.add_child(dorm)
 	Prims.box(dorm, Vector3(1.2, 1.0, 1.0), Surf.p("plaster_green"), Vector3(0, 0.0, 0.0), Vector3.ZERO, true)
-	Prims.prism(dorm, Vector3(1.5, 0.7, 1.2), Surf.p("slate_dark"), Vector3(0, 0.85, 0.0), Vector3(0, 90, 0), true)
+	# Box top at 0+0.5=0.5. The 90-degree Y rotation leaves the prism's
+	# flat face (local y=-0.35) a full rectangle, landing exactly on 0.5
+	# at y=0.85 -- flush with the box top. Sunk 2cm like the other caps.
+	Prims.prism(dorm, Vector3(1.5, 0.7, 1.2), Surf.p("slate_dark"), Vector3(0, 0.83, 0.0), Vector3(0, 90, 0), true)
 	Prims.box(dorm, Vector3(0.5, 0.55, 0.04), Surf.color(Color(0.03, 0.05, 0.04)), Vector3(0, 0.0, 0.52))
 	_crow(root, Vector3(1.8, 5.1, -0.6), -30)
 	_crow(root, Vector3(2.3, 5.0, -1.2), 20)
@@ -609,7 +617,10 @@ static func library(d: Node3D) -> Node3D:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			Prims.box(root, Vector3(0.7, 3.6, 0.7), gr, Vector3(sx * (hx + 0.2), 1.8, sz * (hz + 0.2)), Vector3.ZERO, true, true)
-			Prims.prism(root, Vector3(0.7, 0.5, 0.7), gr, Vector3(sx * (hx + 0.2), 3.85, sz * (hz + 0.2)), Vector3(0, 90, 0), true)
+			# Box top at 1.8+1.8=3.6, exactly where this Y-rotated prism's
+			# flat (non-ridge) face would land at y=3.85 -- same flush
+			# Z-fight as the church's ButtressCap above. Sunk 2cm.
+			Prims.prism(root, Vector3(0.7, 0.5, 0.7), gr, Vector3(sx * (hx + 0.2), 3.83, sz * (hz + 0.2)), Vector3(0, 90, 0), true)
 	for sx in [-1.0, 1.0]:
 		Prims.box(root, Vector3(0.14, 0.18, size.z + 0.3), gr, Vector3(sx * (hx + 0.05), 4.3, 0), Vector3.ZERO, true)
 		Prims.box(root, Vector3(0.14, 1.0, 0.14), gr, Vector3(sx * (hx + 0.3), 7.9, 0), Vector3.ZERO, true)
@@ -801,7 +812,16 @@ static func manor(d: Node3D) -> Node3D:
 	shield.position = Vector3(0, 4.3, hz + 0.1)
 	root.add_child(shield)
 	Prims.box(shield, Vector3(0.8, 0.6, 0.08), red, Vector3(0, 0.15, 0))
-	Prims.prism(shield, Vector3(0.8, 0.5, 0.08), red, Vector3(0, -0.4, 0), Vector3(0, 0, 180))
+	# Flipped 180 about Z, the prism's wide (non-ridge) face -- a full
+	# 0.8x0.08 rectangle -- ends up at y=-0.4+0.25=-0.15, exactly meeting
+	# the box's bottom (0.15-0.3=-0.15): same width, same depth, same y,
+	# a flush Z-fight. A Z-only nudge doesn't touch that coincidence (the
+	# two faces still share the same Y plane over ~90% of their overlap);
+	# nudging the prism up 1cm in Y instead embeds its flat face into the
+	# box (new face height -0.39+0.25=-0.14, above the box's -0.15 bottom)
+	# which kills the z-fight without opening a seam, and is small enough
+	# not to disturb the Y seam that reads as one continuous silhouette.
+	Prims.prism(shield, Vector3(0.8, 0.5, 0.08), red, Vector3(0, -0.39, 0), Vector3(0, 0, 180))
 	Prims.box(shield, Vector3(0.1, 1.0, 0.1), gold, Vector3(0, -0.05, 0.02))
 	Prims.box(shield, Vector3(0.8, 0.1, 0.1), gold, Vector3(0, 0.2, 0.03))
 	for sz in [-1.0, 1.0]:

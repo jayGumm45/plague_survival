@@ -59,7 +59,19 @@ func _souk() -> void:
 	Buildings.bakery(self, Vector3(-14, 0, -5), 0.0)
 	Souk.well_curb(self, Vector3(0, 0, -2))
 	Souk.fruit_stall(self, Vector3(-7, 0, 2), 0.0)
-	Souk.fruit_stall(self, Vector3(6, 0, 2), 180.0)
+	# Was at (6, 0, 2) facing the gap between the souk and the citadel's
+	# new outcrop -- worked out (table footprint, awning poles, all with
+	# real collision) to sit almost exactly on the ramp's own foot: the
+	# citadel root is at world (10, 0, 17) and the ramp's first flight
+	# starts at local (-4, 0, -15.5), i.e. world (6, 0, 1.5), width 3.4
+	# (world x 4.3-7.7, or 4.1-7.9 including the parapet rails) climbing
+	# through world z 1.5-7.0 -- directly underneath this stall's table
+	# (world x 5.2-6.8, z 1.6-2.4) and dead ahead of its awning poles.
+	# Moved to (9.5, 0, 3.5): clear of the ramp box (nearest pole at
+	# x=8.44, z=2.1, well outside the rail edge at x=7.9), clear of the
+	# scribe kiosk's own awning at x=9-11/z=-1.4..0 (z separated by
+	# >1.9m), and clear of the crier post's door-approach lane at x=6.
+	Souk.fruit_stall(self, Vector3(9.5, 0, 3.5), 180.0)
 	# The crier's post gives the sultan's decree an actual wall to be
 	# mounted on (see the SultanDecree clue in the level, repositioned to
 	# sit flush against this building's south face).

@@ -57,6 +57,19 @@ static func shell(parent: Node3D, origin: Vector3, yaw_deg: float, size: Vector3
 	Prims.floor_quad(root, Vector2(size.x - T * 2.0 - 0.02, size.z - T * 2.0 - 0.02),
 			floor_mat if floor_mat else Surf.p("flagstone_warm"), Vector3(0, FLOOR_Y, 0))
 
+	# A pointed-arch stone surround proud of the wall above every doorway --
+	# the single most common Mamluk portal motif, put on `shell()` itself
+	# so it's a default on every building that uses it rather than a rare
+	# one-off, per the style pass's "arches should be common, not rare".
+	# The rise is capped against each building's own remaining headroom up
+	# to its roofline (with a 0.25m margin) so it never pokes through the
+	# roof on the squatter buildings -- a flat w*0.4 rise cleared every
+	# building here with room to spare except the 3.2m-tall abandoned
+	# house, where it would have broken the roofline without this cap.
+	var door_arch_w := door_w + 0.3
+	var door_arch_rise := clampf(door_arch_w * 0.4, 0.3, size.y - dh - 0.25)
+	pointed_arch(root, Vector3(door_x, dh, size.z * 0.5 - 0.02), door_arch_w, Surf.p("ashlar_pale"), door_arch_rise)
+
 	if light > 0.0:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.88, 0.68)
@@ -77,6 +90,72 @@ static func flat_roof(root: Node3D, size: Vector3, mat: Material, overhang: floa
 		Prims.box(root, Vector3(0.12, parapet_h, pl), mat, Vector3(sx * (pw * 0.5 - 0.06), size.y + 0.18 + parapet_h * 0.5, 0))
 	for sz in [-1.0, 1.0]:
 		Prims.box(root, Vector3(pw, parapet_h, 0.12), mat, Vector3(0, size.y + 0.18 + parapet_h * 0.5, sz * (pl * 0.5 - 0.06)))
+
+
+## A pointed-arch stone surround standing proud of the wall above an
+## opening -- two raking ribs meeting at a peaked keystone, the signature
+## Mamluk portal/window silhouette. `pos` is the opening's springline (the
+## top of the rectangular opening below); the arch rises from there. The
+## actual walk-through cut stays a plain rectangle (cut in `shell()`); this
+## is what makes it read as a pointed arch from outside instead of a bare
+## rectangular hole in a flat wall.
+static func pointed_arch(root: Node3D, pos: Vector3, w: float, mat: Material,
+		rise: float = -1.0, depth: float = 0.12) -> void:
+	var arch_h: float = rise if rise > 0.0 else w * 0.4
+	var len := sqrt(pow(w * 0.5, 2.0) + arch_h * arch_h)
+	var ang := rad_to_deg(atan2(w * 0.5, arch_h))
+	for sx in [-1.0, 1.0]:
+		Prims.box(root, Vector3(0.14, len, depth), mat,
+				pos + Vector3(sx * w * 0.25, arch_h * 0.5, 0), Vector3(0, 0, sx * ang))
+	Prims.box(root, Vector3(0.24, 0.24, depth + 0.03), mat, pos + Vector3(0, arch_h, 0))
+
+
+## A geometric tile band -- alternating light/dark blocks running along a
+## wall's base, the simplest readable version of the checker/zigzag bands
+## common on Mamluk facades. Runs along the local +z ("front") face only,
+## centred under the doorway, at the given height and z-offset (normally
+## just proud of the wall face).
+static func tile_band(root: Node3D, w: float, y: float, z: float,
+		mat_a: Material, mat_b: Material, tile: float = 0.4) -> void:
+	var count := maxi(2, int(w / tile))
+	for i in range(count):
+		var x := -w * 0.5 + w * (float(i) + 0.5) / float(count)
+		Prims.box(root, Vector3(w / float(count) - 0.02, 0.22, 0.05), mat_a if i % 2 == 0 else mat_b, Vector3(x, y, z))
+
+
+## A projecting horizontal stone string-course -- a thin band standing a
+## little proud of the whole wall face, running the building's full width
+## and depth, marking a storey line the way real Mamluk facades do.
+static func string_course(root: Node3D, size: Vector3, mat: Material, y: float, proj: float = 0.06) -> void:
+	Prims.box(root, Vector3(size.x + proj * 2.0, 0.1, size.z + proj * 2.0), mat, Vector3(0, y, 0))
+
+
+## A simplified muqarnas-style corbelled cornice: a short stack of
+## progressively wider tiers stepping outward from the wall face, capped
+## with a row of small corbel blocks hinting at the honeycomb cells real
+## muqarnas carve. Full carved muqarnas cells are well beyond what's
+## sensible to build from Prims primitives; this reduced stepped-
+## projection silhouette reads the same way from normal play distance.
+## `pos` is where the TOP (narrowest) tier sits; tiers step down and
+## outward from there. `yaw_deg` should match the wall it dresses so the
+## projection faces outward (local +z of the holder).
+static func muqarnas_cornice(root: Node3D, pos: Vector3, w: float, mat: Material,
+		tiers: int = 3, yaw_deg: float = 0.0) -> void:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees = Vector3(0, yaw_deg, 0)
+	root.add_child(holder)
+	var hgt := 0.16
+	var bottom_proj := 0.0
+	for i in range(tiers):
+		var proj: float = 0.2 + float(i) * 0.13
+		bottom_proj = proj
+		Prims.box(holder, Vector3(w + proj * 2.0, hgt, proj * 2.0), mat, Vector3(0, -float(i) * hgt, proj * 0.5 - 0.05))
+	var count := maxi(3, int(w / 0.5))
+	for i in range(count):
+		var x := -w * 0.5 + w * (float(i) + 0.5) / float(count)
+		Prims.box(holder, Vector3(0.22, 0.12, 0.14), mat,
+				Vector3(x, -float(tiers - 1) * hgt - hgt * 0.5, bottom_proj * 2.0 - 0.05))
 
 
 ## A simple wooden door leaf swung open against the wall, with stone
@@ -108,6 +187,17 @@ static func door_leaf(root: Node3D, size: Vector3, door_w: float, door_h: float,
 
 ## A geometric lattice window screen (mashrabiya) -- a dark wood backing
 ## panel with a grid of crossing slats, instead of ornate carved detail.
+##
+## A prior pass found these were placed flush against the outer wall face
+## but with no actual opening cut behind them, so the lattice sat fully
+## embedded inside solid masonry -- invisible from both outside and in.
+## This carves a real window hole through the wall at the same spot (when
+## `parent` is a `shell()`-built room, i.e. has a "Wall" CSGBox3D child --
+## true at every call site below, all of which place the panel on that
+## room's own front wall at yaw 0), and adds a small warm light behind the
+## lattice, tagged into "night_lights" like every other lamp in the level,
+## so the screen actually glows through after dark instead of just sitting
+## there as a flat dark panel.
 static func mashrabiya(parent: Node3D, pos: Vector3, yaw_deg: float, w: float = 0.8, h: float = 1.0) -> void:
 	var holder := Node3D.new()
 	holder.position = pos
@@ -125,9 +215,42 @@ static func mashrabiya(parent: Node3D, pos: Vector3, yaw_deg: float, w: float = 
 	Prims.box(holder, Vector3(w + 0.08, 0.06, 0.08), bar, Vector3(0, h * 0.5, 0.02))
 	Prims.box(holder, Vector3(w + 0.08, 0.06, 0.08), bar, Vector3(0, -h * 0.5, 0.02))
 
+	var wall := parent.get_node_or_null("Wall") as CSGShape3D
+	if wall:
+		var cut := CSGBox3D.new()
+		cut.name = "MashrabiyaCut"
+		cut.operation = CSGShape3D.OPERATION_SUBTRACTION
+		cut.size = Vector3(w - 0.1, h - 0.1, 0.9)
+		cut.position = Vector3(pos.x, pos.y - wall.position.y, pos.z)
+		cut.rotation_degrees = Vector3(0, yaw_deg, 0)
+		wall.add_child(cut)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.82, 0.5)
+		l.light_energy = 0.5
+		l.omni_range = 1.8
+		l.position = Vector3(0, 0, -0.3)
+		holder.add_child(l)
+		l.add_to_group("night_lights")
+		l.visible = false
+
 
 ## A cloth awning on two posts -- striped canvas over a souk stall or a
 ## shaded courtyard corner.
+##
+## The old version placed the tilted canopy stripes with their pivot at
+## local z = d*0.5 - 0.3, which (worked through the -18 degree tilt) put
+## the canopy's own front edge at local z = d*0.5 - 0.3 + d*0.5*cos(18) =
+## roughly d - 0.19 to d - 0.23 depending on d -- short of the poles at
+## z = d - 0.1 by about 0.2-0.24m. The poles stood just past the canvas's
+## own reach, not under it at all, which is the real reason the two never
+## looked connected (the claimed "~0.1m vertical gap" was only part of
+## it). This version pulls the canopy's pivot forward so its front edge
+## lands exactly on the poles' z, then derives the poles' height from the
+## tilted box's actual underside height at that edge (half-thickness and
+## half-depth projected through the tilt -- see `underside_at_front`
+## below) instead of a guessed constant, and extends the poles 2cm past
+## that surface so they're embedded rather than just coincident with it
+## (coincident, same-facing faces Z-fight).
 static func awning(parent: Node3D, pos: Vector3, yaw_deg: float, w: float = 2.0, d: float = 1.2,
 		color: Color = Color(0.7, 0.35, 0.25)) -> void:
 	var holder := Node3D.new()
@@ -136,11 +259,28 @@ static func awning(parent: Node3D, pos: Vector3, yaw_deg: float, w: float = 2.0,
 	parent.add_child(holder)
 	var mat := Surf.color(color, 0.95)
 	var stripe := Surf.color(color.lightened(0.3), 0.95)
+
+	var canopy_y := 2.1
+	var canopy_th := 0.04
+	var tilt_deg := -18.0
+	# Pivot pulled forward (was d*0.5 - 0.3) so the canopy's own front
+	# edge coincides with the poles' z = d - 0.1 instead of stopping well
+	# short of them.
+	var canopy_z := d * 0.5 - 0.1
 	for i in range(5):
 		var x := -w * 0.5 + w * (float(i) + 0.5) / 5.0
-		Prims.box(holder, Vector3(w / 5.0 - 0.02, 0.04, d), mat if i % 2 == 0 else stripe, Vector3(x, 2.1, d * 0.5 - 0.3), Vector3(-18, 0, 0))
+		Prims.box(holder, Vector3(w / 5.0 - 0.02, canopy_th, d), mat if i % 2 == 0 else stripe,
+				Vector3(x, canopy_y, canopy_z), Vector3(tilt_deg, 0, 0))
+
+	# The tilted box's underside height directly above the poles (its own
+	# local z = +d/2, y = -canopy_th/2, rotated by tilt_deg about X).
+	var tilt_rad := deg_to_rad(tilt_deg)
+	var half_th := canopy_th * 0.5
+	var half_d := d * 0.5
+	var underside_at_front := canopy_y + (-half_th * cos(tilt_rad) - half_d * sin(tilt_rad))
+	var pole_h := underside_at_front + 0.02
 	for sx in [-1.0, 1.0]:
-		Prims.cyl(holder, 0.04, 0.05, 2.0, Surf.p("oak"), Vector3(sx * w * 0.48, 1.0, d - 0.1), Vector3.ZERO, 6, false, true)
+		Prims.cyl(holder, 0.04, 0.05, pole_h, Surf.p("oak"), Vector3(sx * w * 0.48, pole_h * 0.5, d - 0.1), Vector3.ZERO, 6, false, true)
 
 
 ## A dry, cracked fountain basin -- no water, in keeping with an
@@ -188,15 +328,71 @@ static func street_lamp(parent: Node3D, pos: Vector3) -> void:
 ## oak canopy or Messina's cypress/olive.
 static func palm(parent: Node3D, pos: Vector3, h: float = 4.5) -> void:
 	var trunk_mat := Surf.color(Color(0.5, 0.38, 0.26), 0.9)
+	var band_mat := Surf.color(Color(0.4, 0.3, 0.19), 0.85)
 	var frond_mat := Surf.color(Color(0.26, 0.46, 0.22), 0.8)
-	Prims.cyl(parent, 0.11, 0.17, h, trunk_mat, pos + Vector3(0, h * 0.5, 0), Vector3(0, 0, randf_range(-3.0, 3.0)), 8, false, true)
-	var top := pos + Vector3(0, h, 0)
-	for k in 7:
-		var ang := TAU * float(k) / 7.0 + randf_range(-0.08, 0.08)
-		var dir := Vector3(cos(ang), 0, sin(ang))
-		var tip := top + dir * 1.7 + Vector3(0, -0.6, 0)
-		var mid := (top + tip) * 0.5 + Vector3(0, 0.25, 0)
-		Prims.box(parent, Vector3(0.18, 0.04, 1.9), frond_mat, mid, Vector3(-30.0, rad_to_deg(ang) - 90.0, 0))
+	var dry_mat := Surf.color(Color(0.52, 0.44, 0.24), 0.75)
+	var date_mat := Surf.color(Color(0.45, 0.22, 0.08), 0.6)
+
+	# The trunk curves rather than tilting as one rigid straight pole: five
+	# stacked segments, each picking up a little more lean (about the same
+	# compass direction, `lean_dir`) than the last, tapering as they go,
+	# with a thin banding ring at each joint for a bit of bark texture.
+	# `dir` is derived from the same Euler angles used to rotate each
+	# segment's mesh (via Basis.from_euler), so the stacking position and
+	# the rendered tilt always agree.
+	var lean_dir := randf_range(0.0, 360.0)
+	var lean_amt := randf_range(9.0, 15.0)
+	var segs := 5
+	var seg_h := h / float(segs)
+	var cursor := pos
+	for i in range(segs):
+		var t0 := float(i) / float(segs)
+		var t1 := float(i + 1) / float(segs)
+		var tilt_mid := lean_amt * (t0 + t1) * 0.5
+		var rot := Vector3(tilt_mid, lean_dir, 0)
+		var dir: Vector3 = Basis.from_euler(Vector3(deg_to_rad(tilt_mid), deg_to_rad(lean_dir), 0)) * Vector3.UP
+		var r0: float = lerpf(0.2, 0.08, t0)
+		var r1: float = lerpf(0.2, 0.08, t1)
+		var mid := cursor + dir * (seg_h * 0.5)
+		Prims.cyl(parent, r1, r0, seg_h, trunk_mat, mid, rot, 8, false, true)
+		Prims.cyl(parent, r0 + 0.012, r0 + 0.012, 0.045, band_mat, cursor, Vector3(lean_amt * t0, lean_dir, 0), 8)
+		cursor += dir * seg_h
+	var top := cursor
+
+	# A crown of 8 unevenly fanned, drooping green frond blades (was 7
+	# identical, perfectly even blades -- the "stiff toy palm" the style
+	# pass flagged), each sized to actually reach its own tip instead of a
+	# fixed-length box paired with a fixed droop.
+	for k in range(8):
+		var ang := TAU * float(k) / 8.0 + randf_range(-0.22, 0.22)
+		var length := randf_range(1.5, 2.15)
+		var droop := randf_range(0.5, 1.0)
+		var fdir := Vector3(cos(ang), 0, sin(ang))
+		var tip := top + fdir * length + Vector3(0, -droop, 0)
+		var mid := (top + tip) * 0.5 + Vector3(0, 0.22, 0)
+		var pitch := -rad_to_deg(atan2(droop, length))
+		Prims.box(parent, Vector3(0.17, 0.035, sqrt(length * length + droop * droop)), frond_mat, mid,
+				Vector3(pitch, rad_to_deg(ang) - 90.0, 0))
+
+	# A few dried, lower fronds drooping further down under the green
+	# crown -- a real date palm sheds its old fronds rather than keeping
+	# one uniform green pom-pom.
+	for k in range(3):
+		var ang := TAU * float(k) / 3.0 + randf_range(-0.3, 0.3) + 0.4
+		var length := randf_range(1.1, 1.5)
+		var fdir := Vector3(cos(ang), 0, sin(ang))
+		var tip := top + fdir * length + Vector3(0, -1.15, 0)
+		var mid := (top + tip) * 0.5 + Vector3(0, -0.12, 0)
+		var pitch := -rad_to_deg(atan2(1.15, length))
+		Prims.box(parent, Vector3(0.12, 0.03, sqrt(length * length + 1.15 * 1.15)), dry_mat, mid,
+				Vector3(pitch, rad_to_deg(ang) - 90.0, 0))
+
+	# A small hanging cluster of dates just under where the fronds meet
+	# the trunk.
+	for k in range(5):
+		var ang := TAU * float(k) / 5.0
+		var dp := top + Vector3(cos(ang), 0, sin(ang)) * 0.22 + Vector3(0, -0.32, 0)
+		Prims.sph(parent, 0.045, date_mat, dp, Vector3(1.0, 1.3, 1.0))
 
 
 ## A short straight stretch of worn walkway between two points -- a thin
@@ -297,6 +493,13 @@ static func mosque(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	Prims.box(root, Vector3(0.05, 0.6, 0.05), Surf.iron(), mpos + Vector3(0, 7.3, 0))
 	for sx in [-1.0, 1.0]:
 		mashrabiya(root, Vector3(sx * 3.0, 2.6, 4.45), 0.0, 1.0, 1.3)
+	# Ornamentation: a geometric tile band across the entrance facade's
+	# base, a projecting string-course marking the roofline, and a
+	# corbelled muqarnas-style cornice over the door -- the mosque is the
+	# level's most dignified building, so it carries the fullest set.
+	tile_band(root, 8.0, 0.4, 4.54, Surf.p("ashlar_pale"), Surf.p("rubble_warm"))
+	string_course(root, Vector3(10, 5, 9), Surf.p("ashlar_pale"), 3.6)
+	muqarnas_cornice(root, Vector3(0, 4.55, 4.5), 3.6, Surf.p("ashlar_pale"), 3, 0.0)
 	return root
 
 
@@ -337,6 +540,7 @@ static func courtyard_house(parent: Node3D, pos: Vector3, yaw: float = 0.0, size
 	Furnish.bed(root, Vector3(-size.x * 0.25, 0, -size.z * 0.3), 0.0, Color(0.4, 0.25, 0.15))
 	Furnish.chest(root, Vector3(size.x * 0.3, 0, -size.z * 0.3))
 	Furnish.hanging_herbs(root, Vector3(size.x * 0.3, size.y - 0.3, 0.0), 5, 0.4, 7)
+	tile_band(root, size.x * 0.75, 0.4, size.z * 0.5 - 0.04, Surf.p("ashlar_pale"), wall)
 	return root
 
 
@@ -490,6 +694,7 @@ static func hammam(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	Prims.sph(root, 1.1, dome_mat, Vector3(0, 4.1, 0), Vector3(1.0, 0.7, 1.0))
 	Prims.cyl(root, 0.55, 0.6, 0.35, Surf.p("ashlar_pale"), Vector3(0, 0.18, -1.3), Vector3.ZERO, 12, false, true)
 	Prims.cyl(root, 0.42, 0.42, 0.04, Surf.p("flagstone"), Vector3(0, 0.37, -1.3), Vector3.ZERO, 12)
+	tile_band(root, 5.0, 0.4, 3.04, Surf.p("ashlar_pale"), Surf.p("rubble"))
 	return root
 
 
@@ -505,6 +710,7 @@ static func zawiya(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	var dome_mat := Surf.color(Color(0.3, 0.55, 0.45), 0.5)
 	Prims.sph(root, 0.9, dome_mat, Vector3(0, 3.7, 0), Vector3(1.0, 0.7, 1.0))
 	mashrabiya(root, Vector3(size.x * 0.5 - 0.5, 1.7, size.z * 0.5 - 0.02), 0.0, 0.6, 0.8)
+	tile_band(root, 4.2, 0.4, 2.54, Surf.p("ashlar_pale"), Surf.p("plaster_ochre"))
 	return root
 
 
