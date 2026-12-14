@@ -44,11 +44,12 @@ func _ready() -> void:
 
 
 func _ground() -> void:
-	# Packed sand/dust-coloured stone paving for the whole town, not a
-	# grass lawn and not the harbor's cool grey flagstone.
+	# Packed sand/raw-earth for the whole town -- not a grass lawn, not
+	# the harbor's cool grey flagstone, and not a stone paving pattern
+	# that could be mistaken for either of the other two levels' ground.
 	var ground := get_node_or_null("../Ground")
 	if ground:
-		ground.material = Surf.p("flagstone_warm")
+		ground.material = Surf.p("sand_packed")
 	var well := get_node_or_null("../Well")
 	if well:
 		well.material = Surf.p("ashlar_pale")

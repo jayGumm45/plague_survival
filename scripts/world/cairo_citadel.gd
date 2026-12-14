@@ -73,8 +73,8 @@ static func build(parent: Node3D) -> void:
 # rammed-earth look.
 # ---------------------------------------------------------------------
 static func _outcrop(root: Node3D) -> void:
-	var rock := Surf.p("rubble_dark", Color(0.95, 0.88, 0.76))
-	var rock_warm := Surf.p("rubble_warm", Color(1.0, 0.92, 0.8))
+	var rock := Surf.p("mudbrick_almaliq_dark", Color(1.05, 1.0, 0.95))
+	var rock_warm := Surf.p("mudbrick_almaliq", Color(1.0, 0.95, 0.85))
 
 	Prims.box(root, Vector3(32, TIER1_TOP, 17), rock, Vector3(0, TIER1_TOP * 0.5, 0), Vector3.ZERO, true, true)
 	Prims.box(root, Vector3(24, TIER2_TOP - TIER1_TOP, 13), rock_warm,
@@ -177,8 +177,8 @@ static func _ramp_segment(parent: Node3D, a: Vector3, b: Vector3, width: float, 
 ##    sample on both surfaces has solid, clear footing there, so these are
 ##    bounded corner-clips, not gaps or walls.
 static func _approach_ramp(root: Node3D) -> void:
-	var stone := Surf.p("rubble_warm", Color(0.95, 0.9, 0.8))
-	var rail := Surf.p("plaster_ochre")
+	var stone := Surf.p("mudbrick_almaliq", Color(1.0, 0.95, 0.85))
+	var rail := Surf.p("mudbrick_almaliq_dark")
 
 	_ramp_segment(root, Vector3(-4, 0.0, -15.5), Vector3(-4, TIER1_TOP, -10.0), 3.4, stone)
 	Prims.box(root, Vector3(4.2, 0.3, 1.8), stone, Vector3(-4, TIER1_TOP - 0.15, -9.2), Vector3.ZERO, false, true)
@@ -233,7 +233,7 @@ static func _wall_run(root: Node3D, a: Vector2, b: Vector2, mat: Material, h: fl
 
 
 static func _curtain_wall(root: Node3D) -> void:
-	var stone := Surf.p("rubble_warm", Color(0.98, 0.9, 0.74))
+	var stone := Surf.p("mudbrick_almaliq", Color(1.02, 0.95, 0.82))
 	_wall_run(root, Vector2(-8, -4.5), Vector2(-2.2, -4.5), stone)
 	_wall_run(root, Vector2(2.2, -4.5), Vector2(8, -4.5), stone)
 	_wall_run(root, Vector2(8, -4.5), Vector2(8, 4.5), stone)
@@ -252,7 +252,7 @@ static func _curtain_wall(root: Node3D) -> void:
 # muqarnas cornice.
 # ---------------------------------------------------------------------
 static func _gatehouse(root: Node3D) -> void:
-	var stone := Surf.p("rubble_warm", Color(0.95, 0.88, 0.72))
+	var stone := Surf.p("mudbrick_almaliq", Color(1.0, 0.92, 0.78))
 	var pale := Surf.p("plaster_cream")
 	var iron := Surf.iron()
 	for sx in [-1.0, 1.0]:
@@ -283,7 +283,7 @@ static func _gatehouse(root: Node3D) -> void:
 # heavier batter as the gatehouse towers.
 # ---------------------------------------------------------------------
 static func _corner_towers(root: Node3D) -> void:
-	var stone := Surf.p("rubble_warm", Color(0.96, 0.88, 0.7))
+	var stone := Surf.p("mudbrick_almaliq", Color(0.98, 0.9, 0.76))
 	var pale := Surf.p("plaster_cream")
 	for sx in [-1.0, 1.0]:
 		var p := Vector3(sx * 7.3, 0, 3.9)
@@ -307,7 +307,7 @@ static func _corner_towers(root: Node3D) -> void:
 # the souk; still clears the far graveyard corner's rooftops).
 # ---------------------------------------------------------------------
 static func _keep(root: Node3D) -> void:
-	var stone := Surf.p("plaster_ochre", Color(0.95, 0.86, 0.68))
+	var stone := Surf.p("mudbrick_almaliq", Color(1.0, 0.92, 0.78))
 	var turquoise := Buildings.turquoise_mat()
 	var terracotta := Buildings.terracotta_mat()
 	var keep_h := 14.0
