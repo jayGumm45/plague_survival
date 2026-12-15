@@ -341,7 +341,20 @@ func _infill() -> void:
 	# gap, between the workshop/clinic/loom-house footprints -- nearest
 	# neighbour (the workshop) clears by ~1.7m, every other neighbour by
 	# 3.6m or more.
-	Buildings.house(self, Vector3(33, 0, 3), 8.0, Vector3(5, 3.4, 5), 0)
+	#
+	# Found and fixed this pass while wiring up its door-to-trail path:
+	# the original (33, 3) placement only checked against the workshop/
+	# clinic/loom-house trio and never against the abandoned house at
+	# (36, 7) -- with this house's door on its +z (north) face, that put
+	# the doorway itself (world ~33.35, 5.48) and a meaningful slice of
+	# this building's own footprint inside the abandoned house's 10x10
+	# footprint (world x 31-41, z 2-12), walls overlapping walls. Pulled
+	# 5m south to (33, -2): its own rotated footprint (half-extent ~2.82m
+	# on each axis at this yaw) now tops out at world z~0.82, a full 1.18m
+	# clear of the abandoned house's z=2 south wall, and its x-range
+	# (30.18-35.82) no longer overlaps the workshop's (21.5-28.5) either
+	# (1.68m clear, better than the old ~1.7m "nearest neighbour").
+	Buildings.house(self, Vector3(33, 0, -2), 8.0, Vector3(5, 3.4, 5), 0)
 
 
 func _caravanserai_and_gate() -> void:
@@ -456,6 +469,27 @@ static func _street_strip(parent: Node3D, a: Vector2, b: Vector2, width: float) 
 ## infill buildings added in `_infill()`. Each segment is drawn through a
 ## gap already confirmed clear of every building AABB, narrower than the
 ## real gap so it never touches a wall.
+##
+## This pass did a full door-by-door audit (every `Buildings.*` call in
+## this file, each door's world position worked out by hand from
+## shell()'s always-local-+Z door placement, rotated by that building's
+## own yaw) -- not just the two gaps the user called out, but every
+## building. The two explicitly flagged were a genuine unpaved gap at the
+## mouth of each branch (the SW-pocket branch at (-25,-2) never actually
+## rejoined the caravanserai lane, and the residential-interior branch at
+## (26,-2) never rejoined the souk belt), but the same audit turned up
+## several more buildings whose "nearby" paved segment stopped short of
+## the actual doorway by 2-6m: the bakery, the clinic, the second
+## courtyard house, the loom house, the zawiya on the mosque lane, both
+## houses further down that lane, the granary at (16,-4), the crier's
+## post, the guardpost, the north-easternmost house of the caravanserai
+## trio, and the abandoned house. Every one of those gets its own short
+## extension/spur below, each curving around the building's actual
+## rotated footprint (checked by hand point-by-point, not just against
+## its AABB) rather than cutting a corner through a wall. `house_infill_
+## res` (the sixth infill house) also had its own placement nudged in
+## `_infill()` this pass -- see the comment there -- so its door could be
+## reached at all without routing through the abandoned house's wall.
 func _paths() -> void:
 	var segs := [
 		# The market plaza's own ring, tying the five canopy poles
@@ -470,6 +504,18 @@ func _paths() -> void:
 		[Vector2(5, -5), Vector2(6, -1), 2.6, true],
 		[Vector2(6, -1), Vector2(-9.5, 3), 2.6, true],
 		[Vector2(-9.5, 3), Vector2(-9, -6), 2.6, true],
+		# Crier's post at (6,-9): the ring above passes within 1.8m of its
+		# door (world 6,-6.5) but never actually turns toward it. One
+		# short hop off the ring's own PoleB-PoleE shared point.
+		[Vector2(5, -5), Vector2(5.6, -6.1), 1.6, false],
+
+		# Bakery at (-14,-5): the caravanserai lane's own mouth (below)
+		# passes within 4m of its door (world -14,-2.5) but never turns
+		# toward it either. Branches off that lane's own start point,
+		# staying north of the bakery's z=-2.5 front wall the whole way
+		# so it never cuts across the wall face.
+		[Vector2(-18, -3), Vector2(-16.0, -2.0), 1.6, false],
+		[Vector2(-16.0, -2.0), Vector2(-14.0, -2.1), 1.6, false],
 
 		# The mosque lane, the souk down to the mosque forecourt: now a
 		# short chain of kinked segments following the de-gridded
@@ -477,9 +523,26 @@ func _paths() -> void:
 		# little east then west rather than running dead straight), not
 		# one 31m ruler-straight strip.
 		[Vector2(0, -9), Vector2(-0.5, -12), 2.2, true],
+		# Hammam at (-5,-15.5), yaw 8: its door (world -4.58,-12.53) sits
+		# over 3m west of the lane above. Branches off the lane's own
+		# (-5,-9)/(-0.5,-12) shared pole and curves down to the door.
+		[Vector2(-5, -9), Vector2(-5, -10.76), 1.6, false],
+		[Vector2(-5, -10.76), Vector2(-4.53, -12.13), 1.6, false],
 		[Vector2(-0.5, -12), Vector2(0.3, -16), 2.0, true],
+		# Zawiya at (4,-19), yaw -12: its door (world 3.48,-16.55) sits
+		# east of the lane, which only ever runs along x=-0.4..0.3.
+		[Vector2(0.3, -16), Vector2(0.87, -16.46), 1.6, false],
+		[Vector2(0.87, -16.46), Vector2(3.40, -16.16), 1.6, false],
 		[Vector2(0.3, -16), Vector2(-0.4, -20), 2.0, true],
+		# House at (-5.5,-24), yaw 14 (first of the mosque-lane pair):
+		# door at world (-4.90,-21.57), west of the lane above.
+		[Vector2(-0.4, -20), Vector2(-2.32, -21.51), 1.6, false],
+		[Vector2(-2.32, -21.51), Vector2(-4.80, -21.19), 1.6, false],
 		[Vector2(-0.4, -20), Vector2(0.4, -24.5), 2.0, true],
+		# House at (3.5,-29), yaw -10 (second of the mosque-lane pair):
+		# door at world (3.07,-26.54), east of the lane above.
+		[Vector2(0.4, -24.5), Vector2(1.21, -25.68), 1.6, false],
+		[Vector2(1.21, -25.68), Vector2(3.00, -26.14), 1.6, false],
 		[Vector2(0.4, -24.5), Vector2(-0.2, -29), 2.0, true],
 		[Vector2(-0.2, -29), Vector2(0, -40), 2.6, true],
 
@@ -488,6 +551,13 @@ func _paths() -> void:
 		[Vector2(10.7, -1.4), Vector2(13.5, -1.4), 1.6, false],
 		[Vector2(16, -6.5), Vector2(16, -9.5), 2.0, false],
 		[Vector2(18.5, -4.25), Vector2(21.5, -4.25), 1.8, false],
+		# Granary at (16,-4): the belt above only ever ran along its west
+		# wall line (x=13.5) -- a full 2.5m short of its door, which sits
+		# on the NORTH face at world (16,-1.5). Curves up off the belt's
+		# own western leg, staying north of z=-1.5 the whole way so it
+		# never cuts across the granary's lean-to-free east face.
+		[Vector2(13.5, -1.4), Vector2(14.8, -1.3), 1.6, false],
+		[Vector2(14.8, -1.3), Vector2(15.7, -1.4), 1.6, false],
 		# into the residential block -- the courtyard-house approach
 		# (originally a dead-straight run to (25,-12), the house's old
 		# yaw-0 door) now ends at (25.56,-12.04), that door's own new
@@ -495,33 +565,120 @@ func _paths() -> void:
 		[Vector2(18.5, -13.0), Vector2(21.0, -13.0), 1.8, false],
 		[Vector2(25, -8), Vector2(25.56, -12.04), 1.8, false],
 		[Vector2(29, -13.5), Vector2(31.5, -13.5), 1.8, false],
-		[Vector2(38.5, -11.5), Vector2(41.0, -11.5), 1.8, false],
+		# Verification pass found this hub at (38.5,-11.5) wasn't actually
+		# clear of the clinic: both this leg's own near corner and the
+		# clinic-swing leg below shared that exact point, and transforming
+		# it into the clinic's local frame (pos 35,-12, yaw -8, half-extent
+		# 3.5x3.0) put part of each 1.8m-wide strip's cross-section at
+		# local x < 3.5 -- inside the solid east wall, not just close to
+		# it. Moved the hub 1.5m further east/clear to (40.0,-11.5), which
+		# keeps every corner at local x >= 3.7 (checked by hand for both
+		# legs below), a real ~0.2-0.7m margin instead of the old ~0.04m.
+		[Vector2(40.0, -11.5), Vector2(41.0, -11.5), 1.8, false],
+		# Clinic at (35,-12), yaw -8: this leg only ever grazed its own
+		# south-east corner (within ~4cm, by design) without ever reaching
+		# the door, which sits on the (rotated) north face at world
+		# (34.58,-9.03). Swings up and around the building's north side.
+		[Vector2(40.0, -11.5), Vector2(38.234, -7.683), 1.8, false],
+		[Vector2(38.234, -7.683), Vector2(34.527, -8.633), 1.8, false],
 		[Vector2(45.75, -8), Vector2(45.75, -5), 1.8, false],
+		# Second courtyard house at (44,-11), yaw 165: the leg above ends
+		# just outside its west corner but never turns toward the door,
+		# which sits on the rotated south-east face at world (44.78,
+		# -13.90). One bend around that corner reaches it.
+		[Vector2(41.0, -11.5), Vector2(41.548, -14.832), 1.8, false],
+		[Vector2(41.548, -14.832), Vector2(44.88, -14.284), 1.8, false],
+		# Loom house at (48,-2), yaw -15: its door faces north (world
+		# ~47.1,1.3), the opposite side from the souk-residential belt
+		# above, which only ever reaches its south wall. Branches off the
+		# belt mid-span (at a point confirmed clear of both this building
+		# and the second courtyard house next door) and swings wide around
+		# the loom house's west side to come at the door from the front.
+		[Vector2(45.75, -6.5), Vector2(43.0, -2.0), 1.8, false],
+		[Vector2(43.0, -2.0), Vector2(41.0, -1.0), 1.8, false],
+		[Vector2(41.0, -1.0), Vector2(47.094, 1.381), 1.8, false],
 
 		# souk -> the caravanserai quarter: re-threaded through the
 		# de-gridded house trio (now at roughly (-22,-2), (-30,4.5),
 		# (-20.5,9) -- no longer two of them sharing x=-22) with a short
 		# spur lane up to the north-easternmost house instead of a
 		# single straight run.
-		[Vector2(-18.0, -3.0), Vector2(-20.5, -1.5), 1.8, false],
-		[Vector2(-20.5, -1.5), Vector2(-24.0, 1.0), 1.8, false],
+		# Verification pass found a real bug here, not just a wide gap: the
+		# old straight run (-18,-3) -> (-20.5,-1.5) -> (-24.0,1.0) was
+		# built to pass near this house (pos -22,-2, yaw 18, half-extent
+		# 2.5x2.5) but its own hub point (-20.5,-1.5) transforms to local
+		# (1.27,0.94) in the house's rotated frame -- well inside the
+		# inscribed circle (radius = the 2.5m half-extent), i.e. genuinely
+		# inside the wall mass, not just close to it (the straight line
+		# on to (-24,1.0) also clips a stretch of the interior before
+		# exiting near the NW corner). The claimed "1.11m door gap" was
+		# measuring distance to a line that was already cutting through
+		# the building. Rerouted to hug the OUTSIDE of the house's own
+		# door face (local +z, the NE-NW edge) instead: new points stay at
+		# local x margin >=0.25m (checked by hand) or are outside on z
+		# alone (>2.5m past the recess) the whole way round, and P2 sits
+		# right at the door's own recess mouth (0.5m off the door centre,
+		# world 21.228,0.378 -- tighter than the old 1.11m).
+		[Vector2(-18.0, -3.0), Vector2(-18.3, 0.5), 1.8, false],
+		[Vector2(-18.3, 0.5), Vector2(-21.074, 0.854), 1.8, false],
+		[Vector2(-21.074, 0.854), Vector2(-24.1, 1.9), 1.8, false],
+		[Vector2(-24.1, 1.9), Vector2(-24.0, 1.0), 1.8, false],
 		[Vector2(-24.0, 1.0), Vector2(-22.5, 5.5), 1.6, false],
 		[Vector2(-24.0, 1.0), Vector2(-28.0, 4.0), 1.8, false],
 		[Vector2(-28.0, 4.0), Vector2(-33.0, 5.0), 1.8, true],
 		[Vector2(-37.7, 5.0), Vector2(-32.5, 5.0), 1.8, true],
 		[Vector2(-45.5, 3.6), Vector2(-42.3, 3.6), 1.6, true],
+		# Guardpost at (-47,1): the lane above stops ~1.5m short of its
+		# door (world -47,3.5). One short hop closes it.
+		[Vector2(-45.5, 3.6), Vector2(-47.0, 3.9), 1.6, false],
+		# House at (-30,4.5), yaw 158 (the north-west member of the
+		# caravanserai trio): its door faces south-east, at world
+		# (-29.06,2.18) -- almost the opposite side from the lane above,
+		# which only runs along its north edge. Branches off the lane's
+		# own tee point and comes around the building's west side.
+		[Vector2(-24.0, 1.0), Vector2(-27.0, 1.0), 1.6, false],
+		[Vector2(-27.0, 1.0), Vector2(-28.876, 1.718), 1.6, false],
+		# House at (-20.5,9), yaw 12 (the north-easternmost of the trio):
+		# the spur above only reaches (-22.5,5.5), a bare ~1m short of the
+		# building's own south wall and 6.5m short of its actual door on
+		# the north face (world -19.88,11.93). Goes north along the
+		# building's west side (clear of its rotated footprint the whole
+		# way) before swinging east to the door.
+		[Vector2(-24.0, 1.0), Vector2(-24.0, 12.5), 1.6, false],
+		[Vector2(-24.0, 12.5), Vector2(-19.876, 12.5), 1.6, false],
+		[Vector2(-19.876, 12.5), Vector2(-19.876, 11.934), 1.6, false],
 
 		# New this pass: lane access for every infill building added in
 		# `_infill()`, each a curving, non-grid chain rather than a
 		# single ruler-straight spur.
 		# South-west pocket: branches off the existing caravanserai lane
 		# near (-24, 1) down to the shrine, then on to both new houses.
+		# The user's own flagged gap: this branch's mouth at (-25,-2) was
+		# never actually joined back to the caravanserai lane above --
+		# ~3m of bare sand before the paving started. Closed with one
+		# short hop back to the lane's own (-24,1) tee point.
+		[Vector2(-25, -2), Vector2(-24.0, 1.0), 1.6, false],
 		[Vector2(-25, -2), Vector2(-28, -7), 1.8, false],
 		[Vector2(-28, -7), Vector2(-31, -11), 1.8, true],
+		# Zawiya2 (the SW-pocket infill shrine) at (-31,-11), yaw 15: its
+		# door (world -30.35,-8.59, re-derived by hand from shell()'s
+		# local +z door and this building's own yaw) sits 0.93m off the
+		# leg above at closest approach -- a real but border-line gap the
+		# prior pass left as "within tolerance." Closed with one short
+		# hop from that same closest point to the door standoff.
+		[Vector2(-29.608, -9.144), Vector2(-30.353, -8.585), 1.6, false],
 		[Vector2(-31, -11), Vector2(-35, -14), 1.8, false],
-		[Vector2(-35, -14), Vector2(-39, -17), 1.8, false],
+		# House SW1 at (-39,-17): this leg used to stop dead at the
+		# house's own centre point (a full ~2.9m past its actual door at
+		# world -38.14,-14.65) -- walking the sand "doesn't clip a wall"
+		# only by luck, since the pavement never actually reached the
+		# doorway. Ends at the door's standoff instead.
+		[Vector2(-35, -14), Vector2(-38.01, -14.27), 1.8, false],
 		[Vector2(-31, -11), Vector2(-26, -17), 1.8, false],
-		[Vector2(-26, -17), Vector2(-22, -22), 1.8, false],
+		# House SW2 at (-22,-22): same issue as SW1 above -- the old
+		# endpoint was the house's own centre, ~2m past the real door at
+		# world (-22.43,-19.54). Ends at the door's standoff instead.
+		[Vector2(-26, -17), Vector2(-22.50, -19.14), 1.8, false],
 
 		# East-of-mosque-lane pocket: branches off the existing
 		# souk-residential spur at (16, -9.5) down to the granary and the
@@ -529,12 +686,39 @@ func _paths() -> void:
 		[Vector2(16, -9.5), Vector2(17, -15), 1.8, false],
 		[Vector2(17, -15), Vector2(19, -21), 1.8, true],
 		[Vector2(19, -21), Vector2(14, -24), 1.6, false],
-		[Vector2(14, -24), Vector2(12, -26), 1.6, false],
+		# House E1 at (12,-26): same "ends at the building's own centre"
+		# issue as the SW-pocket houses -- the real door (world 12.62,
+		# -23.07) sits ~1.6m short of where the old pavement stopped.
+		[Vector2(14, -24), Vector2(12.624, -23.066), 1.6, false],
 
-		# Residential-interior pocket: a short branch off the workshop's
-		# own door approach out to the new house at (33, 3).
+		# Residential-interior pocket: a branch out to the new house
+		# (moved to (33,-2) this pass -- see `_infill()`) and on to the
+		# fixed abandoned house beyond it.
+		# The user's own other flagged gap: this branch's mouth at
+		# (26,-2) was never actually joined back to the souk-interior
+		# belt -- a good 5m of bare sand. Closed by curving the belt's
+		# own western leg east, hugging north of the granary and the
+		# workshop's own north wall (both checked clear) the whole way.
+		[Vector2(13.5, -1.4), Vector2(19, -1.45), 1.6, false],
+		[Vector2(19, -1.45), Vector2(23, -1.7), 1.6, false],
+		[Vector2(23, -1.7), Vector2(26, -2), 1.6, false],
 		[Vector2(26, -2), Vector2(29, 0), 1.8, false],
-		[Vector2(29, 0), Vector2(33, 3), 1.8, false],
+		# House infill_res at (33,-2): straight line from (29,0) would
+		# cut across its own west wall, so this kinks around the west/
+		# south corner (confirmed clear by hand) before reaching the door
+		# (world 33.35,0.48) from the north.
+		[Vector2(29, 0), Vector2(29.9, 1.0), 1.8, false],
+		[Vector2(29.9, 1.0), Vector2(33.43, 1.07), 1.8, false],
+		# On to the abandoned house's own door (world 36,12, fixed
+		# position, do not move -- only the path reaches it, nothing
+		# about the building itself changes). Doubles back west of
+		# house_infill_res (clear of it, confirmed by hand) before
+		# swinging north and east around the abandoned house's west and
+		# north sides to come at its door from the front.
+		[Vector2(33.43, 1.07), Vector2(29.5, 1.5), 1.6, false],
+		[Vector2(29.5, 1.5), Vector2(29.0, 9.0), 1.6, false],
+		[Vector2(29.0, 9.0), Vector2(30.0, 13.0), 1.6, false],
+		[Vector2(30.0, 13.0), Vector2(36.0, 12.4), 1.6, false],
 	]
 	for s in segs:
 		_street_strip(self, s[0], s[1], s[2])

@@ -121,38 +121,97 @@ static func silk_bolts_stall(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> 
 		Prims.box(parent, Vector3(0.5, 0.08, 0.3), Surf.color(silks[(i + 2) % silks.size()], 0.3, 0.0, 0.12), pos + fold_off, Vector3(0, yaw, 0))
 
 
-## A simple two-humped Bactrian camel, kneeling and tethered -- decorative
-## only (no script, not an NPC), for the souk and caravanserai. Built from
-## the same capsule/sphere primitives as `furnish.gd`'s horse, just with a
-## longer neck, a double hump, and folded legs.
+## A kneeling, tethered two-humped Bactrian camel -- decorative only (no
+## script, not an NPC), for the souk and caravanserai. The old version here
+## was a single scaled sphere for a body with two stub humps and a stiff
+## straight "neck" capsule bent at one hinge -- it read as a lumpy blob,
+## not an animal. Rebuilt from the same `prims.gd` primitive toolkit
+## (capsules/spheres/cylinders) into an actual camel silhouette: an
+## elongated capsule torso, a proper two-segment S-curved neck rising to a
+## small alert head (ears, snout, nose), a genuinely double-humped back
+## profile, thin doubled-up (thigh+shin) folded legs at all four corners
+## instead of single stiff tilted cylinders, and a tail. Bactrian (two-hump)
+## rather than dromedary: historically correct for a Central Asian Silk
+## Road caravan (Bactrians, not dromedaries, are the steppe/desert camel of
+## Khorezm and the routes east of it) and visually distinct from a simple
+## one-hump silhouette. Kneeling/resting pose, since that's both easier to
+## read correctly than a standing camel and fits "tethered camel" decor.
 static func camel(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> void:
 	var holder := Node3D.new()
 	holder.position = pos
 	holder.rotation_degrees = Vector3(0, yaw, 0)
 	parent.add_child(holder)
 	var coat := Surf.color(Color(0.62, 0.5, 0.36), 0.9)
+	var coat_light := Surf.color(Color(0.7, 0.58, 0.42), 0.85)
 	var dark := Surf.color(Color(0.3, 0.24, 0.17), 0.9)
-	# Kneeling body, low to the ground, folded legs tucked beneath.
-	Prims.sph(holder, 0.42, coat, Vector3(0, 0.55, 0), Vector3(1.1, 0.85, 2.1))
-	for hx in [-0.22, 0.22]:
-		Prims.sph(holder, 0.26, coat, Vector3(hx * 0.0, 0.92, hx * 2.2), Vector3(0.9, 1.0, 0.75))
-	# Long neck rising from the shoulders to a lowered, grazing head.
-	var neck := Node3D.new()
-	neck.position = Vector3(0, 0.78, -0.55)
-	neck.rotation_degrees = Vector3(35.0, 0, 0)
-	holder.add_child(neck)
-	Prims.capsule(neck, 0.13, 0.9, coat, Vector3(0, 0.45, 0))
+	# Elongated torso, a capsule laid along the camel's spine (local -Z is
+	# "forward") rather than a scaled sphere -- gives a real barrel-bodied
+	# silhouette instead of an egg. Sits low (belly near the ground) for
+	# the kneeling pose; legs below fill the small remaining gap.
+	var body_y := 0.44
+	Prims.capsule(holder, 0.36, 1.75, coat, Vector3(0, body_y, 0.05), Vector3(90, 0, 0))
+	# Two humps, clearly separated fore and aft along the back (not just
+	# two spheres at the same spot) -- the double-hump Bactrian profile.
+	# Flattened/tapered scale instead of a plain round ball so each one
+	# actually reads as a hump rather than a second head.
+	Prims.sph(holder, 0.3, coat_light, Vector3(0, body_y + 0.52, -0.3), Vector3(0.8, 1.05, 0.62))
+	Prims.sph(holder, 0.28, coat_light, Vector3(0, body_y + 0.5, 0.42), Vector3(0.78, 1.0, 0.6))
+	# The neck: two angled capsule segments instead of one straight piece,
+	# so it reads as a curve -- rising steeply off the shoulders, then
+	# easing back to vertical as it nears the head, the characteristic
+	# camel S-curve, held up alert rather than drooping down to graze.
+	var neck_lo := Node3D.new()
+	neck_lo.position = Vector3(0, body_y + 0.3, -0.82)
+	neck_lo.rotation_degrees = Vector3(-55.0, 0, 0)
+	holder.add_child(neck_lo)
+	Prims.capsule(neck_lo, 0.145, 0.62, coat, Vector3(0, 0.31, 0))
+	var neck_hi := Node3D.new()
+	neck_hi.position = Vector3(0, 0.58, 0)
+	neck_hi.rotation_degrees = Vector3(25.0, 0, 0)
+	neck_lo.add_child(neck_hi)
+	Prims.capsule(neck_hi, 0.12, 0.58, coat, Vector3(0, 0.27, 0))
+	# The head: a small skull capsule plus a distinct tapered snout, two
+	# short ear flaps, and a dark nose -- not just a bare capsule nub.
 	var head := Node3D.new()
-	head.position = Vector3(0, 0.88, -0.1)
-	head.rotation_degrees = Vector3(20.0, 0, 0)
-	neck.add_child(head)
-	Prims.capsule(head, 0.1, 0.42, coat, Vector3(0, 0.08, -0.1), Vector3(80, 0, 0))
-	Prims.sph(head, 0.06, dark, Vector3(0, -0.02, -0.34), Vector3(1, 0.9, 1))
-	# Folded forelegs, tucked under the kneeling body.
+	head.position = Vector3(0, 0.56, 0)
+	head.rotation_degrees = Vector3(55.0, 0, 0)
+	neck_hi.add_child(head)
+	Prims.capsule(head, 0.1, 0.3, coat, Vector3(0, 0.1, 0))
+	Prims.capsule(head, 0.065, 0.26, coat_light, Vector3(0, 0.26, 0.02), Vector3(70, 0, 0))
+	Prims.sph(head, 0.045, dark, Vector3(0, 0.33, 0.14), Vector3(1, 0.85, 1.2))
 	for sx in [-1.0, 1.0]:
-		Prims.cyl(holder, 0.08, 0.08, 0.5, coat, Vector3(sx * 0.2, 0.22, -0.3), Vector3(0, 0, sx * 70.0), 8)
-		Prims.cyl(holder, 0.08, 0.08, 0.5, coat, Vector3(sx * 0.2, 0.22, 0.3), Vector3(0, 0, sx * 70.0), 8)
-	Prims.solid(holder, Vector3(0.9, 1.1, 2.2), Vector3(0, 0.55, 0))
+		Prims.box(head, Vector3(0.1, 0.14, 0.03), coat, Vector3(sx * 0.12, 0.2, -0.08), Vector3(0, 0, sx * 20.0))
+	# Folded legs at all four corners: a short thigh/upper segment angled
+	# down from the body plus a shin/lower segment folded back to the
+	# ground, instead of one stiff tilted cylinder per side -- the bent-
+	# knee silhouette an actual kneeling animal has. Thin (0.055-0.06m
+	# radius) rather than stub posts.
+	for sx in [-1.0, 1.0]:
+		for sz in [-0.68, 0.6]:
+			var hip := Node3D.new()
+			hip.position = Vector3(sx * 0.22, body_y - 0.18, sz)
+			hip.rotation_degrees = Vector3(0, 0, sx * -38.0)
+			holder.add_child(hip)
+			Prims.cyl(hip, 0.06, 0.065, 0.34, coat, Vector3(0, -0.17, 0), Vector3.ZERO, 8)
+			# Lower leg continues folding the SAME way past the knee (not a
+			# reversed bend), bringing it down to rest near-flat along the
+			# ground -- cumulative ~88 degrees off vertical -- instead of
+			# plunging straight on past the ground plane.
+			var knee := Node3D.new()
+			knee.position = Vector3(0, -0.34, 0)
+			knee.rotation_degrees = Vector3(0, 0, sx * -50.0)
+			hip.add_child(knee)
+			Prims.cyl(knee, 0.055, 0.06, 0.3, coat, Vector3(0, -0.15, 0), Vector3.ZERO, 8)
+	# A thin drooping tail with a small tuft at the end, off the rear.
+	var tail := Node3D.new()
+	tail.position = Vector3(0, body_y + 0.1, 0.92)
+	tail.rotation_degrees = Vector3(-25.0, 0, 0)
+	holder.add_child(tail)
+	Prims.cyl(tail, 0.03, 0.045, 0.45, coat, Vector3(0, -0.22, 0), Vector3.ZERO, 6)
+	Prims.sph(tail, 0.07, dark, Vector3(0, -0.46, 0), Vector3(0.8, 1.0, 0.8))
+	# One collision box covering the kneeling body so the player can't
+	# walk through it; legs/neck/head are thin enough to not need their own.
+	Prims.solid(holder, Vector3(0.85, 0.95, 2.0), Vector3(0, body_y + 0.15, 0))
 
 
 ## A short wooden tether post with a loop of rope -- stand-in hitching
