@@ -33,6 +33,7 @@ func _ready() -> void:
 	_residential()
 	_caravanserai_and_gate()
 	_lanes()
+	_infill()
 	_graveyard()
 	_lamps()
 	_trees()
@@ -67,19 +68,16 @@ func _souk() -> void:
 	Buildings.bakery(self, Vector3(-14, 0, -5), 0.0)
 	Souk.well_curb(self, Vector3(0, 0, -2))
 	Souk.fruit_stall(self, Vector3(-7, 0, 2), 0.0)
-	# Was at (6, 0, 2) facing the gap between the souk and the citadel's
-	# new outcrop -- worked out (table footprint, awning poles, all with
-	# real collision) to sit almost exactly on the ramp's own foot: the
-	# citadel root is at world (10, 0, 17) and the ramp's first flight
-	# starts at local (-4, 0, -15.5), i.e. world (6, 0, 1.5), width 3.4
-	# (world x 4.3-7.7, or 4.1-7.9 including the parapet rails) climbing
-	# through world z 1.5-7.0 -- directly underneath this stall's table
-	# (world x 5.2-6.8, z 1.6-2.4) and dead ahead of its awning poles.
-	# Moved to (9.5, 0, 3.5): clear of the ramp box (nearest pole at
-	# x=8.44, z=2.1, well outside the rail edge at x=7.9), clear of the
-	# scribe kiosk's own awning at x=9-11/z=-1.4..0 (z separated by
-	# >1.9m), and clear of the crier post's door-approach lane at x=6.
-	Souk.fruit_stall(self, Vector3(9.5, 0, 3.5), 180.0)
+	# This stall used to sit at (9.5, 0, 3.5), clear of the ramp box by
+	# only a hair -- the user's own complaint this pass ("the ramp does
+	# not start directly as the market ends") is exactly this corner: the
+	# citadel root is at world (10, 0, 17) and the ramp's apron starts at
+	# world z=1.5 (x 6-14), a bare ~2m from this stall's old table. Pulled
+	# west to (3, 0, -4), well back of the whole ramp/apron box and clear
+	# of the crier post (world AABB x 3.5-8.5, z -11.5..-6.5 -- this
+	# stall's x=3 sits outside that range regardless of z) and of the
+	# water station at (2, 0, -2.5) by >1.8m.
+	Souk.fruit_stall(self, Vector3(3, 0, -4), 180.0)
 	# The crier's post gives the sultan's decree an actual wall to be
 	# mounted on (see the SultanDecree clue in the level, repositioned to
 	# sit flush against this building's south face).
@@ -90,41 +88,63 @@ func _souk() -> void:
 	# silk merchant's stall, both clear of every existing table/awning
 	# footprint and NPC above.
 	Souk.ceramics_stall(self, Vector3(-11.5, 0, 3.5), 200.0)
-	Souk.silk_bolts_stall(self, Vector3(12.5, 0, 2.0), 0.0)
+	# Was at (12.5, 0, 2.0) -- squarely inside the citadel ramp's own
+	# apron box (world x 6-14, z from 1.5), the other half of the same
+	# "market crowds the ramp" complaint. Pulled back to (1, 0, -7),
+	# clear of the crier post AABB (x=1 outside its 3.5-8.5 range), of
+	# the relocated fruit stall above by 3.6m, and of the spice sacks at
+	# (-3.6, 0, -0.6) by almost 8m.
+	Souk.silk_bolts_stall(self, Vector3(1, 0, -7), 0.0)
+	# Two more stalls, added purely to grow the market -- away from the
+	# citadel, on its south side, where the new PoleE (see
+	# `_market_canopy()`) opens up room the old four-pole ring didn't
+	# cover. Clear of the bakery's AABB (world x -17..-11, z -7.5..-2.5 --
+	# both sit at x=-4/-7, east of that range) and of each other by
+	# ~3.6m.
+	Souk.fruit_stall(self, Vector3(-4, 0, -7), 90.0)
+	Souk.ceramics_stall(self, Vector3(-7, 0, -9), 70.0)
 	_market_canopy()
 
 
-## The market's real "ceiling": four tall poles at the plaza's open
-## corners (clear of every stall/table/awning footprint above, and of
-## the citadel ramp's own apron further east), tied together and back to
-## the bakery/crier-post rooflines by sagging canvas spans in four
-## saturated Silk-Road colours, plus rolled rugs hung off two of the
-## poles at head height. Corners were picked to ring the stalls that
-## have no pole of their own (cloth/spice/water at the centre, ceramics/
-## fruit/silk around the rim) without sitting on top of any of them:
-## - PoleA (-9, -6): 2m clear east of the bakery's east wall (x=-11),
-##   5m south of the cloth stall -- the plaza's south-west anchor.
-## - PoleB (9, -5): ~1.6m clear of the crier post's north-east corner
-##   (8.5, -6.5) and well north of the scribe kiosk's table -- south-east
-##   anchor, also clear of the citadel ramp apron (world x 6-14 starts at
-##   z=1.5, a further 6.5m south of this pole).
-## - PoleC (-9.5, 3): clear of both the ceramics stall (2m+) and the west
-##   fruit stall (2.7m+) -- north-west anchor.
-## - PoleD (10.5, 1.0): clear of the east fruit stall (2.1m+) and the
-##   silk stall (1.4m+) -- north-east anchor.
-## The four spans ring the whole plaza at y=3.4-3.6 (sagging no lower
-## than ~3.0 at mid-span); two short connector spans tie PoleA back to
-## the bakery roofline and PoleB back to the crier post's roofline so
-## the cloth reads as continuous with the buildings, not just a floating
-## tent. Every span clears 3m+ above the ground, far above the 2.1m
-## awning canopies and a player's eye height, so nothing here reads as
-## something the camera clips through along a walkable lane.
+## The market's real "ceiling": five tall poles ringing the plaza, tied
+## together and back to the bakery/crier-post rooflines by sagging canvas
+## spans in four saturated Silk-Road colours, plus rolled rugs hung off
+## several of the poles at head height.
+##
+## This pass pulls the whole east rim of the ring back off the citadel's
+## approach ramp (the user's own complaint: "the ramp does not start
+## directly as the market ends") and bows the south rim out around a new
+## fifth pole to make the plaza genuinely bigger on the side away from the
+## castle, rather than just resizing it in place:
+## - PoleA (-9, -6): unchanged -- 2m clear east of the bakery's east wall
+##   (x=-11), 5m south of the cloth stall -- the plaza's south-west anchor.
+## - PoleE (-5, -9), new: the plaza's new south anchor, clear of the
+##   bakery AABB (x=-5 is east of its x<=-11 range), of the crier post AABB
+##   (x=-5 is west of its x>=3.5 range), and of the two new stalls in
+##   `_souk()` by ~2m+.
+## - PoleB (5, -5), moved in from (9, -5): the old position sat only ~6.5m
+##   clear of the ramp apron (world x 6-14 from z=1.5) -- not close enough
+##   to read as separated once the plaza grew. At (5, -5) it's outside the
+##   crier post's own AABB (z=-5 is north of its z<=-6.5 range) and a full
+##   9m clear of the ramp apron's x=6 edge.
+## - PoleC (-9.5, 3): unchanged -- clear of both the ceramics stall (2m+)
+##   and the west fruit stall (2.7m+) -- north-west anchor.
+## - PoleD (6, -1), moved in from (10.5, 1.0): now 4m clear of the scribe
+##   kiosk's table/awning and, more importantly, a full 7.5m clear of the
+##   ramp apron's x=6 edge at its nearest point (vs. the old pole's bare
+##   0.5m) -- this was the single tightest corner the user flagged.
+## The ring spans at y=3.2-3.6 (sagging no lower than ~3.0 at mid-span);
+## two short connectors tie PoleA back to the bakery roofline and PoleB
+## back to the crier post's roofline. Every span clears 3m+ above the
+## ground, far above the 2.1m awning canopies and a player's eye height.
 func _market_canopy() -> void:
 	var pole_a := Vector3(-9, 0, -6)
-	var pole_b := Vector3(9, 0, -5)
+	var pole_e := Vector3(-5, 0, -9)
+	var pole_b := Vector3(5, 0, -5)
 	var pole_c := Vector3(-9.5, 0, 3)
-	var pole_d := Vector3(10.5, 0, 1.0)
+	var pole_d := Vector3(6, 0, -1)
 	Souk.support_pole(self, pole_a, 3.6)
+	Souk.support_pole(self, pole_e, 3.2)
 	Souk.support_pole(self, pole_b, 3.6)
 	Souk.support_pole(self, pole_c, 3.4)
 	Souk.support_pole(self, pole_d, 3.4)
@@ -135,10 +155,12 @@ func _market_canopy() -> void:
 	var turquoise := Color(0.1, 0.42, 0.42)
 
 	var top_a := pole_a + Vector3(0, 3.6, 0)
+	var top_e := pole_e + Vector3(0, 3.2, 0)
 	var top_b := pole_b + Vector3(0, 3.6, 0)
 	var top_c := pole_c + Vector3(0, 3.4, 0)
 	var top_d := pole_d + Vector3(0, 3.4, 0)
-	Souk.canopy_span(self, top_a, top_b, deep_red, 2.6, 0.4)
+	Souk.canopy_span(self, top_a, top_e, deep_red, 2.4, 0.3)
+	Souk.canopy_span(self, top_e, top_b, deep_red, 2.6, 0.35)
 	Souk.canopy_span(self, top_b, top_d, indigo, 2.4, 0.3)
 	Souk.canopy_span(self, top_d, top_c, saffron, 2.4, 0.3)
 	Souk.canopy_span(self, top_c, top_a, turquoise, 2.4, 0.35)
@@ -166,6 +188,7 @@ func _market_canopy() -> void:
 	# above, offset outward (away from the plaza's own walking lanes) so
 	# none of them hang over a walked path at eye level.
 	Souk.hanging_rug(self, pole_a + Vector3(-0.37, 2.4, -0.16), 200.0, Vector2(0.9, 1.1), deep_red)
+	Souk.hanging_rug(self, pole_e + Vector3(0.0, 2.2, -0.35), 180.0, Vector2(0.8, 0.95), saffron)
 	Souk.hanging_rug(self, pole_b + Vector3(0.38, 2.4, -0.13), -20.0, Vector2(0.9, 1.1), indigo)
 	Souk.hanging_rug(self, pole_c + Vector3(-0.35, 2.3, 0.19), 150.0, Vector2(0.8, 1.0), turquoise)
 	Souk.hanging_rug(self, pole_d + Vector3(0.38, 2.3, 0.11), -60.0, Vector2(0.8, 1.0), saffron)
@@ -286,6 +309,41 @@ func _lanes() -> void:
 		Buildings.street_lamp(self, p)
 
 
+## Six more infill buildings, added once the city wall itself came in
+## (see boundary.gd) to pack the interior tighter and fill the three big
+## open pockets the smaller wall left visible: the south-west gap between
+## the caravanserai quarter, the mosque lane and the graveyard; the
+## open ground east of the mosque lane and west of the granary belt; and
+## a loose gap in the residential block's own interior. Every position
+## below was checked by hand (rotated-AABB half-extent = h*cos(yaw) +
+## h*sin(yaw) on each square footprint) against every neighbour already
+## in the level, not just eyeballed.
+func _infill() -> void:
+	# South-west pocket: two houses and a small shrine, none of them on a
+	# shared x or z value, each with its own yaw.
+	# houseSW1 <-> graveyard scatter (worst-case rng x=-65): ~2.8m clear.
+	# houseSW1 <-> zawiya2: x-separated by 2.83m regardless of z (clear).
+	# houseSW1 <-> houseSW2: 11.9m clear.
+	Buildings.house(self, Vector3(-39, 0, -17), 20.0, Vector3(5, 3.4, 5), 3)
+	# houseSW2 <-> zawiya2: x-separated by 3.14m regardless of z (clear).
+	Buildings.house(self, Vector3(-22, 0, -22), -10.0, Vector3(5, 3.4, 5), 1)
+	Buildings.zawiya(self, Vector3(-31, 0, -11), 15.0)
+
+	# East-of-mosque-lane pocket: a house and a second granary, both clear
+	# of the existing zawiya (4, -19) and the existing house (16.8, -12.6).
+	# granary2 <-> houseE1: x-separated by 1.33m regardless of z (clear).
+	# granary2 <-> house(16.8,-12.6): z-separated by 2.63m regardless of x.
+	# houseE1 <-> zawiya(4,-19): x-separated by 2.07m regardless of z.
+	Buildings.house(self, Vector3(12, 0, -26), 12.0, Vector3(5, 3.4, 5), 2)
+	Buildings.granary(self, Vector3(19, 0, -21), -5.0)
+
+	# A sixth house dropped into the residential block's own interior
+	# gap, between the workshop/clinic/loom-house footprints -- nearest
+	# neighbour (the workshop) clears by ~1.7m, every other neighbour by
+	# 3.6m or more.
+	Buildings.house(self, Vector3(33, 0, 3), 8.0, Vector3(5, 3.4, 5), 0)
+
+
 func _caravanserai_and_gate() -> void:
 	Buildings.caravanserai_corner(self, Vector3(-40, 0, 6))
 	Buildings.guardpost(self, Vector3(-47, 0, 1), 0.0)
@@ -339,9 +397,12 @@ func _trees() -> void:
 	# scattered at random, since there's no way to see a stray
 	# overlapping trunk without a GPU. The two easternmost spots were
 	# pulled in from x=60 to x=53 so they still stand well inside the
-	# re-sized city wall (now x=58 on the east, down from x=66) instead
-	# of ending up outside it; four more spots added along the new lanes
-	# and courtyards for part of an earlier pass's "more greenery" ask.
+	# re-sized city wall (now x=55 on the east, pulled in further still
+	# this pass from the earlier x=58 -- both spots nudged from x=53 to
+	# x=52 to keep a ~2.3m clearance margin to the new wall line instead
+	# of shrinking to a bare 1.3m); four more spots added along the new
+	# lanes and courtyards for part of an earlier pass's "more greenery"
+	# ask.
 	# One further spot (originally x=15, z=20) was pulled south to z=4 --
 	# the citadel on its raised outcrop occupies the city's north strip
 	# (see cairo_citadel.gd) and that trunk would have stood inside its
@@ -353,7 +414,7 @@ func _trees() -> void:
 	# clip a tree.
 	var spots := [
 		Vector3(-25, 0, -25), Vector3(20, 0, -25), Vector3(15, 0, -20),
-		Vector3(53, 0, -5), Vector3(53, 0, 15), Vector3(15, 0, 4),
+		Vector3(52, 0, -5), Vector3(52, 0, 15), Vector3(15, 0, 4),
 		Vector3(-20, 0, 20), Vector3(-45, 0, -15), Vector3(-30, 0, -5),
 		Vector3(8, 0, -50),
 		# Along the mosque lane, the souk-residential lane, and the
@@ -367,24 +428,47 @@ func _trees() -> void:
 		poplar_tree(self, p, rng.randf_range(5.0, 7.2))
 
 
-## Simple straight packed-earth (or, near the market and the caravanserai
-## approach, flagstone) strips along the lanes connecting one neighbourhood
-## to the next -- the souk/market, the mosque quarter, the residential
-## block, and the caravanserai/gate quarter. Each segment is drawn through
-## a gap already confirmed clear of every building AABB (see the spacing
-## pass in _residential() and _lanes()), narrower than the real gap so it
-## never touches a wall. A much simpler, purpose-built equivalent of the
-## original village's dirt-trail network (read only for inspiration, not
-## reused -- that system belongs to a different part of the game).
+## A thin flat paving strip, laid a hair above the ground -- Almaliq's own
+## cobbled street surface (`Surf.p("cobble_almaliq")`, a cooler grey-tan,
+## clearly more regular/structured than the warm loose-sand ground
+## `_ground()` paints everywhere else), used for every walked lane/street
+## in the city. Kept local to this file (not `Buildings.lane_strip()`,
+## which still exists for anything outside this file that calls it) so
+## the street-vs-ground material split lives entirely in decor's own
+## ownership, with no edit needed to cairo_buildings.gd. Geometry is
+## otherwise identical to `lane_strip()` -- same thin box, same 0.016
+## ground offset -- so it still sits flush and still only runs through
+## gaps already confirmed clear of every building AABB.
+static func _street_strip(parent: Node3D, a: Vector2, b: Vector2, width: float) -> void:
+	var mat := Surf.p("cobble_almaliq")
+	var d := b - a
+	var mid := (a + b) * 0.5
+	var yaw := -rad_to_deg(d.angle())
+	Prims.box(parent, Vector3(d.length() + 0.1, 0.03, width), mat, Vector3(mid.x, 0.016, mid.y), Vector3(0, yaw, 0))
+
+
+## Every walked lane and street in the city, now uniformly paved in the
+## new cobble material above instead of a mix of "dirt" and a sand tone
+## indistinguishable from the open ground -- the whole point of the
+## "clear distinction between sand ground and cobblestone streets" ask.
+## Segments connect the souk/market, the mosque quarter, the residential
+## block, the caravanserai/gate quarter, and (new this pass) all six
+## infill buildings added in `_infill()`. Each segment is drawn through a
+## gap already confirmed clear of every building AABB, narrower than the
+## real gap so it never touches a wall.
 func _paths() -> void:
 	var segs := [
-		# The market plaza's own ring, tying the four canopy poles
-		# together in flagstone -- this is the lane the overhead cloth
-		# roofs, so it gets the lightest, most trodden-looking surface in
-		# the city.
-		[Vector2(-9, -6), Vector2(9, -5), 3.0, true],
-		[Vector2(9, -5), Vector2(10.5, 1.0), 2.6, true],
-		[Vector2(10.5, 1.0), Vector2(-9.5, 3), 2.6, true],
+		# The market plaza's own ring, tying the five canopy poles
+		# together (PoleA -> PoleE -> PoleB -> PoleD -> PoleC -> PoleA) --
+		# this is the lane the overhead cloth roofs, so it gets the
+		# widest streets in the city. Bowed south around the new PoleE
+		# instead of running straight PoleA-PoleB, and pulled off the
+		# citadel ramp's apron on the east leg (PoleB-PoleD) now sits at
+		# x=5-6 instead of x=9-10.5.
+		[Vector2(-9, -6), Vector2(-5, -9), 2.6, true],
+		[Vector2(-5, -9), Vector2(5, -5), 2.8, true],
+		[Vector2(5, -5), Vector2(6, -1), 2.6, true],
+		[Vector2(6, -1), Vector2(-9.5, 3), 2.6, true],
 		[Vector2(-9.5, 3), Vector2(-9, -6), 2.6, true],
 
 		# The mosque lane, the souk down to the mosque forecourt: now a
@@ -426,9 +510,34 @@ func _paths() -> void:
 		[Vector2(-28.0, 4.0), Vector2(-33.0, 5.0), 1.8, true],
 		[Vector2(-37.7, 5.0), Vector2(-32.5, 5.0), 1.8, true],
 		[Vector2(-45.5, 3.6), Vector2(-42.3, 3.6), 1.6, true],
+
+		# New this pass: lane access for every infill building added in
+		# `_infill()`, each a curving, non-grid chain rather than a
+		# single ruler-straight spur.
+		# South-west pocket: branches off the existing caravanserai lane
+		# near (-24, 1) down to the shrine, then on to both new houses.
+		[Vector2(-25, -2), Vector2(-28, -7), 1.8, false],
+		[Vector2(-28, -7), Vector2(-31, -11), 1.8, true],
+		[Vector2(-31, -11), Vector2(-35, -14), 1.8, false],
+		[Vector2(-35, -14), Vector2(-39, -17), 1.8, false],
+		[Vector2(-31, -11), Vector2(-26, -17), 1.8, false],
+		[Vector2(-26, -17), Vector2(-22, -22), 1.8, false],
+
+		# East-of-mosque-lane pocket: branches off the existing
+		# souk-residential spur at (16, -9.5) down to the granary and the
+		# new house beyond it.
+		[Vector2(16, -9.5), Vector2(17, -15), 1.8, false],
+		[Vector2(17, -15), Vector2(19, -21), 1.8, true],
+		[Vector2(19, -21), Vector2(14, -24), 1.6, false],
+		[Vector2(14, -24), Vector2(12, -26), 1.6, false],
+
+		# Residential-interior pocket: a short branch off the workshop's
+		# own door approach out to the new house at (33, 3).
+		[Vector2(26, -2), Vector2(29, 0), 1.8, false],
+		[Vector2(29, 0), Vector2(33, 3), 1.8, false],
 	]
 	for s in segs:
-		Buildings.lane_strip(self, s[0], s[1], s[2], s[3])
+		_street_strip(self, s[0], s[1], s[2])
 
 
 ## Almaliq greenery beyond the poplars above: potted plants by several

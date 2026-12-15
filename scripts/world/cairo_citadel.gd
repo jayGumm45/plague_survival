@@ -32,6 +32,7 @@ extends RefCounted
 const Surf := preload("res://scripts/world/surf.gd")
 const Prims := preload("res://scripts/world/prims.gd")
 const Buildings := preload("res://scripts/world/cairo_buildings.gd")
+const Furnish := preload("res://scripts/world/furnish.gd")
 
 ## World position of the citadel's own local origin (ground level at the
 ## foot of the outcrop). Centered in the city's unused north strip.
@@ -42,6 +43,11 @@ const ORIGIN := Vector3(10, 0, 17)
 const TIER1_TOP := 2.0
 const TIER2_TOP := 4.5
 const PLATEAU_Y := 7.0
+
+## Wall thickness used only by the keep's new hollow interior (see `_keep`
+## and `_keep_interior` below) -- unrelated to, and not shared with, the
+## approach ramp/outcrop geometry above, which stays untouched.
+const KEEP_WALL_T := 0.6
 
 
 static func build(parent: Node3D) -> void:
@@ -314,7 +320,13 @@ static func _keep(root: Node3D) -> void:
 	var pos := Vector3(0, 0, 2.2)
 	var base_h := keep_h * 0.8
 	var crown_h := keep_h - base_h
-	Prims.box(root, Vector3(8.0, base_h, 8.0), stone, pos + Vector3(0, PLATEAU_Y + base_h * 0.5, 0), Vector3.ZERO, true, true)
+	# The base mass is now a real CSGBox3D (rather than a plain solid
+	# BoxMesh) so a genuine walk-through doorway and window openings can be
+	# subtracted out of it -- same technique as cairo_buildings.gd's
+	# shell(), just built independently here since this file owns no
+	# dependency on that helper's fixed single-door layout. Footprint,
+	# height and material are unchanged from the prior pass.
+	_keep_base_shell(root, pos, base_h, stone, turquoise)
 	Prims.box(root, Vector3(7.0, crown_h, 7.0), stone, pos + Vector3(0, PLATEAU_Y + base_h + crown_h * 0.5, 0), Vector3.ZERO, true, true)
 	Prims.box(root, Vector3(7.7, 0.4, 7.7), stone, pos + Vector3(0, PLATEAU_Y + keep_h + 0.2, 0))
 	for sx in [-1.0, 1.0]:
@@ -335,6 +347,198 @@ static func _keep(root: Node3D) -> void:
 	# falls within base_h, not the narrower crown above it.
 	Prims.box(root, Vector3(0.45, 1.4, 0.3), Surf.color(Color(0.04, 0.03, 0.03), 0.9),
 			pos + Vector3(0, PLATEAU_Y + keep_h * 0.6, 4.01))
+	_keep_interior(root, pos, base_h, stone, turquoise, terracotta)
+
+
+# ---------------------------------------------------------------------
+# The keep's hollow base mass: a CSGBox3D wall (same footprint/height/
+# material the old solid BoxMesh had) with a real walk-through doorway cut
+# through its south (-z) face -- reachable directly off the approach
+# ramp's own landing, which ends at local (0, PLATEAU_Y, -4.6) just south
+# of the gatehouse (unchanged, see `_approach_ramp`) -- plus two tall
+# window openings cut through the east/west faces. All three cuts are
+# ordinary CSG subtractions, exactly the technique cairo_buildings.gd's
+# shell() uses for its own doorways, so the resulting collision mesh has a
+# genuine opening rather than a stray blocking collider.
+# ---------------------------------------------------------------------
+static func _keep_base_shell(root: Node3D, pos: Vector3, base_h: float, stone: Material, turquoise: Material) -> void:
+	var half := 4.0  # half of the unchanged 8.0 footprint
+	var wall := CSGBox3D.new()
+	wall.name = "KeepBase"
+	wall.size = Vector3(8.0, base_h, 8.0)
+	wall.position = pos + Vector3(0, PLATEAU_Y + base_h * 0.5, 0)
+	wall.use_collision = true
+	wall.material = stone
+	root.add_child(wall)
+
+	# Hollow interior cavity -- leaves KEEP_WALL_T of solid wall all round
+	# and KEEP_WALL_T of solid roof above, same margin formula
+	# cairo_buildings.gd's shell() uses (bottom overshoots the box's own
+	# bottom face by 0.1 so the floor cut is clean, with no sliver).
+	var hollow := CSGBox3D.new()
+	hollow.name = "Hollow"
+	hollow.operation = CSGShape3D.OPERATION_SUBTRACTION
+	var hollow_h := base_h - KEEP_WALL_T + 0.1
+	hollow.size = Vector3(8.0 - KEEP_WALL_T * 2.0, hollow_h, 8.0 - KEEP_WALL_T * 2.0)
+	hollow.position = Vector3(0, (-0.1 + base_h - KEEP_WALL_T) * 0.5 - base_h * 0.5, 0)
+	wall.add_child(hollow)
+
+	# The south doorway: centred on x=0, dead in line with the ramp's own
+	# approach axis (every ramp flight and both landings sit on x=0..4,
+	# finishing the final landing at x=0), through the gatehouse (also
+	# x=0) and straight on into the bailey up to this door -- so the
+	# player's natural walking line off the ramp lands exactly here with
+	# no sidestep needed.
+	var door_w := 1.8
+	var door_h := 2.6
+	var dh := door_h + 0.15
+	var door := CSGBox3D.new()
+	door.name = "Door"
+	door.operation = CSGShape3D.OPERATION_SUBTRACTION
+	door.size = Vector3(door_w, dh, KEEP_WALL_T + 0.8)
+	door.position = Vector3(0, dh * 0.5 - base_h * 0.5, -half)
+	wall.add_child(door)
+
+	# Two tall window openings on the east/west faces, well clear of the
+	# door and deep enough in the hall to light the hearth end without
+	# touching the dais at the north wall.
+	var win_w := 1.0
+	var win_h := 2.8
+	var win_sill := 1.0  # metres above the interior floor
+	var win_local_y := -base_h * 0.5 + win_sill + win_h * 0.5
+	for sx in [-1.0, 1.0]:
+		var win := CSGBox3D.new()
+		win.name = "Window"
+		win.operation = CSGShape3D.OPERATION_SUBTRACTION
+		win.size = Vector3(KEEP_WALL_T + 0.8, win_h + 0.1, win_w)
+		win.position = Vector3(sx * half, win_local_y, 0)
+		wall.add_child(win)
+
+	# Exterior dressing for the new openings -- a pointed-arch iwan trim
+	# (the same decorative function the gatehouse/minaret already use),
+	# set proud of the actual cutout rather than coincident with its
+	# edges, so there's no flush-zero jamb to z-fight.
+	var door_arch_w := door_w + 0.3
+	Buildings.iwan_portal(root, pos + Vector3(0, PLATEAU_Y + dh, -half), door_arch_w, stone, 0.65, 0.14, turquoise)
+	var win_arch_w := win_w + 0.3
+	for sx in [-1.0, 1.0]:
+		var holder := Node3D.new()
+		holder.position = pos + Vector3(sx * half, 0, 0)
+		holder.rotation_degrees = Vector3(0, 90.0, 0)
+		root.add_child(holder)
+		Buildings.iwan_portal(holder, Vector3(0, PLATEAU_Y + win_sill + win_h, 0), win_arch_w, stone, 0.5, 0.14, turquoise)
+
+
+# ---------------------------------------------------------------------
+# The keep's interior: the single most opulent room in the level -- a
+# double-height great hall standing empty where the Khan once held court,
+# now just a grand, abandoned shell. Reached straight through the new
+# south door (see `_keep_base_shell`); the dais and throne sit at the
+# north end, the far wall from the entrance. All positions below are
+# expressed relative to `pos` (the keep's footprint centre) and
+# PLATEAU_Y (the bailey floor height the door sits flush with), matching
+# this file's existing idiom elsewhere.
+# ---------------------------------------------------------------------
+static func _keep_interior(root: Node3D, pos: Vector3, base_h: float, stone: Material,
+		turquoise: Material, terracotta: Material) -> void:
+	var half_in := 4.0 - KEEP_WALL_T          # 3.4 -- inner hollow half-extent
+	var ceiling_y := PLATEAU_Y + base_h - KEEP_WALL_T
+
+	# Floor: a flagstone fill over the whole hall (the actual walkable
+	# surface underneath is the solid plateau tier from `_outcrop`, same
+	# as every other building in this level standing on the bailey floor).
+	Prims.floor_quad(root, Vector2(half_in * 2.0 - 0.15, half_in * 2.0 - 0.15),
+			Surf.p("flagstone_warm"), pos + Vector3(0, PLATEAU_Y + 0.025, 0))
+
+	# Turquoise/terracotta tile dado along the three walls away from the
+	# entrance (the south/door wall is left bare so the band doesn't run
+	# through the doorway cut).
+	var dado_y := PLATEAU_Y + 0.9
+	Buildings.tile_band(root, half_in * 2.0 - 0.2, dado_y, pos.z + half_in - 0.03, turquoise, terracotta, 0.6)
+	for sx in [-1.0, 1.0]:
+		var dholder := Node3D.new()
+		dholder.position = pos + Vector3(sx * (half_in - 0.03), 0, 0)
+		dholder.rotation_degrees = Vector3(0, 90.0, 0)
+		root.add_child(dholder)
+		Buildings.tile_band(dholder, half_in * 2.0 - 0.2, dado_y, 0.0, turquoise, terracotta, 0.6)
+
+	# Coffered ceiling: a simple grid of dark cross-beams standing just
+	# proud of the ceiling plane -- a legible, low-risk stand-in for a full
+	# muqarnas vault.
+	var beam_mat := Surf.p("oak")
+	for gx in [-half_in * 0.5, 0.0, half_in * 0.5]:
+		Prims.box(root, Vector3(0.22, 0.3, half_in * 2.0 - 0.3), beam_mat,
+				pos + Vector3(gx, ceiling_y - 0.18, 0))
+	for gz in [-half_in * 0.5, half_in * 0.5]:
+		Prims.box(root, Vector3(half_in * 2.0 - 0.3, 0.3, 0.22), beam_mat,
+				pos + Vector3(0, ceiling_y - 0.18, gz))
+
+	# Three hanging lantern-chandeliers down the hall's centreline, warm
+	# and lit, for the "grand but empty" read -- light without anyone left
+	# to tend it.
+	for gz in [-2.0, 0.0, 2.0]:
+		_keep_chandelier(root, pos + Vector3(0, 0, gz), ceiling_y)
+
+	# Rugs underfoot: one large central rug plus a smaller one at the foot
+	# of the dais.
+	Furnish.rug(root, pos + Vector3(0, PLATEAU_Y + 0.03, 0.4), 0.0, Vector2(5.2, 5.6), Color(0.42, 0.08, 0.1))
+	Furnish.rug(root, pos + Vector3(0, PLATEAU_Y + 0.035, 2.5), 0.0, Vector2(2.8, 1.6), Color(0.1, 0.3, 0.34))
+
+	# Freestanding tattered banner-standards along the east/west walls
+	# (reusing the citadel's own banner silhouette), set well clear of the
+	# walls and the walking line down the centre of the hall.
+	for sx in [-1.0, 1.0]:
+		_banner(root, pos + Vector3(sx * (half_in - 0.25), PLATEAU_Y, -1.0), 0.0, 2.4)
+		_banner(root, pos + Vector3(sx * (half_in - 0.25), PLATEAU_Y, 1.6), 0.0, 2.4)
+
+	# A pair of torches flanking the inside of the doorway.
+	Prims.flame(root, pos + Vector3(-1.1, PLATEAU_Y + 2.0, -half_in + 0.5), 0.6, 4.5, 0.05, "night_lights")
+	Prims.flame(root, pos + Vector3(1.1, PLATEAU_Y + 2.0, -half_in + 0.5), 0.6, 4.5, 0.05, "night_lights")
+
+	# The raised dais and the Khan's empty throne at the hall's far (north)
+	# end -- the room's focal point, grand but conspicuously vacant. Kept
+	# low (0.18m) so it reads as a step up rather than a ledge that could
+	# snag a walking player.
+	var dais_h := 0.18
+	var dais_center := pos + Vector3(0, PLATEAU_Y + dais_h * 0.5 + 0.02, 2.7)
+	Prims.box(root, Vector3(4.0, dais_h, 1.2), Surf.p("flagstone_warm"), dais_center, Vector3.ZERO, false, true)
+	Buildings.tile_band(root, 4.0, PLATEAU_Y + 0.02 + dais_h * 0.5, 2.1, turquoise, terracotta, 0.5)
+	_keep_throne(root, pos + Vector3(0, PLATEAU_Y + dais_h + 0.02, 2.55), stone, turquoise)
+
+
+## A hanging ring chandelier: a chain from the ceiling to a turquoise-
+## trimmed iron ring carrying several small flames and a warm light.
+static func _keep_chandelier(root: Node3D, pos_xz: Vector3, ceiling_y: float) -> void:
+	var fixture_y := ceiling_y - 2.6
+	Prims.cyl(root, 0.015, 0.015, ceiling_y - fixture_y, Surf.iron(), pos_xz + Vector3(0, (fixture_y + ceiling_y) * 0.5, 0))
+	Prims.torus(root, 0.06, 0.4, Surf.iron(), pos_xz + Vector3(0, fixture_y, 0))
+	for k in range(5):
+		var a := TAU * float(k) / 5.0
+		Prims.flame(root, pos_xz + Vector3(cos(a) * 0.4, fixture_y - 0.03, sin(a) * 0.4), 0.5, 4.0, 0.045, "night_lights")
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.76, 0.46)
+	l.light_energy = 1.1
+	l.omni_range = 6.0
+	l.position = pos_xz + Vector3(0, fixture_y, 0)
+	root.add_child(l)
+
+
+## The Khan's throne: a raised, high-backed seat built up from plain
+## primitives, grander in scale than `Furnish.chair` and left conspicuously
+## empty on its dais.
+static func _keep_throne(root: Node3D, pos: Vector3, stone: Material, turquoise: Material) -> void:
+	var wood := Surf.p("oak")
+	var gold := Surf.color(Color(0.72, 0.58, 0.24), 0.35, 0.65)
+	var cushion := Surf.color(Color(0.5, 0.1, 0.12), 0.9)
+	Prims.box(root, Vector3(1.1, 0.5, 1.0), wood, pos + Vector3(0, 0.25, 0), Vector3.ZERO, false, true)
+	Prims.box(root, Vector3(1.0, 0.1, 0.9), cushion, pos + Vector3(0, 0.55, 0))
+	Prims.box(root, Vector3(1.1, 1.8, 0.14), wood, pos + Vector3(0, 1.4, -0.45), Vector3.ZERO, false, true)
+	Prims.box(root, Vector3(0.9, 1.6, 0.04), cushion, pos + Vector3(0, 1.35, -0.37))
+	for sx in [-1.0, 1.0]:
+		Prims.box(root, Vector3(0.12, 0.65, 0.9), wood, pos + Vector3(sx * 0.52, 0.55, 0), Vector3.ZERO, false, true)
+		Prims.sph(root, 0.09, gold, pos + Vector3(sx * 0.52, 0.88, 0.4), Vector3(1.0, 1.0, 1.0))
+		Prims.sph(root, 0.1, gold, pos + Vector3(sx * 0.52, 2.35, -0.45), Vector3(1.1, 1.3, 1.1))
+	Buildings.tile_band(root, 1.1, 2.0, -0.45 + 0.08, turquoise, Buildings.terracotta_mat(), 0.37)
 
 
 # ---------------------------------------------------------------------

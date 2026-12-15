@@ -27,13 +27,18 @@ const PRESETS: Dictionary = {
 	"plaster_green": {"pattern": 0, "tile": 2.5, "a": Color(0.3, 0.4, 0.34), "b": Color(0.2, 0.28, 0.24), "variation": 0.9},
 	"daub": {"pattern": 0, "tile": 2.0, "a": Color(0.6, 0.48, 0.32), "b": Color(0.42, 0.32, 0.2), "variation": 1.2},
 	"plaster_grey": {"pattern": 0, "tile": 2.5, "a": Color(0.66, 0.63, 0.57), "b": Color(0.5, 0.47, 0.42), "variation": 1.0},
-	# Almaliq (Level 3) raw mud-brick -- a strongly saturated burnt-sienna/
-	# raw-earth ochre, deliberately far more saturated and red than
-	# "plaster_ochre" (the pale washed-out tan the original village and
-	# Messina both already touch) so Almaliq's walls read as a visibly
-	# different material side by side, not a re-tinted copy.
-	"mudbrick_almaliq": {"pattern": 0, "tile": 2.2, "a": Color(0.72, 0.34, 0.13), "b": Color(0.52, 0.22, 0.08), "variation": 1.1},
-	"mudbrick_almaliq_dark": {"pattern": 2, "tile": 2.0, "a": Color(0.5, 0.24, 0.09), "b": Color(0.36, 0.16, 0.06), "c": Color(0.24, 0.11, 0.04), "bump": 0.05},
+	# Almaliq (Level 3) raw mud-brick -- a pale, dried-adobe tan/sand tone:
+	# lighter and far less saturated/red than the earlier burnt-sienna pass,
+	# with a slightly cooler, more neutral (less yellow) cast than
+	# "plaster_ochre" (the original village/Messina's pale washed-out tan)
+	# and clearly darker/more saturated than "plaster_cream" -- still a
+	# visibly distinct material side by side with both, just reading as
+	# real sun-dried mud-brick instead of terracotta-red clay. The
+	# turquoise/terracotta tilework trim (iwan portals, tile bands, minaret
+	# banding, dome ribbing) is what should carry the color contrast now
+	# that the walls themselves are neutral.
+	"mudbrick_almaliq": {"pattern": 0, "tile": 2.2, "a": Color(0.72, 0.58, 0.47), "b": Color(0.52, 0.42, 0.34), "variation": 0.9},
+	"mudbrick_almaliq_dark": {"pattern": 2, "tile": 2.0, "a": Color(0.5, 0.41, 0.33), "b": Color(0.36, 0.3, 0.24), "c": Color(0.23, 0.19, 0.15), "bump": 0.05},
 	# stone
 	"ashlar_pale": {"pattern": 1, "tile": 2.0, "a": Color(0.72, 0.69, 0.62), "b": Color(0.58, 0.55, 0.5), "c": Color(0.35, 0.33, 0.3), "bump": 0.04},
 	"ashlar_grey": {"pattern": 1, "tile": 2.0, "a": Color(0.6, 0.6, 0.6), "b": Color(0.45, 0.46, 0.48), "c": Color(0.3, 0.3, 0.3), "bump": 0.04},
@@ -44,6 +49,12 @@ const PRESETS: Dictionary = {
 	"flagstone": {"pattern": 10, "tile": 3.0, "a": Color(0.5, 0.49, 0.46), "b": Color(0.36, 0.35, 0.33), "c": Color(0.2, 0.19, 0.18), "bump": 0.02},
 	"flagstone_warm": {"pattern": 10, "tile": 3.0, "a": Color(0.56, 0.5, 0.42), "b": Color(0.4, 0.35, 0.29), "c": Color(0.22, 0.2, 0.16), "bump": 0.02},
 	"cobble": {"pattern": 6, "tile": 2.0, "a": Color(0.5, 0.48, 0.44), "b": Color(0.36, 0.34, 0.31), "c": Color(0.16, 0.14, 0.12), "bump": 0.03},
+	# Almaliq's own street paving -- a cooler, greyer sandstone cobble,
+	# deliberately NOT a tint of "sand_packed" (which stays warm orange-tan
+	# for the open ground) so a lane reads as a genuinely different, more
+	# regular/structured surface underfoot the moment you step onto it,
+	# rather than a slightly darker patch of the same sand.
+	"cobble_almaliq": {"pattern": 6, "tile": 1.7, "a": Color(0.56, 0.53, 0.47), "b": Color(0.4, 0.38, 0.33), "c": Color(0.22, 0.21, 0.19), "bump": 0.035},
 	# wood
 	"plank_weathered": {"pattern": 3, "tile": 2.0, "a": Color(0.62, 0.53, 0.42), "b": Color(0.44, 0.36, 0.28), "c": Color(0.2, 0.16, 0.12), "bump": 0.012},
 	"plank_warm": {"pattern": 3, "tile": 2.0, "a": Color(0.6, 0.42, 0.25), "b": Color(0.45, 0.3, 0.17), "c": Color(0.16, 0.1, 0.06), "bump": 0.012},

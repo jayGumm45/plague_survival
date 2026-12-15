@@ -1,10 +1,10 @@
 extends RefCounted
 ## Buildings for Almaliq, 1345 -- a Chagatai Khanate Silk Road city in
 ## Khorezm/Transoxianan style: thick, tall, mostly BLANK mud-brick walls in
-## a strongly saturated raw-earth ochre (Surf "mudbrick_almaliq" -- a
-## deliberately different, more saturated/reddish tone than the pale
-## "plaster_ochre" the original village and Messina both already touch),
-## deep REAL recessed iwan portals (a genuine carved-in void with shadow,
+## a pale sun-dried adobe tan (Surf "mudbrick_almaliq" -- a neutral, less
+## saturated tone than both "plaster_ochre" and "plaster_cream" from the
+## other two levels, with the turquoise/terracotta tilework trim carrying
+## all the color contrast against it), deep REAL recessed iwan portals (a genuine carved-in void with shadow,
 ## not a surface rib) banded in turquoise/terracotta, a handful of tiny
 ## deep-set punched windows, flat parapet-topped roofs, LARGE ribbed
 ## turquoise domes that clear the roofline as a real skyline silhouette,
@@ -570,6 +570,55 @@ static func vine_wall(parent: Node3D, pos: Vector3, yaw_deg: float, h: float = 2
 	Prims.box(holder, Vector3(w * 0.3, h, 0.03), vine_mat, Vector3(0, h * 0.5, 0.02))
 
 
+## A low floor cushion/bolster for Persianate-style floor seating (used
+## instead of European chairs/benches throughout the housing stock). A
+## squat, slightly rounded box with a darker piped edge and a thin top
+## accent stripe. Sits on the same y=0 floor baseline convention already
+## used by every other floor prop in this file (chest, crate, sack...),
+## so it doesn't introduce a new flush-coincidence with the floor quad
+## (which sits a hair above, at FLOOR_Y) -- the cushion's own base simply
+## continues the established non-flush convention.
+static func cushion(parent: Node3D, pos: Vector3, yaw: float, color: Color, size: Vector2 = Vector2(0.5, 0.5)) -> void:
+	var holder := _cushion_holder(parent, pos, yaw)
+	var h := 0.16
+	var mat := Surf.color(color, 0.92)
+	var piping := Surf.color(color.darkened(0.3), 0.85)
+	Prims.box(holder, Vector3(size.x, h, size.y), mat, Vector3(0, h * 0.5, 0))
+	Prims.box(holder, Vector3(size.x + 0.02, 0.03, size.y + 0.02), piping, Vector3(0, 0.03, 0))
+	Prims.box(holder, Vector3(size.x * 0.6, 0.02, size.y * 0.6), Surf.color(color.lightened(0.15), 0.9), Vector3(0, h + 0.005, 0))
+
+
+static func _cushion_holder(parent: Node3D, pos: Vector3, yaw_deg: float) -> Node3D:
+	var h := Node3D.new()
+	h.position = pos
+	h.rotation_degrees = Vector3(0, yaw_deg, 0)
+	parent.add_child(h)
+	return h
+
+
+## A mihrab niche: the small prayer-direction (qibla) recess every mosque
+## needs, built as a shallow dark backing panel (the shadowed recess) with
+## a turquoise-trimmed pointed-arch crown (reusing `iwan_portal`'s arch
+## geometry, the same Khorezmian pointed-arch silhouette as the building's
+## own entrance portal, just smaller) and a terracotta/turquoise tile band
+## at its base. `pos` is the niche's floor-level center on the qibla wall;
+## the backing panel is set a real 0.1-0.15m proud of the wall's own inner
+## face (passed as `wall_face_z`) so it never shares a coincident plane
+## with the CSG wall mass behind it.
+static func mihrab(root: Node3D, pos: Vector3, wall_face_z: float, w: float = 1.4, h: float = 2.1) -> void:
+	var turquoise := turquoise_mat()
+	var clearance := 0.13
+	# Absolute z for the niche's own front face: pulled off the wall's
+	# inner face by `clearance`, toward the room interior (+z if the wall
+	# sits at negative z, -z if it sits at positive z).
+	var niche_z: float = wall_face_z + (clearance if wall_face_z < 0.0 else -clearance)
+	var inward_sign := 1.0 if wall_face_z < 0.0 else -1.0
+	Prims.box(root, Vector3(w * 0.8, h, 0.05), Surf.color(Color(0.08, 0.065, 0.05), 0.95),
+			Vector3(pos.x, pos.y + h * 0.5, niche_z), Vector3.ZERO, false, false)
+	iwan_portal(root, Vector3(pos.x, pos.y + h, niche_z), w, Surf.p("rubble_warm"), w * 0.4, 0.1, turquoise)
+	tile_band(root, w + 0.3, 0.42, niche_z + inward_sign * 0.06, turquoise, terracotta_mat(), 0.3)
+
+
 # ---------------------------------------------------------------------
 # Named buildings
 # ---------------------------------------------------------------------
@@ -601,6 +650,15 @@ static func mosque(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	tile_band(root, 8.0, 0.4, size.z * 0.5 - 0.01, turquoise, terracotta)
 	string_course(root, size, Surf.p("ashlar_pale"), size.y * 0.72)
 	kungura_cresting(root, Vector3(0, size.y + 0.08, size.z * 0.5 - 0.04), 4.0, Surf.p("rubble_warm"), 0.0)
+	# Interior: a mihrab niche set into the qibla (-z, back) wall under the
+	# dome end, and three prayer rugs laid out facing it -- the prayer-hall
+	# furnishing a mosque actually needs, instead of an empty plastered box.
+	# Interior half-extent in z is (size.z - T*2)/2 = 4.08, so the wall's own
+	# inner face sits at z=-4.08; the niche is set a real 0.13m proud of it.
+	var qibla_wall_z := -(size.z * 0.5 - T)
+	mihrab(root, Vector3(0, 0, qibla_wall_z), qibla_wall_z, 1.6, 2.6)
+	for rx in [-1.3, 0.0, 1.3]:
+		Furnish.rug(root, Vector3(rx, 0, -1.4), 0.0, Vector2(1.0, 2.0), Color(0.55, 0.15, 0.15))
 	return root
 
 
@@ -616,6 +674,11 @@ static func clinic(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	Furnish.table(root, Vector3(1.2, 0, -1.0), 0.0, Vector2(1.3, 0.7))
 	Furnish.shelf(root, Vector3(-2.9, 0, -1.5), 90.0, 2.4, 3, "bottles")
 	Furnish.stool(root, Vector3(0.3, 0, -1.6))
+	# A hakim's herb stores and a couple of ceramic salve/herb jars by the
+	# workbench, clear of the table/shelf/stool footprints above.
+	Furnish.hanging_herbs(root, Vector3(1.6, 2.6, -1.8), 4, 0.3, 11)
+	Furnish.jar(root, Vector3(2.3, 0, -0.4), Color(0.5, 0.35, 0.25), 0.22)
+	Furnish.jar(root, Vector3(2.55, 0, -0.35), Color(0.45, 0.4, 0.3), 0.2)
 	return root
 
 
@@ -628,6 +691,14 @@ static func bakery(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	flat_roof(root, size, wall)
 	Prims.cyl(root, 0.0, 0.7, 0.8, Surf.p("rubble_dark"), Vector3(-2.0, 0.4, -1.4), Vector3.ZERO, 10)
 	Furnish.woodpile(root, Vector3(2.2, 0, -1.6), 0.0, 1.0, 2)
+	# A kneading table with fresh loaves, and a sack of flour -- clear of
+	# the oven, the woodpile, and the door's own swing path (door_x in
+	# [-1.1, 1.1]).
+	Furnish.table(root, Vector3(1.5, 0, 0.8), 0.0, Vector2(1.0, 0.6))
+	Furnish.loaf(root, Vector3(1.3, 0.85, 0.9), 0.0, 0.09)
+	Furnish.loaf(root, Vector3(1.65, 0.85, 0.72), 30.0, 0.08)
+	Furnish.loaf(root, Vector3(1.7, 0.85, 1.02), -20.0, 0.085)
+	Furnish.sack(root, Vector3(-1.5, 0, 0.9), Color(0.85, 0.8, 0.65), 0.26)
 	return root
 
 
@@ -651,6 +722,10 @@ static func courtyard_house(parent: Node3D, pos: Vector3, yaw: float = 0.0, size
 	Furnish.chest(root, Vector3(size.x * 0.3, 0, -size.z * 0.3))
 	Furnish.hanging_herbs(root, Vector3(size.x * 0.3, size.y - 0.3, 0.0), 5, 0.4, 7)
 	tile_band(root, size.x * 0.75, 0.4, size.z * 0.5 - 0.04, turquoise, wall)
+	# Persianate floor seating -- cushions rather than chairs -- set to
+	# either side of the rug, clear of the bed and chest footprints.
+	cushion(root, Vector3(size.x * 0.19, 0, -0.2), 15.0, Color(0.6, 0.28, 0.22))
+	cushion(root, Vector3(-size.x * 0.2, 0, -0.2), -20.0, Color(0.5, 0.35, 0.5))
 
 	# The second-storey wing: an inset upper room along the back (north,
 	# -z local) wall, stepped back from both side walls, capped with its
@@ -688,6 +763,10 @@ static func loom_house(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D
 	for i in 2:
 		Furnish.barrel(root, Vector3(1.8 + i * 0.9, 0, -1.8), 0.6, 0.32, false)
 		Prims.cyl(root, 0.29, 0.29, 0.02, Surf.color(Color(0.12, 0.15, 0.45, 0.9), 0.1), Vector3(1.8 + i * 0.9, 0.58, -1.8), Vector3.ZERO, 12)
+	# The weaver's own stool at the loom, and a sack of raw wool/cotton
+	# waiting to be spun and dyed.
+	Furnish.stool(root, Vector3(-0.9, 0, -0.9))
+	Furnish.sack(root, Vector3(0.6, 0, -0.5), Color(0.86, 0.84, 0.76), 0.24)
 	return root
 
 
@@ -715,6 +794,7 @@ static func guardpost(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	door_leaf(root, size, 2.0, 2.0, 0.0, Surf.p("oak"), true, false)
 	flat_roof(root, size, wall)
 	Furnish.table(root, Vector3(0, 0, -1.4), 0.0, Vector2(1.2, 0.6))
+	Furnish.bench(root, Vector3(1.5, 0, 0.6), 90.0, 1.1)
 	return root
 
 
@@ -764,6 +844,7 @@ static func caravanserai_corner(parent: Node3D, pos: Vector3) -> Node3D:
 	Prims.box(root, Vector3(4.2, 0.18, 0.3), turquoise, Vector3(0, bay_h + 0.08, -1.8))
 	Furnish.rug(root, Vector3(0, 0, 0), 0.0, Vector2(2.5, 2.5), Color(0.5, 0.25, 0.15))
 	Furnish.crate(root, Vector3(1.6, 0, 1.6))
+	Furnish.barrel(root, Vector3(-1.3, 0, 1.3), 0.7, 0.32, true)
 	return root
 
 
@@ -875,6 +956,10 @@ static func hammam(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	Prims.cyl(root, 0.55, 0.6, 0.35, Surf.p("ashlar_pale"), Vector3(0, 0.18, -1.3), Vector3.ZERO, 12, false, true)
 	Prims.cyl(root, 0.42, 0.42, 0.04, Surf.p("flagstone"), Vector3(0, 0.37, -1.3), Vector3.ZERO, 12)
 	tile_band(root, 5.0, 0.4, size.z * 0.5 - 0.01, turquoise, terracotta)
+	# A bench to undress on, and a shelf of oil flasks for the attendant --
+	# both clear of the basin and the door's own swing path.
+	Furnish.bench(root, Vector3(-1.9, 0, 0.6), 90.0, 1.3)
+	Furnish.shelf(root, Vector3(1.9, 0, 0.6), -90.0, 1.2, 2, "bottles")
 	return root
 
 
@@ -892,6 +977,10 @@ static func zawiya(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	ribbed_dome(root, Vector3(0, size.y + 1.0, 0), 1.7, 0.74, turquoise, terracotta, 10)
 	punched_window(root, Vector3(size.x * 0.5 - 0.5, 1.8, size.z * 0.5 - 0.02), 0.0, 0.4, 0.52)
 	tile_band(root, 4.2, 0.4, size.z * 0.5 - 0.01, turquoise, wall)
+	# A small prayer rug before the shrine, and a votive candlestand --
+	# clear of the window and the door's own swing path.
+	Furnish.rug(root, Vector3(0, 0, -1.0), 0.0, Vector2(1.2, 1.6), Color(0.35, 0.3, 0.55))
+	Furnish.candlestand(root, Vector3(-1.5, 0, -1.3), 1.1, true)
 	return root
 
 
