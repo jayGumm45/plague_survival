@@ -23,11 +23,15 @@ const ClueStamp := preload("res://scripts/ui/clue_stamp.gd")
 const FeverFx := preload("res://scripts/ui/fever_fx.gd")
 const IntroScreen := preload("res://scripts/ui/intro_screen.gd")
 const CloseUp := preload("res://scripts/ui/close_up.gd")
+const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 
 var map_panel: Control
 var clue_stamp: Control
 var intro_screen: Control
 var close_up: Control
+var pause_menu: Control
+## Whether the clock was already stopped when the pause menu opened.
+var _clock_was_paused: bool = false
 ## Show the story pages before play. Tests turn this off.
 var show_story_intro: bool = true
 ## Set by the level-select screen before its own `_ready()` returns, so the
@@ -62,6 +66,11 @@ func _ready() -> void:
 	$CanvasLayer.add_child(clue_stamp)
 	$CanvasLayer.move_child(clue_stamp, end_screen.get_index())
 
+	pause_menu = PauseMenu.new()
+	$CanvasLayer.add_child(pause_menu)
+	pause_menu.resume_requested.connect(_close_pause)
+	pause_menu.quit_requested.connect(func() -> void: return_to_level_select())
+
 	intro_screen = IntroScreen.new()
 	$CanvasLayer.add_child(intro_screen)
 	intro_screen.finished.connect(_on_intro_finished)
@@ -78,7 +87,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _level_select_active or end_screen.visible or intro_screen.visible or _resting:
+	if _level_select_active or end_screen.visible or intro_screen.visible or _resting or pause_menu.visible:
 		return
 	if close_up.visible:
 		if event.is_action_pressed("ui_cancel"):
@@ -99,6 +108,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			close_dialogue()
 		elif journal_panel.visible:
 			_toggle_journal()
+		else:
+			_open_pause()
+
+
+func _open_pause() -> void:
+	_clock_was_paused = GameManager.clock_paused
+	GameManager.clock_paused = true
+	pause_menu.visible = true
+	_update_lock()
+
+
+func _close_pause() -> void:
+	pause_menu.visible = false
+	GameManager.clock_paused = _clock_was_paused
+	_update_lock()
 
 
 ## Called by the level-select screen, before anything else runs, to hold
@@ -115,6 +139,7 @@ func hold_for_level_select() -> void:
 
 ## Leaves a finished run: wipes its state and shows the level select.
 func return_to_level_select() -> void:
+	pause_menu.visible = false
 	hold_for_level_select()
 	GameManager.reset()
 	JournalManager.reset()
@@ -282,6 +307,7 @@ func reset_ui() -> void:
 	end_screen.visible = false
 	intro_screen.skip()
 	close_up.visible = false
+	pause_menu.visible = false
 	_release_view()
 	hud.set_interact_prompt("")
 	hud.update_time()
@@ -292,7 +318,7 @@ func reset_ui() -> void:
 
 func _update_lock() -> void:
 	var menu_open := dialogue_panel.visible or journal_panel.visible or map_panel.visible or end_screen.visible or intro_screen.visible \
-		or close_up.visible
+		or close_up.visible or pause_menu.visible
 	hud.set_aim_visible(not menu_open)
 	GameManager.set_input_locked(menu_open or _resting)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if menu_open else Input.MOUSE_MODE_CAPTURED

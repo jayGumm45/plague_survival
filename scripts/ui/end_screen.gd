@@ -54,6 +54,7 @@ func show_result(won: bool) -> void:
 func _play_death_sequence() -> void:
 	_death_fx = DeathFx.new()
 	add_child(_death_fx)
+	move_child(_death_fx, center.get_index())   # dread sits behind the text
 
 	var settled_backdrop := Color(0.0, 0.0, 0.0, 0.8)
 	backdrop.color = Color(0.45, 0.02, 0.02, 0.55)
