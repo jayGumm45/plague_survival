@@ -160,3 +160,86 @@ static func camel(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> void:
 static func tether_post(parent: Node3D, pos: Vector3) -> void:
 	Prims.cyl(parent, 0.05, 0.06, 0.7, Surf.p("oak"), pos + Vector3(0, 0.35, 0), Vector3.ZERO, 8, false, true)
 	Prims.torus(parent, 0.03, 0.08, Surf.color(Color(0.45, 0.38, 0.25), 0.9), pos + Vector3(0, 0.55, 0), Vector3(90, 0, 0))
+
+
+# ---------------------------------------------------------------------
+# Market canopy system -- the real "roof of cloth" over the market
+# plaza the reference image calls for: long sagging canvas strips slung
+# between tall support poles (or building rooflines) high overhead, plus
+# rolled rugs/cloth bolts draped over the poles themselves at head height
+# and above. All of this sits at y >= ~2.3m (poles) with the cloth spans
+# themselves at y >= ~3.0m even at the lowest point of their sag -- well
+# clear of the player capsule (eye height well under 2m) and of every
+# stall awning below (those cap out at canopy_y=2.1m), so none of it
+# reads as something the camera clips through along a walkable lane.
+# ---------------------------------------------------------------------
+
+## A tall timber pole with a small capital, planted where there's no
+## building wall to tie an overhead cloth span off to -- the "couple of
+## tall poles" the market needs at the plaza's open corners.
+static func support_pole(parent: Node3D, pos: Vector3, height: float = 3.6) -> void:
+	var oak := Surf.p("oak")
+	Prims.cyl(parent, 0.07, 0.1, height, oak, pos + Vector3(0, height * 0.5, 0), Vector3.ZERO, 8, false, true)
+	Prims.box(parent, Vector3(0.34, 0.07, 0.34), oak, pos + Vector3(0, height + 0.04, 0))
+
+
+## A long sagging canvas strip strung overhead between two world-space
+## points (normally two pole/roofline tops) -- a real partial "ceiling"
+## of cloth over the market, not a flat per-stall awning. Built as a
+## short chain of tilted, striped segments that droop toward the middle
+## (a cheap catenary approximation), the same chained-segment technique
+## `ribbed_dome()` and the poplar trunk already use elsewhere in this
+## level, so the droop reads as cloth hanging under its own weight.
+static func canopy_span(parent: Node3D, a: Vector3, b: Vector3, color: Color,
+		width: float = 2.4, sag: float = 0.35) -> void:
+	var mat := Surf.color(color, 0.95)
+	var stripe := Surf.color(color.lightened(0.22), 0.95)
+	var segs := 4
+	var pts: Array[Vector3] = []
+	for i in range(segs + 1):
+		var t := float(i) / float(segs)
+		var p: Vector3 = a.lerp(b, t)
+		p.y -= sin(t * PI) * sag
+		pts.append(p)
+	for i in range(segs):
+		var p0: Vector3 = pts[i]
+		var p1: Vector3 = pts[i + 1]
+		var d := p1 - p0
+		var horiz := Vector2(d.x, d.z)
+		var seg_len := d.length()
+		if seg_len < 0.001:
+			continue
+		var yaw := rad_to_deg(atan2(d.x, d.z))
+		var pitch := -rad_to_deg(atan2(d.y, horiz.length()))
+		var mid := (p0 + p1) * 0.5
+		Prims.box(parent, Vector3(width, 0.05, seg_len + 0.06), mat if i % 2 == 0 else stripe, mid, Vector3(pitch, yaw, 0))
+
+
+## A rolled rug or folded cloth bolt draped lengthwise over a short rail,
+## hanging down both faces -- the mid-height cloth the reference image
+## shows slung over poles and stall railings, distinct from both the
+## flat overhead `canopy_span()` and the per-stall `awning()`.
+static func hanging_rug(parent: Node3D, pos: Vector3, yaw: float, size: Vector2, color: Color) -> void:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees = Vector3(0, yaw, 0)
+	parent.add_child(holder)
+	var mat := Surf.color(color, 0.9)
+	var trim := Surf.color(color.darkened(0.3), 0.9)
+	Prims.cyl(holder, 0.03, 0.03, size.x + 0.2, Surf.p("oak"), Vector3.ZERO, Vector3(0, 0, 90), 6)
+	for sz in [-1.0, 1.0]:
+		Prims.box(holder, Vector3(size.x, size.y, 0.03), mat, Vector3(0, -size.y * 0.5, sz * 0.05), Vector3(sz * 6.0, 0, 0))
+		Prims.box(holder, Vector3(size.x, 0.1, 0.04), trim, Vector3(0, -size.y + 0.06, sz * 0.05))
+
+
+## A simple two-post timber frame with a crossbeam, for spanning overhead
+## cloth where there's no building wall on either side to tie off to.
+static func market_frame(parent: Node3D, pos: Vector3, yaw: float, width: float, height: float) -> void:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation_degrees = Vector3(0, yaw, 0)
+	parent.add_child(holder)
+	var oak := Surf.p("oak")
+	for sx in [-1.0, 1.0]:
+		Prims.cyl(holder, 0.1, 0.13, height, oak, Vector3(sx * width * 0.5, height * 0.5, 0), Vector3.ZERO, 8, false, true)
+	Prims.box(holder, Vector3(width + 0.2, 0.14, 0.14), oak, Vector3(0, height, 0))

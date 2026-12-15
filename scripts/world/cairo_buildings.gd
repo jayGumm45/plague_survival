@@ -782,7 +782,16 @@ static func crier_post(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D
 
 
 ## A small artisan's workshop -- a carpenter's bench, a woodpile, and a
-## crate of fittings.
+## crate of fittings. Picks up a genuinely different silhouette this
+## pass: an open timber loggia lean-to against its east wall (posts and
+## a shed roof, no solid wall of its own) where the carpenter works
+## outdoors in good weather -- so this reads as a working yard with its
+## own lean-to, not just a taller or shorter version of the same box
+## every other house uses. The loggia only adds thin posts (0.15m) out
+## to x=size.x*0.5+1.2=4.7 world-local, well clear of the nearest
+## neighbour in any direction (clinic and loom_house are both 6m+ away,
+## the nearest path segment is 4.5m further south) so it costs no
+## existing clearance.
 static func workshop(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	var wall := Surf.p("mudbrick_almaliq")
 	var size := Vector3(7, 5.0, 6)
@@ -793,6 +802,24 @@ static func workshop(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	Furnish.table(root, Vector3(1.3, 0, -1.6), 0.0, Vector2(1.6, 0.8))
 	Furnish.woodpile(root, Vector3(-1.9, 0, -1.7), 0.0, 1.1, 3)
 	Furnish.crate(root, Vector3(2.4, 0, 0.6))
+
+	# Open loggia lean-to: two posts and a shallow mono-pitch roof
+	# jutting out from the east wall, sheltering a second workbench
+	# outside -- a real attached-structure silhouette, not just a taller
+	# box.
+	var loggia_w := 2.4
+	var loggia_d := 1.2
+	var loggia_x := size.x * 0.5 + loggia_d * 0.5
+	var eave_h := 2.6
+	for sz in [-1.0, 1.0]:
+		Prims.cyl(root, 0.1, 0.13, eave_h, Surf.p("oak"), Vector3(loggia_x + loggia_d * 0.5 - 0.1, eave_h * 0.5, sz * loggia_w * 0.5), Vector3.ZERO, 8, false, true)
+	Prims.box(root, Vector3(0.14, 0.14, loggia_w), Surf.p("oak"), Vector3(loggia_x + loggia_d * 0.5 - 0.1, eave_h + 0.07, 0))
+	# Mono-pitch roof slab: high at the wall, low at the outer eave.
+	var roof_mid_y := (eave_h + size.y * 0.72) * 0.5
+	var pitch_deg := rad_to_deg(atan2(size.y * 0.72 - eave_h, loggia_d))
+	Prims.box(root, Vector3(loggia_d + 0.3, 0.1, loggia_w + 0.3), wall,
+			Vector3(loggia_x, roof_mid_y, 0), Vector3(0, 0, -pitch_deg), false, true)
+	Furnish.table(root, Vector3(size.x * 0.5 + loggia_d * 0.5, 0, -0.3), 90.0, Vector2(1.3, 0.6))
 	return root
 
 
@@ -893,6 +920,15 @@ static func terrace_dais(parent: Node3D, pos: Vector3, yaw_deg: float = 0.0,
 ## stacked inside with sacks and a barrel. Deliberately the blankest,
 ## most monolithic silhouette in the neighbourhood -- a real storage-block
 ## massing, distinct from every house's doorway-and-window facade.
+##
+## This pass adds a lean-to grain-sack lockup against the WEST wall (the
+## one side with no door, no window, and no path running along it -- the
+## souk-interior path hugs the north face at world z=-6.5..-9.5 and the
+## x=13.5 path spur sits at world z=-1.4, both clear of this lean-to's
+## own world span, x=12.1..13.5 / z=-6.5..-3.9) -- a stepped-down
+## secondary mass instead of just a taller plain box, per the review
+## note that the granary read as "the same box as every other house,
+## only taller."
 static func granary(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	var wall := Surf.p("mudbrick_almaliq_dark")
 	var size := Vector3(5, 4.0, 5)
@@ -911,4 +947,18 @@ static func granary(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	for i in 3:
 		Furnish.sack(root, Vector3(-1.0 + i * 0.5, 0, -1.2), Color(0.7, 0.5, 0.25), 0.28)
 	Furnish.barrel(root, Vector3(1.2, 0, -1.3), 0.6, 0.3, false)
+
+	# A squat, flat-roofed lean-to lockup butted against the blank west
+	# wall -- lower than the main cube (2.4m vs 4.0m), reading as a
+	# genuinely secondary volume rather than a repeat of the same box.
+	var lean_w := 1.4
+	var lean_d := 2.6
+	var lean_h := 2.4
+	var lean_x := -(size.x * 0.5 + lean_w * 0.5)
+	Prims.box(root, Vector3(lean_w, lean_h, lean_d), Surf.p("mudbrick_almaliq"), Vector3(lean_x, lean_h * 0.5, -1.2), Vector3.ZERO, false, true)
+	Prims.box(root, Vector3(lean_w + 0.2, 0.14, lean_d + 0.2), Surf.p("mudbrick_almaliq"), Vector3(lean_x, lean_h + 0.07, -1.2))
+	var lean_door_w := 0.9
+	Prims.box(root, Vector3(0.16, 1.7, 0.16), Surf.p("rubble_warm"), Vector3(lean_x + lean_w * 0.5 - 0.06, 0.85, -1.2 - lean_door_w * 0.5 - 0.1))
+	Furnish.sack(root, Vector3(lean_x, 0, -1.6), Color(0.65, 0.45, 0.22), 0.24)
+	Furnish.sack(root, Vector3(lean_x, 0, -0.7), Color(0.6, 0.42, 0.2), 0.24)
 	return root
