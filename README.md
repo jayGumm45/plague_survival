@@ -66,10 +66,20 @@ godot --headless --path . res://tests/test_mystery.tscn
   reading costs time.
 - The HUD shows the day, the time, a sun/moon dial, your stamina, and how
   many nights remain. Title cards mark each dawn and nightfall.
+- **Almost every building has a bed** (a cot, straw pallet, or in Almaliq a
+  low divan). Walk up and press `E` to sleep in any of them; beds are free
+  to use and work exactly like the tavern cot below.
 - You can **sleep** on the cot in the tavern or **pray** in a church pew
   to skip ahead to nightfall or dawn, or rest for four hours. **Every rest
   skips at least four hours**, so "sleep until nightfall" is only offered
   when nightfall is that far away.
+- **Every night is different.** Villagers keep different hours on nights
+  1, 2 and 3 (the priest keeps vigil, then makes his rounds, then tolls the
+  bell) and open with different words each night as the plague worsens.
+  Schedules live in `scripts/data/night_schedule_<level>.gd` and greetings
+  in `scripts/data/night_dialogue_<level>.gd`. The table below shows the
+  original village's *first* night; test with
+  `res://tests/test_beds_nights.tscn`.
 - The village changes after dark. Some people move, some disappear, some
   appear, and a few clues only exist at night (or only by day). Street
   lamps come on and you carry a lantern.

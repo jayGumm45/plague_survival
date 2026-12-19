@@ -130,6 +130,14 @@ func is_night() -> bool:
 	return h >= NIGHT_START_HOUR or h < DAY_START_HOUR
 
 
+## Which night it is, 1-3: the night after Day N is night N (the small hours
+## before dawn still belong to it). By day this is the night just gone, or
+## the one coming, whichever the day number says. Drives the per-night
+## variation in where villagers are and what they say.
+func get_night_number() -> int:
+	return clampi(get_current_day(), 1, TOTAL_DAYS)
+
+
 ## Where the sun (or moon) is on its arc: `progress` runs 0 -> 1 from
 ## rising to setting, and `is_sun` says which body is up.
 func get_sky_arc() -> Dictionary:

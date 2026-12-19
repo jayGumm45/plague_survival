@@ -132,7 +132,24 @@ func _harbor() -> void:
 	# additive one, not a replacement) so dockhands have somewhere of
 	# their own to sleep off a watch. Wired up in Village_Hard.tscn as
 	# "WarehouseBerth" with tree_id "rest_messina_warehouse".
-	Furnish.bed(east_warehouse, Vector3(0, 0, -4.3), 0.0, Color(0.45, 0.4, 0.38), Vector2(0.85, 1.7), true)
+	# The WarehouseBerth rest spot sits right here, so this one is a plain
+	# (non-interactive) pallet to rest on; the warehouse's own sleepable
+	# straw pallet (built in Buildings.warehouse) is in the corner beside it.
+	_plain_pallet(east_warehouse, Vector3(0, 0, -4.3))
+
+
+## A bare straw pallet with no collider of its own -- the visual for a rest
+## spot that is already wired up as an interactable in the scene.
+func _plain_pallet(parent: Node3D, pos: Vector3) -> void:
+	var holder := Node3D.new()
+	holder.position = pos
+	parent.add_child(holder)
+	var wood := Surf.p("oak_light")
+	Prims.box(holder, Vector3(0.85, 0.12, 1.7), wood, Vector3(0, 0.3, 0))
+	Prims.box(holder, Vector3(0.79, 0.12, 1.64), Surf.p("straw"), Vector3(0, 0.42, 0))
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			Prims.box(holder, Vector3(0.09, 0.3, 0.09), wood, Vector3(sx * 0.375, 0.15, sz * 0.8))
 
 
 func _graveyard_area() -> void:

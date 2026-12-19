@@ -5,6 +5,22 @@ extends RefCounted
 
 const Surf := preload("res://scripts/world/surf.gd")
 const Prims := preload("res://scripts/world/prims.gd")
+const BedSleep := preload("res://scripts/interactables/bed_sleep.gd")
+
+
+## A solid bed-shaped collider you can interact with to sleep (see bed_sleep.gd).
+static func _sleepable(parent: Node3D, size: Vector3, pos: Vector3, label: String, prompt: String) -> StaticBody3D:
+	var body := BedSleep.new()
+	body.display_name = label
+	body.prompt = prompt
+	body.position = pos
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+	return body
 
 
 static func _holder(parent: Node3D, pos: Vector3, yaw_deg: float) -> Node3D:
@@ -99,7 +115,24 @@ static func bed(parent: Node3D, pos: Vector3, yaw: float = 0.0, blanket: Color =
 		Prims.box(h, Vector3(size.x - 0.1, 0.1, size.y * 0.62), Surf.color(blanket, 0.95), Vector3(0, 0.5, size.y * 0.17))
 		Prims.box(h, Vector3(size.x - 0.2, 0.1, 0.34), Surf.color(Color(0.86, 0.83, 0.74), 0.95), Vector3(0, 0.5, -size.y * 0.36))
 		Prims.box(h, Vector3(size.x, 0.5, 0.08), wood, Vector3(0, 0.55, -size.y * 0.5))
-	Prims.solid(h, Vector3(size.x, 0.6, size.y), Vector3(0, 0.3, 0))
+	_sleepable(h, Vector3(size.x, 0.6, size.y), Vector3(0, 0.3, 0),
+			"Straw Pallet" if straw_only else "Cot", "Sleep on the pallet" if straw_only else "Sleep on the cot")
+	return h
+
+
+## A low Central Asian sleeping divan: a raised mud-brick/wood platform under
+## a quilted mattress and a rolled bolster, with a patterned rug throw. The
+## Almaliq equivalent of Furnish.bed(). Sleepable.
+static func divan(parent: Node3D, pos: Vector3, yaw: float = 0.0, rug: Color = Color(0.55, 0.2, 0.18),
+		size: Vector2 = Vector2(0.95, 1.9)) -> Node3D:
+	var h := _holder(parent, pos, yaw)
+	var wood := Surf.p("oak_light")
+	Prims.box(h, Vector3(size.x, 0.2, size.y), wood, Vector3(0, 0.1, 0))
+	Prims.box(h, Vector3(size.x - 0.06, 0.12, size.y - 0.06), Surf.color(Color(0.62, 0.55, 0.42), 0.95), Vector3(0, 0.26, 0))
+	Prims.box(h, Vector3(size.x - 0.12, 0.06, size.y * 0.6), Surf.color(rug, 0.95), Vector3(0, 0.34, size.y * 0.16))
+	Prims.box(h, Vector3(size.x - 0.2, 0.05, size.y * 0.6 - 0.2), Surf.color(rug.lerp(Color(0.9, 0.8, 0.5), 0.45), 0.95), Vector3(0, 0.375, size.y * 0.16))
+	Prims.cyl(h, 0.11, 0.11, size.x - 0.2, Surf.color(Color(0.8, 0.76, 0.66), 0.95), Vector3(0, 0.4, -size.y * 0.4), Vector3(0, 0, 90), 10)
+	_sleepable(h, Vector3(size.x, 0.5, size.y), Vector3(0, 0.25, 0), "Sleeping Divan", "Sleep on the divan")
 	return h
 
 

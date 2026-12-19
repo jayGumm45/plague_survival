@@ -97,6 +97,8 @@ static func smithy(d: Node3D) -> Node3D:
 		Prims.torus(root, 0.04, 0.09, iron, Vector3(-2.95, 1.7, k * 0.3 - 1.4), Vector3(0, 0, 90))
 	Furnish.barrel(root, Vector3(2.9, 0, -2.4), 0.85, 0.32)
 	Furnish.rug(root, Vector3(0.2, 0, 0.6), 0.0, Vector2(2.0, 1.4), Color(0.18, 0.15, 0.12))
+	# the smith's straw pallet, in the corner away from the sparks
+	Furnish.bed(root, Vector3(2.15, 0, 2.05), -90.0, Color(0.3, 0.26, 0.22), Vector2(0.8, 1.7), true)
 	return root
 
 
@@ -185,10 +187,12 @@ static func stables(d: Node3D) -> Node3D:
 	Prims.box(saddle, Vector3(1.0, 0.08, 0.14), Surf.p("oak"), Vector3(0, 1.0, 0))
 	Prims.box(saddle, Vector3(0.5, 0.12, 0.34), Surf.color(Color(0.42, 0.25, 0.14), 0.8), Vector3(0, 1.12, 0))
 	Prims.solid(saddle, Vector3(0.9, 1.0, 0.3), Vector3(0, 0.5, 0))
-	Prims.cyl(root, 0.15, 0.12, 0.25, Surf.p("plank_weathered"), Vector3(-0.4, 0.125, -2.3), Vector3.ZERO, 10)
+	Prims.cyl(root, 0.15, 0.12, 0.25, Surf.p("plank_weathered"), Vector3(-0.95, 0.125, -2.3), Vector3.ZERO, 10)
 	Prims.box(root, Vector3(0.04, 1.8, 0.04), Surf.p("oak_light"), Vector3(0.3, 0.9, -2.55), Vector3(0, 0, 6))
 	for k in range(3):
 		Prims.box(root, Vector3(0.02, 0.28, 0.02), iron, Vector3(0.22 + k * 0.07, 1.9, -2.55))
+	# the stable-hand's straw pallet at the end of the aisle
+	Furnish.bed(root, Vector3(0.0, 0, -1.55), 0.0, Color(0.35, 0.3, 0.22), Vector2(0.8, 1.7), true)
 	Prims.flame(root, Vector3(0.0, 2.9, 0.4), 0.55, 5.0, 0.05).name = "StableLantern"
 	return root
 
@@ -275,6 +279,8 @@ static func barn(d: Node3D) -> Node3D:
 	Furnish.barrel(root, Vector3(1.7, 0, -3.5))
 	for k in range(8):
 		Prims.box(root, Vector3(0.5, 0.03, 0.6), Surf.p("straw"), Vector3(-1.0 + (k % 4) * 1.4, 0.07, 0.5 - (k / 4) * 1.8), Vector3(0, k * 33.0, 0))
+	# a farmhand's straw pallet against the west wall
+	Furnish.bed(root, Vector3(-5.2, 0, 1.4), 0.0, Color(0.35, 0.3, 0.22), Vector2(0.8, 1.7), true)
 	Prims.flame(root, Vector3(0.0, 3.4, 1.0), 0.5, 7.0, 0.05).name = "BarnLantern"
 	return root
 
@@ -383,6 +389,8 @@ static func mill(d: Node3D) -> Node3D:
 	for k in range(7):
 		Prims.box(root, Vector3(0.5, 0.05, 0.05), Surf.p("oak"), Vector3(1.12 - k * 0.07, 0.5 + k * 0.45, -1.9))
 	Furnish.rug(root, Vector3(0.5, 0, 2.2), 0.0, Vector2(1.8, 1.2), Color(0.45, 0.35, 0.22))
+	# the miller's cot in the corner by the front window
+	Furnish.bed(root, Vector3(3.4, 0, 1.7), 0.0, Color(0.5, 0.42, 0.3), Vector2(0.8, 1.8))
 	Prims.flame(root, Vector3(-0.5, 3.6, 1.0), 0.55, 6.0, 0.05).name = "MillLantern"
 	return root
 
@@ -536,10 +544,9 @@ static func _cruck(d: Node3D, pos: Vector3, yaw: float, size: Vector3) -> Node3D
 	Furnish.barrel(root, Vector3(hx - 0.4, 0, hz + 0.4), 0.8, 0.3)
 	# inside
 	Furnish.hearth(root, Vector3(-hx + 0.65, 0, 0.0), 90.0, size.y - 0.35, 1.2, Surf.p("plaster_grey"), 0.6)
-	Furnish.bed(root, Vector3(hx - 0.7, 0, -hz + 1.2), 0.0, Color(0.5, 0.3, 0.2))
-	Furnish.bed(root, Vector3(hx - 1.8, 0, -hz + 1.2), 0.0, Color(0.3, 0.4, 0.5), Vector2(0.8, 1.6))
-	Furnish.table(root, Vector3(0.9, 0, 0.0), 0.0, Vector2(1.4, 0.8), 0.8)
-	Furnish.bench(root, Vector3(1.05, 0, 0.65), 0.0, 1.0)
+	Furnish.bed(root, Vector3(hx - 0.7, 0, -hz + 1.3), 0.0, Color(0.5, 0.3, 0.2), Vector2(0.8, 1.8))
+	Furnish.table(root, Vector3(0.3, 0, 0.0), 0.0, Vector2(1.4, 0.8), 0.8)
+	Furnish.bench(root, Vector3(1.05, 0, 0.7), 0.0, 1.0)
 	Furnish.chest(root, Vector3(-0.8, 0, -hz + 0.45), 0.0, Vector3(0.9, 0.5, 0.5))
 	Furnish.cauldron(root, Vector3(-hx + 1.4, 0, 0.1), 0.8)
 	return root
@@ -625,6 +632,8 @@ static func _plague_house(d: Node3D, pos: Vector3, yaw: float, size: Vector3, cr
 	Prims.cyl(root, 0.07, 0.06, 0.28, Surf.color(Color(0.5, 0.35, 0.22), 0.8), Vector3(1.1, 0.55, -0.5), Vector3.ZERO, 8)
 	Furnish.candle(root, Vector3(hx - 0.55, 0.53, -hz + 0.5), 0.14)
 	Furnish.barrel(root, Vector3(hx - 0.45, 0, hz - 0.5), 0.8, 0.28)
+	# a second straw pallet for whoever nurses the sick
+	Furnish.bed(root, Vector3(0.45, 0, -hz + 1.25), 0.0, Color(0.4, 0.38, 0.34), Vector2(0.8, 1.7), true)
 	return root
 
 
@@ -657,7 +666,7 @@ static func _townhouse(d: Node3D, pos: Vector3, yaw: float, size: Vector3) -> No
 	Furnish.chair(root, Vector3(-0.3, 0, -1.1), 0.0)
 	Furnish.bed(root, Vector3(-hx + 0.8, 0, -hz + 1.2), 0.0, Color(0.55, 0.2, 0.2))
 	Furnish.chest(root, Vector3(0.5, 0, -hz + 0.45), 0.0, Vector3(0.9, 0.5, 0.5))
-	Furnish.shelf(root, Vector3(-1.3, 0, -hz + 0.45), 0.0, 1.2, 3, "jars")
+	Furnish.shelf(root, Vector3(hx - 0.95, 0, -hz + 0.45), 0.0, 1.2, 3, "jars")
 	Furnish.rug(root, Vector3(-0.3, 0, -0.15), 0.0, Vector2(2.0, 1.4), Color(0.2, 0.3, 0.4))
 	return root
 
@@ -676,7 +685,7 @@ static func _shack(d: Node3D, pos: Vector3, yaw: float, size: Vector3) -> Node3D
 	root.name = "Cottage_6"
 	var hx := size.x * 0.5
 	var hz := size.z * 0.5
-	Prims.cyl(root, 0.08, 0.08, 0.9, Surf.iron(), Vector3(-hx + 0.8, size.y + 0.9, -0.6), Vector3.ZERO, 8, true)   # stovepipe
+	Prims.cyl(root, 0.08, 0.08, 0.9, Surf.iron(), Vector3(-hx + 0.8, size.y + 0.9, hz - 1.0), Vector3.ZERO, 8, true)   # stovepipe
 	# an open woodshed built against the side wall, a chopping block and an axe
 	var shed := Node3D.new()
 	shed.position = Vector3(hx + 0.2, 0, 0.0)
@@ -695,6 +704,6 @@ static func _shack(d: Node3D, pos: Vector3, yaw: float, size: Vector3) -> Node3D
 	Furnish.table(root, Vector3(hx - 0.8, 0, -hz + 0.7), 90.0, Vector2(1.0, 0.7), 0.78)
 	Furnish.stool(root, Vector3(hx - 1.5, 0, -hz + 0.7))
 	Furnish.barrel(root, Vector3(hx - 0.4, 0, hz - 0.5), 0.8, 0.28)
-	Prims.box(root, Vector3(0.7, 0.8, 0.5), Surf.iron(), Vector3(-hx + 0.8, 0.4, -0.6), Vector3.ZERO, false, true)
-	Prims.flame(root, Vector3(-hx + 0.8, 0.6, -0.35), 0.45, 3.5, 0.03).name = "StoveGlow"
+	Prims.box(root, Vector3(0.7, 0.8, 0.5), Surf.iron(), Vector3(-hx + 0.8, 0.4, hz - 1.0), Vector3.ZERO, false, true)
+	Prims.flame(root, Vector3(-hx + 0.8, 0.6, hz - 0.75), 0.45, 3.5, 0.03).name = "StoveGlow"
 	return root

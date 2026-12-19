@@ -659,6 +659,9 @@ static func mosque(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	mihrab(root, Vector3(0, 0, qibla_wall_z), qibla_wall_z, 1.6, 2.6)
 	for rx in [-1.3, 0.0, 1.3]:
 		Furnish.rug(root, Vector3(rx, 0, -1.4), 0.0, Vector2(1.0, 2.0), Color(0.55, 0.15, 0.15))
+	# The imam's own corner: a plain sleeping divan against the west wall at
+	# the qibla end, well clear of the prayer rugs and the doorway.
+	Furnish.divan(root, Vector3(-3.7, 0, -2.6), 0.0, Color(0.25, 0.3, 0.45), Vector2(0.9, 1.8))
 	return root
 
 
@@ -679,6 +682,9 @@ static func clinic(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	Furnish.hanging_herbs(root, Vector3(1.6, 2.6, -1.8), 4, 0.3, 11)
 	Furnish.jar(root, Vector3(2.3, 0, -0.4), Color(0.5, 0.35, 0.25), 0.22)
 	Furnish.jar(root, Vector3(2.55, 0, -0.35), Color(0.45, 0.4, 0.3), 0.2)
+	# The hakim's own divan in the front corner by the window, clear of the
+	# shelf, the workbench and the doorway.
+	Furnish.divan(root, Vector3(-2.0, 0, 1.0), 0.0, Color(0.25, 0.3, 0.4), Vector2(0.9, 1.8))
 	return root
 
 
@@ -698,7 +704,10 @@ static func bakery(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	Furnish.loaf(root, Vector3(1.3, 0.85, 0.9), 0.0, 0.09)
 	Furnish.loaf(root, Vector3(1.65, 0.85, 0.72), 30.0, 0.08)
 	Furnish.loaf(root, Vector3(1.7, 0.85, 1.02), -20.0, 0.085)
-	Furnish.sack(root, Vector3(-1.5, 0, 0.9), Color(0.85, 0.8, 0.65), 0.26)
+	Furnish.sack(root, Vector3(0.6, 0, -1.7), Color(0.85, 0.8, 0.65), 0.26)
+	# The baker sleeps beside his oven for the warmth: a divan along the
+	# west wall between the oven and the door.
+	Furnish.divan(root, Vector3(-1.95, 0, 0.7), 0.0, Color(0.6, 0.45, 0.25), Vector2(0.9, 1.8))
 	return root
 
 
@@ -718,7 +727,10 @@ static func courtyard_house(parent: Node3D, pos: Vector3, yaw: float = 0.0, size
 	door_leaf(root, size, 2.4, 2.2, 0.0, Surf.p("oak"), true, false)
 	punched_window(root, Vector3(-size.x * 0.5 + 0.5, 2.1, size.z * 0.5 - 0.02), 0.0, 0.45, 0.58)
 	Furnish.rug(root, Vector3(0, 0, -size.z * 0.2), 0.0, Vector2(1.6, 2.2), Color(0.55, 0.22, 0.2))
-	Furnish.bed(root, Vector3(-size.x * 0.25, 0, -size.z * 0.3), 0.0, Color(0.4, 0.25, 0.15))
+	# Sleeping divan along the back wall, nudged forward on the smaller
+	# footprint so it never pokes into the wall.
+	var divan_z := maxf(-size.z * 0.3, -(size.z * 0.5 - T) + 1.1)
+	Furnish.divan(root, Vector3(-size.x * 0.25, 0, divan_z), 0.0, Color(0.4, 0.25, 0.15), Vector2(0.9, 1.8))
 	Furnish.chest(root, Vector3(size.x * 0.3, 0, -size.z * 0.3))
 	Furnish.hanging_herbs(root, Vector3(size.x * 0.3, size.y - 0.3, 0.0), 5, 0.4, 7)
 	tile_band(root, size.x * 0.75, 0.4, size.z * 0.5 - 0.04, turquoise, wall)
@@ -767,6 +779,8 @@ static func loom_house(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D
 	# waiting to be spun and dyed.
 	Furnish.stool(root, Vector3(-0.9, 0, -0.9))
 	Furnish.sack(root, Vector3(0.6, 0, -0.5), Color(0.86, 0.84, 0.76), 0.24)
+	# A divan against the east wall, in front of the dye vats.
+	Furnish.divan(root, Vector3(2.2, 0, 0.8), 0.0, Color(0.2, 0.25, 0.5), Vector2(0.9, 1.8))
 	return root
 
 
@@ -795,6 +809,8 @@ static func guardpost(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	flat_roof(root, size, wall)
 	Furnish.table(root, Vector3(0, 0, -1.4), 0.0, Vector2(1.2, 0.6))
 	Furnish.bench(root, Vector3(1.5, 0, 0.6), 90.0, 1.1)
+	# A watchman's divan along the west wall for whoever has the night shift.
+	Furnish.divan(root, Vector3(-1.5, 0, 0.3), 0.0, Color(0.4, 0.2, 0.15), Vector2(0.9, 1.8))
 	return root
 
 
@@ -845,6 +861,9 @@ static func caravanserai_corner(parent: Node3D, pos: Vector3) -> Node3D:
 	Furnish.rug(root, Vector3(0, 0, 0), 0.0, Vector2(2.5, 2.5), Color(0.5, 0.25, 0.15))
 	Furnish.crate(root, Vector3(1.6, 0, 1.6))
 	Furnish.barrel(root, Vector3(-1.3, 0, 1.3), 0.7, 0.32, true)
+	# Two travellers' divans under the canopy, heads to the gateway wall.
+	Furnish.divan(root, Vector3(-1.0, 0, -0.65), 0.0, Color(0.5, 0.25, 0.15), Vector2(0.85, 1.8))
+	Furnish.divan(root, Vector3(1.0, 0, -0.65), 0.0, Color(0.3, 0.35, 0.5), Vector2(0.85, 1.8))
 	return root
 
 
@@ -883,6 +902,8 @@ static func workshop(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	Furnish.table(root, Vector3(1.3, 0, -1.6), 0.0, Vector2(1.6, 0.8))
 	Furnish.woodpile(root, Vector3(-1.9, 0, -1.7), 0.0, 1.1, 3)
 	Furnish.crate(root, Vector3(2.4, 0, 0.6))
+	# The carpenter's divan against the west wall, clear of the woodpile.
+	Furnish.divan(root, Vector3(-2.2, 0, 0.6), 0.0, Color(0.45, 0.3, 0.18), Vector2(0.9, 1.8))
 
 	# Open loggia lean-to: two posts and a shallow mono-pitch roof
 	# jutting out from the east wall, sheltering a second workbench
@@ -920,6 +941,12 @@ static func house(parent: Node3D, pos: Vector3, yaw: float = 0.0, size: Vector3 
 	# neighbourhood rather than one on every single house.
 	if variant % 2 == 0:
 		punched_window(root, Vector3(-size.x * 0.5 + 0.5, 2.0, size.z * 0.5 - 0.02), 0.0, 0.4, 0.52)
+	# Every ordinary house has its family's divan: along the west wall in
+	# half of them, the east wall in the rest, clear of the doorway and of
+	# whichever furnishing the variant below puts against the back wall.
+	var rug_cols := [Color(0.5, 0.2, 0.18), Color(0.25, 0.35, 0.5), Color(0.55, 0.4, 0.15), Color(0.3, 0.4, 0.28)]
+	var bed_side := -1.0 if variant % 4 < 2 else 1.0
+	Furnish.divan(root, Vector3(bed_side * 1.55, 0, 0.35), 0.0, rug_cols[variant % 4], Vector2(0.85, 1.8))
 	match variant % 4:
 		0:
 			Furnish.rug(root, Vector3(0, 0, -size.z * 0.15), 0.0, Vector2(1.3, 1.7), Color(0.5, 0.2, 0.18))
@@ -960,6 +987,9 @@ static func hammam(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	# both clear of the basin and the door's own swing path.
 	Furnish.bench(root, Vector3(-1.9, 0, 0.6), 90.0, 1.3)
 	Furnish.shelf(root, Vector3(1.9, 0, 0.6), -90.0, 1.2, 2, "bottles")
+	# The bath attendant's divan in the dry back corner, well away from the
+	# basin and the door.
+	Furnish.divan(root, Vector3(-1.95, 0, -1.5), 0.0, Color(0.3, 0.45, 0.45), Vector2(0.9, 1.8))
 	return root
 
 
@@ -981,6 +1011,8 @@ static func zawiya(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
 	# clear of the window and the door's own swing path.
 	Furnish.rug(root, Vector3(0, 0, -1.0), 0.0, Vector2(1.2, 1.6), Color(0.35, 0.3, 0.55))
 	Furnish.candlestand(root, Vector3(-1.5, 0, -1.3), 1.1, true)
+	# The keeper's divan along the east wall (a dervish's cell).
+	Furnish.divan(root, Vector3(1.5, 0, -1.0), 0.0, Color(0.35, 0.3, 0.55), Vector2(0.85, 1.8))
 	return root
 
 

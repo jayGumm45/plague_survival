@@ -266,6 +266,8 @@ static func church(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	Furnish.bench(root, Vector3(1.2, 0, -2.0), 0.0, 2.0)
 	Furnish.candlestand(root, Vector3(0, 0, -4.6))
 	Furnish.cauldron(root, Vector3(1.5, 0, -5.4), 0.55)
+	# A cleric's cot in the back corner, behind the last bench (the sacristy end).
+	Furnish.bed(root, Vector3(-2.4, 0, -4.7), 0.0, Color(0.28, 0.28, 0.32), Vector2(0.85, 1.7))
 	return root
 
 
@@ -288,6 +290,8 @@ static func villa_isabella(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	Furnish.chair(root, Vector3(-0.9, 0, -1.0), 90.0)
 	Furnish.rug(root, Vector3(0, 0, 0.5), 0.0, Vector2(2.2, 1.6), Color(0.5, 0.1, 0.15))
 	Furnish.chest(root, Vector3(-3.0, 0, -2.0))
+	# Isabella's own bed, against the far east wall.
+	Furnish.bed(root, Vector3(3.2, 0, -2.6), 0.0, Color(0.5, 0.1, 0.15), Vector2(0.95, 1.9))
 	return root
 
 
@@ -307,6 +311,8 @@ static func dogana(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	Furnish.book_stack(root, Vector3(-1.4, 0.82, 0.5), 3)
 	Furnish.crate(root, Vector3(2.4, 0, 1.5))
 	Furnish.barrel(root, Vector3(2.4, 0, 0.0))
+	# The notary's cot in the back-west corner, for the nights the ledgers run late.
+	Furnish.bed(root, Vector3(-2.4, 0, -2.4), 0.0, Color(0.3, 0.32, 0.4), Vector2(0.85, 1.7))
 	return root
 
 
@@ -326,6 +332,8 @@ static func bakery(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	Furnish.loaf(root, Vector3(-1.3, 0.86, 0.3))
 	Furnish.loaf(root, Vector3(-1.0, 0.86, 0.65))
 	Furnish.sack(root, Vector3(1.8, 0, 1.6), Color(0.75, 0.65, 0.4), 0.3)
+	# Cecco sleeps beside the warm ovens.
+	Furnish.bed(root, Vector3(1.6, 0, -0.6), 0.0, Color(0.6, 0.5, 0.3), Vector2(0.9, 1.8))
 	return root
 
 
@@ -364,6 +372,9 @@ static func dockhands_shed(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	Furnish.bale(root, Vector3(-1.8, 0, 1.6))
 	Furnish.rain_barrel(root, Vector3(2.2, 0, -1.6))
 	Furnish.crate(root, Vector3(-2.0, 0, -1.3))
+	# Two straw pallets for Nino and Turi.
+	Furnish.bed(root, Vector3(-0.9, 0, -2.2), 0.0, Color(0.4, 0.35, 0.3), Vector2(0.85, 1.7), true)
+	Furnish.bed(root, Vector3(0.5, 0, -2.2), 0.0, Color(0.4, 0.35, 0.3), Vector2(0.85, 1.7), true)
 	return root
 
 
@@ -380,6 +391,8 @@ static func herbalist_hut(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	Furnish.hanging_herbs(root, Vector3(0, size.y - 0.4, 0), 8, 1.2, 4)
 	Furnish.shelf(root, Vector3(-1.6, 0, -1.8), 0.0, 2.0, 2, "jars")
 	Furnish.table(root, Vector3(0.8, 0, 1.0), 0.0, Vector2(1.0, 0.6))
+	# Agata's cot along the east wall, clear of the table and the doorway.
+	Furnish.bed(root, Vector3(1.25, 0, -1.2), 0.0, Color(0.35, 0.45, 0.3), Vector2(0.8, 1.7))
 	return root
 
 
@@ -490,6 +503,8 @@ static func warehouse(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	Furnish.sack(root, Vector3(-2.3, 0, -2.7), Color(0.68, 0.6, 0.42), 0.3)
 	Furnish.bale(root, Vector3(2.8, 0, -2.7))
 	Furnish.chest(root, Vector3(-2.8, 0, 0.0))
+	# A sailor's straw pallet in the back corner, for a dockhand sleeping off a watch.
+	Furnish.bed(root, Vector3(-3.3, 0, -4.3), 0.0, Color(0.45, 0.4, 0.38), Vector2(0.85, 1.7), true)
 	return root
 
 
@@ -509,6 +524,8 @@ static func chandlery(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	Furnish.table(root, Vector3(0.9, 0, 0.9), 0.0, Vector2(1.0, 0.6))
 	Furnish.crate(root, Vector3(1.6, 0, -1.6))
 	Furnish.barrel(root, Vector3(-1.6, 0, 1.4))
+	# Mastro Gino's cot, wedged along the west wall between shelf and barrel.
+	Furnish.bed(root, Vector3(-1.7, 0, -0.2), 0.0, Color(0.45, 0.35, 0.25), Vector2(0.8, 1.7))
 	return root
 
 

@@ -491,6 +491,10 @@ static func _keep_interior(root: Node3D, pos: Vector3, base_h: float, stone: Mat
 		_banner(root, pos + Vector3(sx * (half_in - 0.25), PLATEAU_Y, -1.0), 0.0, 2.4)
 		_banner(root, pos + Vector3(sx * (half_in - 0.25), PLATEAU_Y, 1.6), 0.0, 2.4)
 
+	# A guard's divan along the west side of the hall, between the banner
+	# standards -- where the last of the watch slept before the khan fled.
+	Furnish.divan(root, pos + Vector3(-2.2, PLATEAU_Y, 0.3), 0.0, Color(0.42, 0.08, 0.1), Vector2(0.9, 1.8))
+
 	# A pair of torches flanking the inside of the doorway.
 	Prims.flame(root, pos + Vector3(-1.1, PLATEAU_Y + 2.0, -half_in + 0.5), 0.6, 4.5, 0.05, "night_lights")
 	Prims.flame(root, pos + Vector3(1.1, PLATEAU_Y + 2.0, -half_in + 0.5), 0.6, 4.5, 0.05, "night_lights")

@@ -109,7 +109,14 @@ func open(npc_name: String, tree: Dictionary, npc_ref: Node) -> void:
 	_tree = tree
 	_npc_ref = npc_ref
 	_npc_display_name = npc_name
-	_start_node = "night" if GameManager.is_night() and tree.has("night") else "start"
+	_start_node = "start"
+	if GameManager.is_night():
+		# A greeting written for this particular night wins, then the generic night one.
+		var per_night := "night%d" % GameManager.get_night_number()
+		if tree.has(per_night):
+			_start_node = per_night
+		elif tree.has("night"):
+			_start_node = "night"
 	_show_node(_start_node)
 
 

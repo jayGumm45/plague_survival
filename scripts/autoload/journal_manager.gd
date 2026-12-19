@@ -50,14 +50,10 @@ const SUSPECTS: Dictionary = {
 	# -------------------------------------------- "The Bazaars of Almaliq" level
 	"rashid": {"name": "Imam Rashid al-Din", "role": "a religious scholar"},
 	"butrus": {"name": "Hakim Butrus", "role": "a physician"},
-	"kulthum": {"name": "Umm Kulthum", "role": "a midwife"},
-	"khalil": {"name": "Khalil", "role": "a baker"},
-	"fatima": {"name": "Fatima", "role": "a cloth merchant"},
 	"qaraja": {"name": "Sergeant Qaraja", "role": "a garrison soldier"},
 	"ibrahim": {"name": "Ibrahim", "role": "a scribe"},
 	"yusuf": {"name": "Yusuf al-Kashgari", "role": "a traveling pilgrim"},
 	"idris": {"name": "Idris", "role": "a water-carrier"},
-	"zaynab": {"name": "Zaynab", "role": "a weaver"},
 	"marzuq": {"name": "Old Marzuq", "role": "the gatekeeper"},
 	"dawud": {"name": "Dawud", "role": "the grave-digger"},
 }
@@ -411,7 +407,7 @@ const CLUE_DB: Dictionary = {
 	# scholarly-cited points of origin of the Black Death -- the Nestorian
 	# graves at nearby Issyk-Kul record a sudden die-off in 1338-39, years
 	# before the sickness is thought to have reached Caffa and then Europe.
-	# Twelve suspects crowded into the alleys around the bazaar and the
+	# Eight suspects crowded into the alleys around the bazaar and the
 	# mosque, and a secret healer who earns his freedom of the city by
 	# carrying water, not by any trade worth suspecting.
 	"secret_passage": {
@@ -423,21 +419,6 @@ const CLUE_DB: Dictionary = {
 		"title": "A Signet Dropped in the Alley",
 		"text": "A small silver ring, its face cut with a physician's mortar and pestle -- the mark the Bimaristan of Almaliq issues to its apprentices on completing their training. Whoever dropped it was never meant to still have it.",
 		"kind": Kind.EVIDENCE, "about": [],
-	},
-	"fatima_stall_ledger": {
-		"title": "Fatima's Stall Ledger",
-		"text": "A cloth merchant's tidy accounts: bolts of linen and cotton sold by the cubit, indigo-dyed wool bought back from a weaver at a loss. Nothing in it smells of medicine -- only of a careful woman keeping her trade afloat in a dying city.",
-		"kind": Kind.EVIDENCE, "about": ["fatima", "zaynab"],
-	},
-	"khalil_oven": {
-		"title": "The Baker's Cold Oven",
-		"text": "Khalil's oven, stone cold long after the muezzin's last call. No fire banked, no dough rising -- and no baker anywhere behind his own stall.",
-		"kind": Kind.EVIDENCE, "about": ["khalil"],
-	},
-	"khalil_slate": {
-		"title": "The Baker's Alms Tally",
-		"text": "A board chalked with names of households owed a loaf 'for the sake of God' -- the old custom of charitable bread. Several names belong to houses the quarter had already given up for the sickness.",
-		"kind": Kind.EVIDENCE, "about": ["khalil"],
 	},
 	"sultan_decree": {
 		"title": "A Posted Decree",
@@ -509,16 +490,6 @@ const CLUE_DB: Dictionary = {
 		"text": "Half-buried among old burial shrouds at the edge of the cemetery: a plague mask in the old Latin style, its beak stuffed with dried citron and wormwood -- an odd thing to find in a Silk Road graveyard, further still from any grave-digger's own trade.",
 		"kind": Kind.EVIDENCE, "about": [],
 	},
-	"zaynab_dye_ledger": {
-		"title": "Zaynab's Dye Accounts",
-		"text": "A weaver's dye ledger: indigo bought by the basket, her hands stained blue-black for weeks at a time as a plain mark of her trade -- not, as some in the quarter whisper, a healer's stained gloves.",
-		"kind": Kind.EVIDENCE, "about": ["zaynab"],
-	},
-	"kulthum_basket": {
-		"title": "Umm Kulthum's Basket",
-		"text": "A midwife's basket: clean linen, a birthing stool's leather strap, and a modest pouch of fennel and fenugreek for laboring mothers -- an honest trade's tools, nothing stranger.",
-		"kind": Kind.EVIDENCE, "about": ["kulthum"],
-	},
 	"yusuf_satchel": {
 		"title": "Yusuf's Satchel",
 		"text": "A pilgrim's worn satchel: a Qur'an, a water-stained itinerary from Kashgar to Mecca and back, and two foreign medical pamphlets picked up in a Tabriz market -- the satchel of a man who has simply seen a great deal of the world, not practiced in it.",
@@ -546,8 +517,8 @@ const CLUE_DB: Dictionary = {
 	},
 	"rashid_suspects": {
 		"title": "The Imam's Suspicions",
-		"text": "Rashid wonders aloud about Hakim Butrus, 'a physician no one can account for on three separate nights,' and about the weaver Zaynab, 'whose hands are never clean of some strange stain.'",
-		"kind": Kind.TESTIMONY, "about": ["butrus", "zaynab"],
+		"text": "Rashid wonders aloud about Hakim Butrus, 'a physician no one can account for on three separate nights,' and about the scribe Ibrahim, 'who always seems to know a household has lost someone before the household does.'",
+		"kind": Kind.TESTIMONY, "about": ["butrus", "ibrahim"],
 	},
 	"butrus_defense": {
 		"title": "Butrus's Account",
@@ -558,36 +529,6 @@ const CLUE_DB: Dictionary = {
 		"title": "Butrus's Suspicions",
 		"text": "Butrus, half joking and half not, nods toward Idris: 'A water-carrier goes everywhere a hakim can't, and nobody thinks to search a man carrying water.' He says it like a compliment, not an accusation.",
 		"kind": Kind.TESTIMONY, "about": ["idris"],
-	},
-	"kulthum_remedies": {
-		"title": "Umm Kulthum on Her Trade",
-		"text": "Kulthum says plainly that a midwife who didn't know fennel from foxglove would have buried half the quarter's mothers by now. 'My medicine is for the living who are about to be born. Ask the water-carrier about the dying, if you want a healer.'",
-		"kind": Kind.TESTIMONY, "about": ["kulthum", "idris"],
-	},
-	"kulthum_suspects": {
-		"title": "Umm Kulthum's Suspicions",
-		"text": "Kulthum says the scribe Ibrahim 'counts the dead too carefully for an honest man's comfort,' and that the gatekeeper Marzuq 'waves through at the curfew drum whoever he pleases, water-carrier or thief alike.'",
-		"kind": Kind.TESTIMONY, "about": ["ibrahim", "marzuq"],
-	},
-	"khalil_gossip": {
-		"title": "Khalil's Gossip",
-		"text": "Everyone talks at the oven sooner or later, and Khalil repeats it all: the khan's own flight to Qayaliq, Butrus's mysterious nights, Zaynab's stained hands, and old Marzuq's habit of waving the water-carrier through the gate without so much as a glance.",
-		"kind": Kind.TESTIMONY, "about": ["butrus", "zaynab", "marzuq"],
-	},
-	"khalil_suspects": {
-		"title": "Khalil's Suspicions",
-		"text": "If pressed, Khalil guesses at Hakim Butrus -- 'too many nights unaccounted for a man who treats the sick in broad daylight' -- or the pilgrim Yusuf, 'carrying foreign medicine books nobody here can even read.'",
-		"kind": Kind.TESTIMONY, "about": ["butrus", "yusuf"],
-	},
-	"fatima_suspicions": {
-		"title": "Fatima's Suspicions",
-		"text": "Fatima suspects Zaynab -- 'her hands are stained like a healer's gloves, and she sells me back dyed wool at a loss, as if money means less to her than it should' -- or Imam Rashid, 'who walks the alleys after the drum beats curfew, charity or not.'",
-		"kind": Kind.TESTIMONY, "about": ["zaynab", "rashid"],
-	},
-	"fatima_testimony": {
-		"title": "Fatima on the Souk's Rumors",
-		"text": "Fatima says half the souk whispers about Zaynab's indigo-stained hands, 'as if dye and medicine stain a woman's skin the same color.' She's sold Zaynab enough wool herself to know better.",
-		"kind": Kind.TESTIMONY, "about": ["zaynab"],
 	},
 	"qaraja_duty": {
 		"title": "Sergeant Qaraja's Duty",
@@ -618,16 +559,6 @@ const CLUE_DB: Dictionary = {
 		"title": "Yusuf's Suspicions",
 		"text": "Yusuf shrugs and says he's a stranger here, but if he had to guess, he'd look at Hakim Butrus first -- 'the only man in this quarter with a physician's excuse for anything he's asked about.'",
 		"kind": Kind.TESTIMONY, "about": ["butrus"],
-	},
-	"zaynab_testimony": {
-		"title": "Zaynab on Her Hands",
-		"text": "Zaynab holds up her stained fingers without being asked. 'Indigo, not a healer's gloves. I've dyed wool since I was a girl. Ask Fatima how much of it she's sold for me.'",
-		"kind": Kind.TESTIMONY, "about": ["zaynab", "fatima"],
-	},
-	"zaynab_suspects": {
-		"title": "Zaynab's Suspicions",
-		"text": "Zaynab thinks it's Umm Kulthum -- 'who else in this quarter already has every herb a healer would need, and a reason to be out at all hours' -- though she admits she has no proof beyond a midwife's basket.",
-		"kind": Kind.TESTIMONY, "about": ["kulthum"],
 	},
 	"marzuq_testimony": {
 		"title": "Old Marzuq's Account",

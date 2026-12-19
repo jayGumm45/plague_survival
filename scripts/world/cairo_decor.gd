@@ -737,8 +737,8 @@ func _greenery() -> void:
 	# NPC/clue tied to those two houses.
 	for spot in [
 		Vector3(25.9, 0, -1.6), Vector3(16.9, 0, -1.1), Vector3(16.9, 0, -9.1),
-		Vector3(45.75, 0, -14.05), Vector3(47.99, 0, 1.52), Vector3(-3.6, 0, -13.6),
-		Vector3(5.4, 0, -14.1), Vector3(-3.6, 0, -24.1), Vector3(5.4, 0, -24.1),
+		Vector3(45.75, 0, -14.05), Vector3(47.99, 0, 1.52), Vector3(-2.75, 0, -12.38),
+		Vector3(5.4, 0, -14.1), Vector3(-3.27, 0, -21.26), Vector3(5.4, 0, -24.1),
 	]:
 		Buildings.potted_plant(self, spot)
 

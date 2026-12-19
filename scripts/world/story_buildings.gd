@@ -305,6 +305,8 @@ static func _church_interior(root: Node3D, ashlar: Material) -> void:
 	Furnish.candlestand(root, Vector3(-1.9, 0, -6.2), 1.5)
 	Furnish.candlestand(root, Vector3(1.9, 0, -6.2), 1.5)
 	Furnish.candlestand(root, Vector3(4.0, 0, -1.0), 1.2, false)
+	# the cleric's cot, tucked in the corner of the nave before the chancel arch
+	Furnish.bed(root, Vector3(-3.7, 0, -6.55), 90.0, Color(0.22, 0.2, 0.22), Vector2(0.8, 1.7), true)
 	# --- an iron crown chandelier over the nave
 	var ch := Node3D.new()
 	ch.position = Vector3(0, 5.0, 0.0)
@@ -374,7 +376,7 @@ static func shed(d: Node3D) -> Node3D:
 	Furnish.cart(root, Vector3(3.6, 0, 0.4), 70.0, false)
 	# --- inside: a workbench for the beaked mask, a coffin on trestles, a straw cot
 	Furnish.table(root, Vector3(1.2, 0, -1.5), 0.0, Vector2(1.3, 0.8), 0.95, Surf.p("plank_dark"))
-	Furnish.bed(root, Vector3(-1.75, 0, -1.2), 0.0, Color(0.3, 0.28, 0.25), Vector2(0.8, 1.8), true)
+	Furnish.bed(root, Vector3(-1.6, 0, -1.05), 0.0, Color(0.3, 0.28, 0.25), Vector2(0.8, 1.8), true)
 	var coffin := Node3D.new()
 	coffin.position = Vector3(-1.5, 0, 0.95)
 	coffin.rotation_degrees = Vector3(0, 90, 0)
@@ -437,7 +439,7 @@ static func herb_hut(d: Node3D) -> Node3D:
 	Furnish.cauldron(root, Vector3(1.5, 0, -0.1), 1.1)
 	Furnish.shelf(root, Vector3(-1.5, 0, -2.45), 0.0, 2.2, 3, "jars")
 	Furnish.shelf(root, Vector3(-2.82, 0, 0.7), 90.0, 2.0, 3, "bottles")
-	Furnish.bed(root, Vector3(1.85, 0, -1.8), 0.0, Color(0.35, 0.45, 0.3), Vector2(0.9, 1.8))
+	Furnish.bed(root, Vector3(1.5, 0, -1.6), 0.0, Color(0.35, 0.45, 0.3), Vector2(0.85, 1.7))
 	Furnish.table(root, Vector3(-2.0, 0, 1.9), 90.0, Vector2(1.2, 0.7), 0.8)
 	Furnish.chair(root, Vector3(-0.4, 0, -0.1), 180.0)
 	Furnish.rug(root, Vector3(0.0, 0, 0.5), 0.0, Vector2(2.0, 1.5), Color(0.38, 0.3, 0.2))
@@ -508,6 +510,8 @@ static func bakery(d: Node3D) -> Node3D:
 		Prims.box(root, Vector3(0.05, 1.3, 0.05), Surf.p("oak_light"), Vector3(1.6 + k * 0.22, 1.6, -2.65), Vector3(0, 0, 3))
 		Prims.box(root, Vector3(0.28, 0.3, 0.03), Surf.p("oak_light"), Vector3(1.6 + k * 0.22, 0.85, -2.65))
 	Furnish.rug(root, Vector3(0.0, 0, 1.2), 0.0, Vector2(1.8, 1.2), Color(0.5, 0.35, 0.2))
+	# the baker's cot, in the front corner beside the bread shelf
+	Furnish.bed(root, Vector3(-2.05, 0, 1.95), 90.0, Color(0.7, 0.6, 0.35), Vector2(0.8, 1.7))
 	return root
 
 
@@ -580,6 +584,7 @@ static func apothecary(d: Node3D) -> Node3D:
 	Furnish.chair(root, Vector3(-1.4, 0, -0.8), 200.0)
 	Furnish.rug(root, Vector3(0.0, 0, 0.6), 0.0, Vector2(2.2, 1.6), Color(0.25, 0.3, 0.28))
 	Furnish.chest(root, Vector3(-2.3, 0, -2.4), 0.0, Vector3(0.8, 0.5, 0.5))
+	Furnish.bed(root, Vector3(1.5, 0, 2.1), -90.0, Color(0.2, 0.32, 0.28), Vector2(0.8, 1.7))
 	Furnish.hanging_herbs(root, Vector3(0.2, 3.0, -0.6), 6, 0.5, 41)
 	Furnish.hanging_herbs(root, Vector3(-0.6, 3.0, 1.2), 5, 0.5, 42)
 	# a stuffed bird dangling from a beam
@@ -646,6 +651,8 @@ static func library(d: Node3D) -> Node3D:
 	Furnish.candlestand(root, Vector3(3.8, 0, -3.0), 1.5, false)
 	Furnish.chest(root, Vector3(-3.4, 0, 3.3), 0.0, Vector3(0.9, 0.5, 0.5))
 	Furnish.chair(root, Vector3(-2.2, 0, 3.0), 180.0)
+	# a monk's cell cot beside the lectern
+	Furnish.bed(root, Vector3(2.9, 0, -1.2), 0.0, Color(0.35, 0.28, 0.2), Vector2(0.8, 1.8))
 	var ch := Node3D.new()
 	ch.position = Vector3(0, 4.0, -0.8)
 	root.add_child(ch)
@@ -729,6 +736,8 @@ static func tavern(d: Node3D) -> Node3D:
 	Prims.cyl(t2, 0.045, 0.04, 0.1, mug, Vector3(0.2, 0.9, 0.0), Vector3.ZERO, 8)
 	Furnish.hearth(root, Vector3(4.0, 0, 0.3), -90.0, 4.0, 2.0, Surf.p("rubble"), 1.1)
 	Furnish.rug(root, Vector3(0.0, 0, 1.2), 0.0, Vector2(2.0, 2.4), Color(0.45, 0.2, 0.15))
+	# the keeper's own bed, in the back corner under the loft
+	Furnish.bed(root, Vector3(-3.2, 0, -2.2), 0.0, Color(0.5, 0.25, 0.18), Vector2(0.9, 1.8))
 	# hanging pots and antlers
 	for k in range(3):
 		Prims.cyl(root, 0.008, 0.008, 0.6, Surf.iron(), Vector3(-0.8 + k * 1.1, 3.8, -2.6), Vector3.ZERO, 4)
@@ -896,4 +905,7 @@ static func manor(d: Node3D) -> Node3D:
 		Prims.cyl(ar, 0.0, 0.05, 0.25, steel, Vector3(sx * 0.3, 2.27, 0), Vector3.ZERO, 6)
 	Furnish.chest(root, Vector3(-6.4, 0, 3.8), 90.0, Vector3(1.1, 0.55, 0.55))
 	Furnish.chest(root, Vector3(6.4, 0, 3.8), -90.0, Vector3(1.1, 0.55, 0.55))
+	# two guest beds along the east wall of the hall
+	Furnish.bed(root, Vector3(6.55, 0, 1.5), 0.0, Color(0.45, 0.1, 0.14))
+	Furnish.bed(root, Vector3(6.55, 0, -0.6), 0.0, Color(0.15, 0.25, 0.45))
 	return root

@@ -35,7 +35,7 @@ const LEVELS: Array[Dictionary] = [
 		"id": "secret",
 		"title": "The Bazaars of Almaliq, 1345",
 		"subtitle": "Winter in a caravan city gone quiet",
-		"description": "The Khan has fled east to Qayaliq and left the city to its qadis, its priests, and its dead. Twelve suspects, a hidden cellar behind a collapsed courtyard wall, and a healer who has been hiding in the most ordinary trade in the city.",
+		"description": "The Khan has fled east to Qayaliq and left the city to its qadis, its priests, and its dead. Eight suspects, a hidden cellar behind a collapsed courtyard wall, and a healer who has been hiding in the most ordinary trade in the city.",
 		"scene_path": "res://scenes/levels/Village_Secret.tscn",
 		"is_default": false,
 	},

@@ -40,7 +40,23 @@ class_name DialogueDatabase
 ## success the tree's "confess" node is shown; on failure, "accuse_fail".
 
 static func get_tree(npc_id: String) -> Dictionary:
-	return _TREES.get(npc_id, {})
+	var base: Dictionary = _TREES.get(npc_id, {})
+	# Per-night variants ("night1" / "night2" / "night3" start nodes, plus any
+	# extra nodes they link to) live in scripts/data/night_dialogue_*.gd and
+	# are layered over the base tree for the level being played.
+	var extra := NightDialogue.get_nodes(LevelManager.current_level_id, npc_id)
+	if extra.is_empty():
+		return base
+	var merged := base.duplicate()
+	for node_id in extra:
+		merged[node_id] = extra[node_id]
+	return merged
+
+
+## The object tree for sleeping in any bed in the current level.
+static func bed_tree_id() -> String:
+	var id := "rest_bed_" + LevelManager.current_level_id
+	return id if _OBJECTS.has(id) else "rest_bed_original"
 
 
 static func get_object_tree(object_id: String) -> Dictionary:
@@ -1124,7 +1140,7 @@ const _TREES: Dictionary = {
 	# scholarly-cited points of origin of the Black Death itself -- the
 	# Nestorian graves at nearby Issyk-Kul record a sudden die-off in
 	# 1338-39, years before the sickness is thought to have reached Caffa in
-	# Crimea and then Europe. Twelve suspects, and a secret healer who earns
+	# Crimea and then Europe. Eight suspects, and a secret healer who earns
 	# the run of every quarter the honest way: by carrying water for a
 	# living.
 	"rashid": {
@@ -1161,7 +1177,7 @@ const _TREES: Dictionary = {
 		},
 		"suspect": {
 			"speaker": "Imam Rashid",
-			"text": "I wonder about Hakim Butrus, a physician no one can account for on three separate nights. And that weaver, Zaynab -- her hands are never clean of some strange stain.",
+			"text": "I wonder about Hakim Butrus, a physician no one can account for on three separate nights. And the scribe Ibrahim, who always seems to know a household has lost someone before the household does.",
 			"give_clue": "rashid_suspects",
 			"choices": [_BACK],
 		},
@@ -1210,114 +1226,6 @@ const _TREES: Dictionary = {
 		"accuse_fail": {
 			"speaker": "Hakim Butrus",
 			"text": "I treat the sick in plain daylight, on this very bench, before witnesses enough to fill a courtroom. Whatever you're hunting hides better than that.",
-			"choices": [_BACK],
-		},
-	},
-
-	"kulthum": {
-		"start": {
-			"speaker": "Umm Kulthum",
-			"text": "(She's packing clean linen into a basket, unhurried.) A birth or a question? I've time for either, barely.",
-			"choices": [
-				{"text": "What do you carry in your basket?", "next": "herbs"},
-				{"text": "Could your herbs treat the sickness too?", "next": "remedies"},
-				{"text": "Who do you suspect?", "next": "suspect"},
-				{"text": "Accuse her of being the secret healer", "action": "accuse"},
-				{"text": "Leave", "action": "end"},
-			],
-		},
-		"herbs": {
-			"speaker": "Umm Kulthum",
-			"text": "Fennel, fenugreek, a leather strap for a birthing stool. A midwife's kit, nothing stranger -- though half this quarter would swear otherwise if they saw it closed up tight like that.",
-			"choices": [_BACK],
-		},
-		"remedies": {
-			"speaker": "Umm Kulthum",
-			"text": "A midwife who couldn't tell fennel from foxglove would have buried half the quarter's mothers by now. My medicine is for the living who are about to be born. Ask the water-carrier about the dying, if you want a healer.",
-			"give_clue": "kulthum_remedies",
-			"choices": [_BACK],
-		},
-		"suspect": {
-			"speaker": "Umm Kulthum",
-			"text": "The scribe Ibrahim counts the dead too carefully for an honest man's comfort. And old Marzuq waves through whoever he pleases at the curfew drum, water-carrier or thief alike.",
-			"give_clue": "kulthum_suspects",
-			"choices": [_BACK],
-		},
-		"accuse_fail": {
-			"speaker": "Umm Kulthum",
-			"text": "I bring children into this city, I don't keep its dying out of their graves. Look elsewhere.",
-			"choices": [_BACK],
-		},
-	},
-
-	"khalil": {
-		"start": {
-			"speaker": "Khalil",
-			"text": "(Flour dusts his forearms even now.) The ovens don't stop for a plague, whatever else does. Bread, or gossip?",
-			"choices": [
-				{"text": "What's the talk of the quarter?", "next": "gossip"},
-				{"text": "Who gets your charity bread?", "next": "charity"},
-				{"text": "Who do you suspect?", "next": "suspect"},
-				{"text": "Accuse him of being the secret healer", "action": "accuse"},
-				{"text": "Leave", "action": "end"},
-			],
-		},
-		"gossip": {
-			"speaker": "Khalil",
-			"text": "Everyone talks at the oven sooner or later. The Khan's fled east to Qayaliq and left us to the amirs. Hakim Butrus keeps vanishing at night. Zaynab's hands are stained something awful. And old Marzuq waves the water-carrier through the gate without so much as a glance, every time.",
-			"give_clue": "khalil_gossip",
-			"choices": [_BACK],
-		},
-		"charity": {
-			"speaker": "Khalil",
-			"text": "A few loaves each evening, marked for whichever households the imam names to me. 'For the sake of God,' same as the old custom. I don't ask who delivers them after they leave my stall.",
-			"choices": [_BACK],
-		},
-		"suspect": {
-			"speaker": "Khalil",
-			"text": "Hakim Butrus, maybe -- too many nights unaccounted for a man who treats the sick in broad daylight. Or that pilgrim Yusuf, carrying foreign medicine books nobody here can even read.",
-			"give_clue": "khalil_suspects",
-			"choices": [_BACK],
-		},
-		"accuse_fail": {
-			"speaker": "Khalil",
-			"text": "I bake bread, friend. If that's healing, every baker in Almaliq is hiding something.",
-			"choices": [_BACK],
-		},
-	},
-
-	"fatima": {
-		"start": {
-			"speaker": "Fatima",
-			"text": "(She's folding bolts of linen with quick, practiced hands.) Cloth, or just talk? I'll sell you either, though one pays better.",
-			"choices": [
-				{"text": "Business good, with the sickness about?", "next": "trade"},
-				{"text": "What does the souk whisper about?", "next": "rumors"},
-				{"text": "Who do you suspect?", "next": "suspect"},
-				{"text": "Accuse her of being the secret healer", "action": "accuse"},
-				{"text": "Leave", "action": "end"},
-			],
-		},
-		"trade": {
-			"speaker": "Fatima",
-			"text": "Slower every week. Half my regular buyers are dead or too frightened to shop. I still buy wool back from Zaynab the weaver, dyed deep indigo -- though she's taken a loss on it more than once lately.",
-			"choices": [_BACK],
-		},
-		"rumors": {
-			"speaker": "Fatima",
-			"text": "Half the souk whispers about Zaynab's stained hands, as if dye and medicine color a woman's skin the same. I've sold her wool myself -- I'd know if it were anything stranger than indigo.",
-			"give_clue": "fatima_testimony",
-			"choices": [_BACK],
-		},
-		"suspect": {
-			"speaker": "Fatima",
-			"text": "If I had to guess, Zaynab -- her hands look like a healer's gloves, and money seems to mean less to her than it should. Or the Imam, who walks the alleys after curfew, charity or not.",
-			"give_clue": "fatima_suspicions",
-			"choices": [_BACK],
-		},
-		"accuse_fail": {
-			"speaker": "Fatima",
-			"text": "I sell cloth, not cures. You'll find no healer's secret folded into my linen.",
 			"choices": [_BACK],
 		},
 	},
@@ -1420,36 +1328,6 @@ const _TREES: Dictionary = {
 		"accuse_fail": {
 			"speaker": "Yusuf",
 			"text": "I'm a pilgrim, friend, not a physician. My only cures are patience and a long road.",
-			"choices": [_BACK],
-		},
-	},
-
-	"zaynab": {
-		"start": {
-			"speaker": "Zaynab",
-			"text": "(Her hands are stained deep blue to the wrist.) If you've come to stare at my hands like everyone else, get it over with and ask your question.",
-			"choices": [
-				{"text": "About your hands...", "next": "hands"},
-				{"text": "Who do you suspect?", "next": "suspect"},
-				{"text": "Accuse her of being the secret healer", "action": "accuse"},
-				{"text": "Leave", "action": "end"},
-			],
-		},
-		"hands": {
-			"speaker": "Zaynab",
-			"text": "Indigo, not a healer's gloves. I've dyed wool since I was a girl -- ask Fatima how much of it she's sold for me. I'd be a rich woman if blue hands made me a hakim.",
-			"give_clue": "zaynab_testimony",
-			"choices": [_BACK],
-		},
-		"suspect": {
-			"speaker": "Zaynab",
-			"text": "Umm Kulthum, if I had to name someone -- who else in this quarter already has every herb a healer would need, and a reason to be out at all hours? Though I admit I've no proof beyond a midwife's basket.",
-			"give_clue": "zaynab_suspects",
-			"choices": [_BACK],
-		},
-		"accuse_fail": {
-			"speaker": "Zaynab",
-			"text": "Stained hands aren't a confession. Go soak your own in indigo for a month and see how fast you're accused of witchcraft.",
 			"choices": [_BACK],
 		},
 	},
@@ -1586,52 +1464,10 @@ const _TREES: Dictionary = {
 	# ------------------------------------------------------------------- AMBIENT
 	# Flavor-only quarter folk -- no dialogue trees beyond a line or two, no
 	# clues, no suspicion. They exist to make the alleys feel lived-in.
-	"crier": {
-		"start": {
-			"speaker": "The Crier",
-			"text": "(He calls out across the square, barely pausing for you.) By decree of the qadi -- no soul may cross the quarter gate after the curfew drum without lawful business! Let none say this quarter kept no order, khan or no khan!",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
-	"beggar": {
-		"start": {
-			"speaker": "A Beggar",
-			"text": "(He sits against the mosque wall, palm out, too tired to even ask properly.) A coin, for the sake of God... or just a kind word. I'll take either, these days.",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
-	"villager_amb1": {
-		"start": {
-			"speaker": "A Weaver",
-			"text": "(She doesn't look up from the loom.) Fewer hands at the market each week. Mind how you walk the lanes after dark.",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
 	"villager_amb2": {
 		"start": {
 			"speaker": "A Porter",
 			"text": "(He shifts a bale off his shoulder, catching his breath.) Caravans still come through, but lighter than they used to. No one wants to linger here long.",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
-	"villager_amb3": {
-		"start": {
-			"speaker": "A Water-Seller",
-			"text": "(He taps his jug.) Fresh this morning, if you're thirsty. Can't say the same for half the quarter.",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
-	"villager_amb4": {
-		"start": {
-			"speaker": "An Old Woman",
-			"text": "(She clutches her shawl tighter.) I remember when this lane was too crowded to walk. Now you can hear your own footsteps.",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
-	"villager_amb5": {
-		"start": {
-			"speaker": "A Mason's Boy",
-			"text": "(He's idle, chisel in hand, with nothing left to repair that anyone will pay for.) They say the Khan took half the masons with him when he went east. I wasn't worth taking.",
 			"choices": [{"text": "Leave", "action": "end"}],
 		},
 	},
@@ -1653,34 +1489,6 @@ const _TREES: Dictionary = {
 		"start": {
 			"speaker": "A Caravan Guard",
 			"text": "(He leans on his spear, watching the gate.) Every merchant that leaves says he's not coming back. Can't blame them.",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
-	"villager_amb9": {
-		"start": {
-			"speaker": "A Baker's Wife",
-			"text": "(Flour dusts her sleeves.) We still bake every morning. Someone has to, even with half the usual mouths to feed.",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
-	"villager_amb10": {
-		"start": {
-			"speaker": "A Scribe",
-			"text": "(He's copying something by a window, unhurried.) I've started keeping two ledgers -- one for debts, one for names we've lost. The second fills faster.",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
-	"villager_amb11": {
-		"start": {
-			"speaker": "A Stableman",
-			"text": "(He's mucking out an empty stall.) Three horses left this week and none came back for them. Make of that what you will.",
-			"choices": [{"text": "Leave", "action": "end"}],
-		},
-	},
-	"villager_amb12": {
-		"start": {
-			"speaker": "A Young Man",
-			"text": "(He's sharpening a knife that doesn't need it, just to have something to do with his hands.) You get used to the quiet. I don't think you're supposed to.",
 			"choices": [{"text": "Leave", "action": "end"}],
 		},
 	},
@@ -1848,30 +1656,6 @@ const _OBJECTS: Dictionary = {
 	},
 
 	# --------------------------------------------- "The Bazaars of Almaliq" level
-	"fatima_stall_ledger": {
-		"start": {
-			"speaker": "Fatima's Stall Ledger",
-			"text": "A cloth merchant's tidy accounts: bolts of linen and cotton sold by the cubit, and indigo-dyed wool bought back from a weaver named Zaynab at a loss more than once this winter.",
-			"give_clue": "fatima_stall_ledger",
-			"choices": [],
-		},
-	},
-	"khalil_oven": {
-		"start": {
-			"speaker": "The Baker's Oven",
-			"text": "Khalil's oven, cold as river stone, hours after the muezzin's last call. No fire banked, no dough rising, no baker behind his own stall.",
-			"give_clue": "khalil_oven",
-			"choices": [],
-		},
-	},
-	"khalil_slate": {
-		"start": {
-			"speaker": "The Baker's Alms Tally",
-			"text": "A board chalked with household names owed a loaf 'for the sake of God.' Several belong to houses the quarter had already given up for the sickness.",
-			"give_clue": "khalil_slate",
-			"choices": [],
-		},
-	},
 	"sultan_decree": {
 		"start": {
 			"speaker": "A Posted Decree",
@@ -1984,22 +1768,6 @@ const _OBJECTS: Dictionary = {
 			"choices": [],
 		},
 	},
-	"zaynab_dye_ledger": {
-		"start": {
-			"speaker": "Zaynab's Dye Accounts",
-			"text": "A weaver's dye ledger: indigo bought by the basket, her hands stained blue-black for weeks at a stretch as the plain mark of her trade.",
-			"give_clue": "zaynab_dye_ledger",
-			"choices": [],
-		},
-	},
-	"kulthum_basket": {
-		"start": {
-			"speaker": "Umm Kulthum's Basket",
-			"text": "A midwife's basket: clean linen, a birthing stool's leather strap, and a modest pouch of fennel and fenugreek for laboring mothers.",
-			"give_clue": "kulthum_basket",
-			"choices": [],
-		},
-	},
 	"yusuf_satchel": {
 		"start": {
 			"speaker": "Yusuf's Satchel",
@@ -2030,6 +1798,44 @@ const _OBJECTS: Dictionary = {
 			"text": "A plain dark coat and a cloth mask stuffed with citron peel and wormwood, hanging beside a spare waterskin -- a healer's disguise built from a water-carrier's own ordinary belongings.",
 			"give_clue": "idris_mask_coat",
 			"choices": [],
+		},
+	},
+
+	# ------------------------------------------------- beds (Furnish.bed / divan)
+	"rest_bed_original": {
+		"start": {
+			"speaker": "A Bed",
+			"text": "A plain bed of boards and straw, with a rough wool blanket. Whoever sleeps here won't be needing it for a while -- or ever again. Your body aches for sleep, but every hour you sleep is an hour the plague gets to work. (Any rest takes at least four hours, and leaves you fully recovered.)",
+			"choices": [
+				{"text": "Sleep until nightfall (20:00)", "action": "rest_until", "hours": 20.0, "requires_day": true},
+				{"text": "Sleep until dawn (06:00)", "action": "rest_until", "hours": 6.0, "requires_night": true},
+				{"text": "Rest for four hours", "action": "rest_for", "hours": 4.0},
+				{"text": "Get up", "action": "end"},
+			],
+		},
+	},
+	"rest_bed_hard": {
+		"start": {
+			"speaker": "A Bed",
+			"text": "A narrow bed with a straw tick, smelling of salt, tar and old rope -- the whole port does. The quay is loud even now, but you are tired enough not to care. Every hour you sleep is an hour the plague gets to work. (Any rest takes at least four hours, and leaves you fully recovered.)",
+			"choices": [
+				{"text": "Sleep until nightfall (20:00)", "action": "rest_until", "hours": 20.0, "requires_day": true},
+				{"text": "Sleep until dawn (06:00)", "action": "rest_until", "hours": 6.0, "requires_night": true},
+				{"text": "Rest for four hours", "action": "rest_for", "hours": 4.0},
+				{"text": "Get up", "action": "end"},
+			],
+		},
+	},
+	"rest_bed_secret": {
+		"start": {
+			"speaker": "A Sleeping Divan",
+			"text": "A low sleeping divan with a quilted cotton mattress and a rolled bolster, the way every house in the caravan cities lays out its beds. The felt is warm, and the quarter outside is quiet. Every hour you sleep is an hour the sickness gets to work. (Any rest takes at least four hours, and leaves you fully recovered.)",
+			"choices": [
+				{"text": "Sleep until nightfall (20:00)", "action": "rest_until", "hours": 20.0, "requires_day": true},
+				{"text": "Sleep until dawn (06:00)", "action": "rest_until", "hours": 6.0, "requires_night": true},
+				{"text": "Rest for four hours", "action": "rest_for", "hours": 4.0},
+				{"text": "Get up", "action": "end"},
+			],
 		},
 	},
 
@@ -2098,23 +1904,6 @@ const _OBJECTS: Dictionary = {
 			],
 		},
 	},
-	# Almaliq's third rest spot (Level 3 already has "rest_courtyard" and
-	# "rest_caravanserai" above) -- a low sleeping divan inside Umm Kulthum's
-	# courtyard house. Uniquely keyed so it can't collide with another
-	# agent's similar addition elsewhere in this file.
-	"rest_cairo_divan": {
-		"start": {
-			"speaker": "Low Divan",
-			"text": "A low divan against the courtyard wall, its straw mattress worn soft by years of use. Every hour you rest is an hour the sickness gets to work. (Any rest takes at least four hours, and leaves you fully recovered.)",
-			"choices": [
-				{"text": "Rest until nightfall (20:00)", "action": "rest_until", "hours": 20.0, "requires_day": true},
-				{"text": "Rest until dawn (06:00)", "action": "rest_until", "hours": 6.0, "requires_night": true},
-				{"text": "Rest for four hours", "action": "rest_for", "hours": 4.0},
-				{"text": "Get up", "action": "end"},
-			],
-		},
-	},
-
 	# ------------------------------------------------------------------ books
 	"library_ledger": {
 		"start": {

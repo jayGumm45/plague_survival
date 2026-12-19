@@ -50,6 +50,7 @@ const YIELD_IN_SPEED: float = 3.2
 const YIELD_OUT_SPEED: float = 1.4
 
 var _day_position: Vector3
+var _day_yaw: float = 0.0
 var _base_position: Vector3
 var _yield_offset: Vector3 = Vector3.ZERO
 var _player: Node3D
@@ -65,6 +66,7 @@ var _wander_pause: float = 0.0
 
 func _ready() -> void:
 	_day_position = position
+	_day_yaw = rotation_degrees.y
 	_base_position = position
 	_player = get_tree().get_first_node_in_group("player")
 	add_to_group("npc")
@@ -199,8 +201,19 @@ func _apply_schedule() -> void:
 	var present := presence == Presence.ALWAYS \
 		or (presence == Presence.DAY_ONLY and not night) \
 		or (presence == Presence.NIGHT_ONLY and night)
-	_present = present and not _vanished
 	_base_position = night_position if (night and use_night_position) else _day_position
+	# A per-night schedule entry (scripts/data/night_schedule_*.gd) beats the
+	# scene's single night_position: villagers keep different hours each night.
+	rotation_degrees.y = _day_yaw
+	if night:
+		var entry := NightSchedule.get_override(LevelManager.current_level_id, npc_id, GameManager.get_night_number())
+		if entry.has("present"):
+			present = bool(entry["present"])
+		if entry.has("pos"):
+			_base_position = entry["pos"]
+		if entry.has("yaw"):
+			rotation_degrees.y = float(entry["yaw"])
+	_present = present and not _vanished
 	if not _present:
 		_yield_offset = Vector3.ZERO
 		_wander_offset = Vector3.ZERO
